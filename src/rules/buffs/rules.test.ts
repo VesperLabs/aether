@@ -36,13 +36,13 @@ describe("createBuff", () => {
       name: "haste",
       level: 2,
       spawnTime: NOW,
-      duration: 30000,
+      duration: 10000,
       stats: { walkSpeed: 25 },
       percentStats: { attackDelay: -18, castDelay: -18 },
     });
   });
   it("grows each value by its perLevel step", () => {
-    expect(createBuff({ name: "evasion", level: 3, now: NOW })?.stats?.dodgeChance).toBe(15);
+    expect(createBuff({ name: "evasion", level: 3, now: NOW })?.stats?.dodgeChance).toBe(35);
     expect(createBuff({ name: "slow", level: 3, now: NOW })).toMatchObject({
       duration: 4000,
       stats: { walkSpeed: -25 },

@@ -292,7 +292,7 @@ describe("buffs", () => {
           !buffNames(u, socket.id as string).includes("evasion"),
       ),
     );
-    expect(player.stats.dodgeChance).toBeCloseTo(dodgeWithBuff - 5);
+    expect(player.stats.dodgeChance).toBeCloseTo(dodgeWithBuff - 15);
   });
 
   it("replaces a buff of the same name instead of stacking it", async () => {

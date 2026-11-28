@@ -37,8 +37,8 @@ describe("describeItem", () => {
         name: "evasion",
         level: 2,
         stats: [
-          { label: "duration", value: "30s" },
-          { label: "dodgeChance", value: "10%" },
+          { label: "duration", value: "10s" },
+          { label: "dodgeChance", value: "25%" },
         ],
       },
     ]);
@@ -67,7 +67,7 @@ describe("describeItem", () => {
 
   it("marks only the buff stats that scale by level as multiplied by a card's tier", () => {
     expect(describeItem({ mod: "enduring" }).mods.added.triggers[0]?.stats).toEqual([
-      { label: "duration", value: "30s" },
+      { label: "duration", value: "10s" },
       { label: "maxHp", value: "+10%", note: "(+10%/tier)" },
     ]);
     const slow = describeItem({ mod: "slowing" }).mods.added.triggers[0]?.stats;

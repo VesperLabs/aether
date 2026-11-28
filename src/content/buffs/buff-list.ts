@@ -8,9 +8,9 @@ import type { BuffDefinition } from "./buff-types";
 export const buffList = {
   evasion: {
     type: "buff",
-    duration: 30000,
-    stats: { dodgeChance: 5 },
-    perLevel: { stats: { dodgeChance: 5 } },
+    duration: 10000,
+    stats: { dodgeChance: 15 },
+    perLevel: { stats: { dodgeChance: 10 } },
   },
   /** A halo of dawn light: swings burn with holy damage for a moment. */
   aureole: {
@@ -22,50 +22,50 @@ export const buffList = {
   },
   haste: {
     type: "buff",
-    duration: 30000,
+    duration: 10000,
     stats: { walkSpeed: 20 },
     percentStats: { attackDelay: -15, castDelay: -15 },
     perLevel: { stats: { walkSpeed: 5 }, percentStats: { attackDelay: -3, castDelay: -3 } },
   },
   brute: {
     type: "buff",
-    duration: 30000,
+    duration: 10000,
     stats: { minDamage: 1, maxDamage: 1 },
     perLevel: { stats: { minDamage: 1, maxDamage: 1 } },
   },
   guard: {
     type: "guard",
-    duration: 30000,
+    duration: 10000,
     stats: { defense: 15 },
     perLevel: { stats: { defense: 15 } },
   },
   adrenaline: {
     type: "buff",
     duration: 5000,
-    stats: { regenSp: 1 },
-    perLevel: { stats: { regenSp: 1 } },
+    stats: { regenSp: 3 },
+    perLevel: { stats: { regenSp: 2 } },
   },
   siphon: {
     type: "buff",
     duration: 5000,
-    stats: { mpSteal: 5 },
-    perLevel: { stats: { mpSteal: 5 } },
+    stats: { mpSteal: 15 },
+    perLevel: { stats: { mpSteal: 10 } },
   },
   vampire: {
     type: "buff",
     duration: 5000,
-    stats: { hpSteal: 5 },
-    perLevel: { stats: { hpSteal: 5 } },
+    stats: { hpSteal: 15 },
+    perLevel: { stats: { hpSteal: 10 } },
   },
   endurance: {
     type: "buff",
-    duration: 30000,
+    duration: 10000,
     percentStats: { maxHp: 10 },
     perLevel: { percentStats: { maxHp: 10 } },
   },
   genius: {
     type: "buff",
-    duration: 30000,
+    duration: 10000,
     percentStats: { maxMp: 10 },
     perLevel: { percentStats: { maxMp: 10 } },
   },
@@ -79,7 +79,7 @@ export const buffList = {
   /** A clear head: mana flows back faster, even mid-fight. */
   clarity: {
     type: "buff",
-    duration: 30000,
+    duration: 10000,
     stats: { regenMp: 4 },
     perLevel: { stats: { regenMp: 4 } },
   },
@@ -99,7 +99,7 @@ export const buffList = {
   },
   regeneration: {
     type: "buff",
-    duration: 30000,
+    duration: 10000,
     stats: { regenHp: 3 },
     perLevel: { stats: { regenHp: 3 } },
   },

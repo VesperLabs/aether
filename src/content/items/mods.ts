@@ -271,7 +271,7 @@ const MODS = {
   elusive: {
     label: "Elusive",
     power: "major",
-    triggers: onHurt("evasion", 3),
+    triggers: onHurt("evasion"),
     types: ["boots", "pants"],
   },
   enduring: { label: "Enduring", power: "major", triggers: onHurt("endurance"), types: ["armor"] },
