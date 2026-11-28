@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.71.1](https://github.com/VesperLabs/aether/compare/v0.71.0...v0.71.1) (2026-11-28)
+
+
+### Bug Fixes
+
+* evasion levels follow item tier, shorter and stronger buffs ([#439](https://github.com/VesperLabs/aether/issues/439)) ([45dc576](https://github.com/VesperLabs/aether/commit/45dc576de57090ce4663431b466cc7f72a98daa5))
+
 ## [0.71.0](https://github.com/VesperLabs/aether/compare/v0.70.0...v0.71.0) (2026-11-27)
 
 
