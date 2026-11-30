@@ -231,6 +231,8 @@ export class Player extends Character {
   }
   drawCharacterFromUserData() {
     applyAppearance(this);
+    /* Appearance shows hair, face and accessory again; the dead and the away stay hidden */
+    if (this.state.isDead) this.setBodyVisible(false);
   }
   /** Whether the hero has the SP for this attack (weapon plus attack-spell cost). */
   hasStaminaForAttack(count: number, abilitySlot?: AbilitySlot) {

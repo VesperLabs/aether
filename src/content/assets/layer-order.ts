@@ -89,5 +89,10 @@ export function getLayerOrder(direction: string, isLeftShield = false) {
   const order = [...(LAYER_ORDER[direction] ?? LAYER_ORDER.down)];
   /* Facing down, a shield is held in front of the weapon */
   if (direction === "down" && isLeftShield) order.push("handRight");
+  /* Side on, the near glove grips a weapon but goes behind a shield */
+  if (direction === "left" && isLeftShield) {
+    order.splice(order.indexOf("gloves"), 1);
+    order.splice(order.indexOf("handLeft"), 0, "gloves");
+  }
   return order;
 }
