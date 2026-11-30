@@ -6,20 +6,24 @@ import { getHitGraceMs } from "@/rules/movement";
 import { isAlly } from "./allegiance-adapter";
 import type { ServerCharacter } from "./character";
 import type { Npc } from "./npc";
+import { sendHits, type ShotContact } from "./shot-impact";
+
+/** What an NPC's hit lands with: the ability and hand behind it, and the shot that carried it. */
+interface Landing {
+  abilitySlot?: AbilitySlot;
+  hand?: Hand;
+  ability?: AbilityDetails;
+  shot?: ShotContact;
+}
 
 /**
  * Damages (or, for holy, heals) everyone an NPC's attack or spell hit: foes need "enemy", its own side
  * "ally", itself "self". An owned NPC's kills count as its owner's: exp, loot and quest progress.
  */
-export function applyNpcHits(
-  npc: Npc,
-  ids: string[],
-  abilitySlot?: AbilitySlot,
-  hand?: Hand,
-  ability?: AbilityDetails,
-) {
+export function applyNpcHits(npc: Npc, ids: string[], landing: Landing) {
   const { world, room } = npc;
   const roomName = room.name;
+  const { abilitySlot, hand, ability } = landing;
   const allowedTargets = (ability ?? npc.getAbilityDetails(abilitySlot)).spell.targets;
   const victims = [
     ...entitiesInRoom(world.players, roomName),
@@ -37,9 +41,7 @@ export function applyNpcHits(
     /* A player's dodge may still be on its way: their hit waits for it (see `landOnPlayer`) */
     const grace = victim.kind === "player" ? getHitGraceMs(victim.viewLagMs) : 0;
     if (grace > 0) {
-      npc.timers.after(grace, () =>
-        landOnPlayer(npc, victim, landedAt, abilitySlot, hand, ability),
-      );
+      npc.timers.after(grace, () => landOnPlayer(npc, victim, landedAt, landing));
       continue;
     }
     const newHits = npc.calculateDamage(victim, abilitySlot, hand, ability);
@@ -52,7 +54,7 @@ export function applyNpcHits(
   const owner = npc.owner();
   if (owner && kills.length > 0) owner.creditKills(kills, hitList);
 
-  world.io.to(roomName).emit("assignDamage", hitList);
+  sendHits(world, roomName, hitList, landing.shot);
 }
 
 /**
@@ -64,13 +66,11 @@ function landOnPlayer(
   npc: Npc,
   victim: ServerCharacter,
   landedAt: number,
-  abilitySlot?: AbilitySlot,
-  hand?: Hand,
-  ability?: AbilityDetails,
+  { abilitySlot, hand, ability, shot }: Landing,
 ) {
   const roomName = npc.room?.name;
   if (!roomName || victim.roomName !== roomName || victim.state.isDead) return;
   /* Judged as it landed: a roll begun after that, by their view, is too late */
   const hits = npc.calculateDamage(victim, abilitySlot, hand, ability, landedAt);
-  npc.world.io.to(roomName).emit("assignDamage", hits);
+  sendHits(npc.world, roomName, hits, shot);
 }

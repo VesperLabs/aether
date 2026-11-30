@@ -13,6 +13,7 @@ import {
 } from "@/rules/combat";
 import { canHitNpc, canHitPlayer } from "@/rules/spells";
 import type { Npc } from "./npc";
+import { sendHits, type ShotContact } from "./shot-impact";
 import { isAlly } from "./allegiance-adapter";
 import { createSpell } from "./spell-adapter";
 import { rollShotPierce } from "./shot-pierce";
@@ -144,8 +145,10 @@ export class Player extends ServerCharacter {
     this.dispelBuffsByProperty("dispelBeforeAttack");
 
     const pierce = rollShotPierce(this, swingStats);
-    if (room) createSpell(room, { caster: this, castAngle, abilitySlot, pierce, ...spellDetails });
-    return { pierces: pierce.count };
+    const shot = room
+      ? createSpell(room, { caster: this, castAngle, abilitySlot, pierce, ...spellDetails })
+      : undefined;
+    return { pierces: pierce.count, shotId: shot?.isShot ? shot.id : undefined };
   }
   modifyStatIfCostExists(statType: string, cost: number) {
     if (cost > 0) {
@@ -280,6 +283,7 @@ export class Player extends ServerCharacter {
     abilitySlot?: AbilitySlot,
     hand?: Hand,
     ability?: AbilityDetails,
+    shot?: ShotContact,
   ): void {
     const { world } = this ?? {};
     if (!this || this?.state?.isDead) return;
@@ -341,7 +345,7 @@ export class Player extends ServerCharacter {
 
     if (npcKills.length > 0) this.creditKills(npcKills, hitList);
 
-    world.io.to(roomName).emit("assignDamage", mergeDrainHits(hitList));
+    sendHits(world, roomName, mergeDrainHits(hitList), shot);
   }
   /**
    * Awards the kills to this player and the party members in the room with them: exp, loot and quest

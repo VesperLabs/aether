@@ -1,8 +1,18 @@
+import Phaser from "phaser";
 import { areAllies } from "@/rules/allegiance";
-import { findSpellHits, getSpell, piercesThrough, takeHits, toSpellVictims } from "@/rules/spells";
+import {
+  characterHitBox,
+  findSpellHits,
+  getSpell,
+  piercesThrough,
+  takeHits,
+  toSpellVictims,
+} from "@/rules/spells";
 import { isBallSpell } from "./ball-sheet";
-import { piercesFoe } from "./shot-pierce";
-import { stickArrow } from "./stuck-arrow";
+import { ballLanding } from "./capture-ball";
+import { parkOn } from "./parked-shot";
+import { endFlight, followShot, piercesFoe } from "./shot-impact";
+import { arrowLanding } from "./stuck-arrow";
 import type { Player } from "./player";
 
 /** What a flying spell on screen needs to know whether it has stopped on someone. */
@@ -18,14 +28,41 @@ interface FlyingSpell {
   action: string;
   /** What it's drawn as: a thrown ball's frame carries on as the ball its target struggles in. */
   spell: Phaser.GameObjects.Sprite;
+  /** How much longer it would fly, ms. */
+  msLeft(): number;
 }
 
-/** The side a character on screen is on (`rules/allegiance`). Players go by socket id. */
+/** Everyone on screen. Straight from the scene's groups: its entity helpers import the views. */
+function charactersIn(scene: Phaser.Scene) {
+  const { npcs, players } = scene as {
+    npcs?: Phaser.GameObjects.Group;
+    players?: Phaser.GameObjects.Group;
+  };
+  return [...(npcs?.getChildren() ?? []), ...(players?.getChildren() ?? [])].filter(
+    (c) => c.active,
+  ) as Player[];
+}
+
+/** The id the server knows a character on screen by: players go by socket id. */
+const wireId = (c: Player) => (c.kind === "player" ? c.socketId || c.id : c.id);
+
+/** The side a character on screen is on (`rules/allegiance`). */
 const sideOf = (c: Player) => ({
-  id: c.kind === "player" ? c.socketId || c.id : c.id,
+  id: wireId(c),
   isPlayer: c.kind === "player",
   ownerId: c.state?.ownerId,
 });
+
+/** Those on screen whose hit box `circle`'s bounds reach: few, so the full check stays cheap. */
+function charactersNear(scene: Phaser.Scene, circle: { x: number; y: number; radius: number }) {
+  return charactersIn(scene).filter((c) => {
+    const box = characterHitBox(c);
+    return (
+      Math.abs(box.x - circle.x) <= circle.radius + box.halfWidth &&
+      Math.abs(box.y - circle.y) <= circle.radius + box.halfHeight
+    );
+  });
+}
 
 /**
  * Who a spell that doesn't pierce has reached and stops on, if anyone, by the same rules the server
@@ -35,18 +72,14 @@ const sideOf = (c: Player) => ({
 function stoppedOn(spell: FlyingSpell): Player | undefined {
   const definition = getSpell(spell.spellName);
   if (piercesThrough(definition)) return undefined;
-  /* Straight from the scene's groups: its entity helpers import the views, this among them */
-  const { npcs, players } = spell.scene as {
-    npcs?: Phaser.GameObjects.Group;
-    players?: Phaser.GameObjects.Group;
-  };
-  const characters = [...(npcs?.getChildren() ?? []), ...(players?.getChildren() ?? [])].filter(
-    (c) => c.active,
-  ) as Player[];
-  const { caster } = spell;
   const radius = Math.floor(spell.bodySize * spell.scale);
+  const shape = { kind: "circle" as const, x: spell.x, y: spell.y, radius };
+  const characters = charactersNear(spell.scene, shape);
+  if (characters.length === 0) return undefined;
+  const byId = new Map(characters.map((c) => [c.id, c]));
+  const { caster } = spell;
   const overlapped = findSpellHits({
-    shape: { kind: "circle", x: spell.x, y: spell.y, radius },
+    shape,
     victims: toSpellVictims(characters),
     hitIds: [],
     allowedTargets: definition.targets,
@@ -54,24 +87,53 @@ function stoppedOn(spell: FlyingSpell): Player | undefined {
     isMeleeAttack: false,
   });
   const mayTouch = (id: string) => {
-    const victim = characters.find((c) => c.id === id);
+    const victim = byId.get(id);
     if (!victim) return false;
     const isOnSide = areAllies(sideOf(caster), sideOf(victim));
     /* A shot whose pierce went off goes on through as many foes as the server rolled */
     return definition.targets.includes(isOnSide ? "ally" : "enemy") && !piercesFoe(spell, id);
   };
   const [stopper] = takeHits(overlapped, { pierces: false, mayTouch }).hits;
-  return characters.find((c) => c.id === stopper);
+  return stopper === undefined ? undefined : byId.get(stopper);
+}
+
+/** How `spell` lands on `victim`: a ball is caught, an arrow sticks. Other spells just end. */
+function landingOf(spell: FlyingSpell, victim: Player) {
+  if (isBallSpell(spell.spellName)) return ballLanding(victim, spell.spell);
+  if (spell.spellName === "attack-ranged") return arrowLanding(victim.scene, spell);
+  return undefined;
+}
+
+/** Stops `spell` on `victim`: it parks there until the server says how it went (`parkOn`). */
+function landOn(spell: FlyingSpell, victim: Player) {
+  const landing = landingOf(spell, victim);
+  if (landing) parkOn(spell, { victim, victimId: wireId(victim) }, landing);
+}
+
+/** Whether a spell that doesn't pierce has stopped on someone here (see `stoppedOn`), landing it. */
+export function hasStoppedOnSomeone(spell: FlyingSpell) {
+  const stopper = stoppedOn(spell);
+  if (stopper) landOn(spell, stopper);
+  return !!stopper;
 }
 
 /**
- * Whether a spell that doesn't pierce has stopped on someone (see `stoppedOn`). A thrown ball that
- * did is handed to them, so it stays on screen until the capture it starts shows; an arrow sticks.
+ * Follows a flying spell by the server's id for it (see `shot-impact`). Its flight ends when it's
+ * destroyed; the server saying it reached someone first lands it on them there and then.
  */
-export function hasStoppedOnSomeone(spell: FlyingSpell) {
-  const stopper = stoppedOn(spell);
-  if (stopper && isBallSpell(spell.spellName)) stopper.captureBall?.catchThrown(spell.spell);
-  /* An arrow sticks in them a moment */
-  if (stopper && spell.spellName === "attack-ranged") stickArrow(stopper, spell);
-  return !!stopper;
+export function followFlight(
+  spell: FlyingSpell & Phaser.GameObjects.GameObject,
+  { id, pierces }: { id?: string | null; pierces?: number },
+) {
+  followShot(spell, {
+    id,
+    pierces,
+    stopOn: (victimId) => {
+      const victim = charactersIn(spell.scene).find((c) => wireId(c) === victimId);
+      if (!victim) return;
+      landOn(spell, victim);
+      spell.destroy();
+    },
+  });
+  spell.once(Phaser.GameObjects.Events.DESTROY, () => endFlight(spell));
 }

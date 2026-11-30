@@ -33,6 +33,7 @@ import { findSpell } from "@/content";
 import { aimPounce } from "@/rules/npc-behavior";
 import { hasWeapon, type ShotPierce } from "@/rules/combat";
 import { landPierced } from "./shot-pierce";
+import { contactShot } from "./shot-impact";
 import { isAlly } from "./allegiance-adapter";
 import { ServerCharacter } from "./character";
 import type { EffectSource, SpellEffectWire } from "@/network";
@@ -236,7 +237,7 @@ export class Spell implements EffectSource {
    * their own: swings, buffs and lunges ride their caster and are over in a moment.
    */
   toEffect(now: number): SpellEffectWire | undefined {
-    if (this.stickToCaster || this.isMeleeAttack || this.state.isExpired) return undefined;
+    if (!this.isShot || this.state.isExpired) return undefined;
     return {
       kind: "spell",
       id: this.id,
@@ -248,6 +249,10 @@ export class Spell implements EffectSource {
       rank: this.rank,
       spawnPoint: this.spawnPoint,
     };
+  }
+  /** Whether it flies on its own (an arrow, a fireball), so clients follow it by its id. */
+  get isShot() {
+    return !this.stickToCaster && !this.isMeleeAttack;
   }
   /** Flies it `seconds` along its velocity: through walls, or banking off them with `ricochet`. */
   fly(seconds: number) {
@@ -347,15 +352,16 @@ export class Spell implements EffectSource {
     if (hits.length === 0) return;
     /* Without an ability slot it is an attack, made with the hand that swung */
     const hand = this.action === "attack_left" ? "handLeft" : "handRight";
+    const shot = this.isShot ? contactShot(this.id, this, hits, victimShapes) : undefined;
     if (this.piercesLeft || this.pierced) {
       const passed = { keep: this.pierceKeep, passed: this.pierced };
       this.pierced = landPierced(this.caster, hits, passed, (ids) =>
-        this.caster.doHit(ids, this.abilitySlot, hand, this.ability),
+        this.caster.doHit(ids, this.abilitySlot, hand, this.ability, shot),
       );
       this.piercesLeft -= hits.length - (stops ? 1 : 0);
     } else {
       /* Everyone hit this tick lands together, so their drains add up into one total */
-      this.caster.doHit(hits, this.abilitySlot, hand, this.ability);
+      this.caster.doHit(hits, this.abilitySlot, hand, this.ability, shot);
     }
     for (const id of hits) {
       const victim = victimShapes.find((v) => v.id === id);
@@ -384,17 +390,5 @@ export class Spell implements EffectSource {
       this.x += Math.cos(angle) * LUNGE_HIT_LEAD;
       this.y += Math.sin(angle) * LUNGE_HIT_LEAD;
     }
-  }
-  getTrimmed() {
-    return {
-      id: this?.id,
-      maxActiveTime: this?.maxActiveTime,
-      roomName: this?.room?.name,
-      spellName: this?.spellName,
-      caster: { id: this?.caster?.id },
-      state: this?.state,
-      x: this?.x,
-      y: this?.y,
-    };
   }
 }

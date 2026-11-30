@@ -50,6 +50,8 @@ interface NpcAttackedEvent {
   count: number;
   direction: string;
   castAngle: number;
+  /** The shot it loosed, if it flies. */
+  shotId?: string;
 }
 
 /** An NPC cast the spell in one of its ability slots. */

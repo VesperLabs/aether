@@ -5,7 +5,7 @@ import type { Player } from "./player";
 import { Spell } from "./spell";
 import { playAttackLunge } from "./hit-impact";
 import { playCastBar, releaseCastBar, stopCastBar } from "./cast-bar";
-import { trackShot } from "./shot-pierce";
+import { awaitShotId, nextShotKey } from "./shot-impact";
 import type { LootItem } from "./loot-item";
 
 const PLAYER_GRAB_RANGE = 32;
@@ -20,13 +20,14 @@ export interface CastArgs {
 export interface AttackArgs extends CastArgs {
   count: number;
   direction?: string;
-  /** How many foes another player's shot pierces (the hero's own is told after, see `shot-pierce`). */
+  /** The server's id for the shot it loosed, and how many foes it pierces: the hero's own is told after (`shotFired`). */
+  shotId?: string;
   pierces?: number;
 }
 
 export function doAttack(
   player: Player,
-  { count, castAngle, direction, abilitySlot, pierces }: AttackArgs,
+  { count, castAngle, direction, abilitySlot, shotId, pierces }: AttackArgs,
 ) {
   const { state, isHero } = player;
   const { isDead, isAttacking, isHoldingAttack } = state ?? {};
@@ -47,20 +48,23 @@ export function doAttack(
   player.direction = direction || player.direction;
 
   // If we are the hero, need to trigger the socket that we attacked
+  const shotKey = isHero ? nextShotKey() : undefined;
   if (isHero) {
     player.scene.socket.emit("attack", {
       count,
       direction: player.direction,
       castAngle,
       abilitySlot,
+      shotKey,
     });
   }
 
   playAttackLunge(player, player.direction);
   // draw our physical animation.
-  const shot = new Spell(player.scene, { id: null, caster: player, spellName, castAngle, action });
+  const shotArgs = { id: shotId, caster: player, spellName, castAngle, action, pierces };
+  const shot = new Spell(player.scene, shotArgs);
   player.scene.add.existing(shot);
-  trackShot(player, shot, pierces);
+  if (shotKey !== undefined) awaitShotId(shotKey, shot);
 }
 
 function holdCastPose(player: Player, ms: number) {

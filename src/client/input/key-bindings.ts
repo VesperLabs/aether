@@ -82,7 +82,7 @@ const DEFAULT_KEYBOARD: KeyboardBindings = {
   equipment: ["E", null],
   abilities: ["V", null],
   stats: ["C", null],
-  quests: ["Q", null],
+  quests: ["Y", null],
   social: ["P", null],
   profile: ["G", null],
   settings: ["Z", null],

@@ -12,7 +12,7 @@ import { grantLungeMove } from "./movement";
 
 export function attack(
   ctx: CommandContext,
-  { count, direction, castAngle, abilitySlot }: ParsedCommand<"attack"> = {},
+  { count, direction, castAngle, abilitySlot, shotKey }: ParsedCommand<"attack"> = {},
 ) {
   const { world, actor, socketId } = ctx;
   const player = world.players[socketId];
@@ -33,12 +33,13 @@ export function attack(
   } as PlayerAttackRequest);
   if (!swung) return;
 
-  /* Others draw the shot with its pierce; the shooter's own arrow is already flying, so it's told */
-  const { pierces } = swung;
+  /* Others draw the shot with its id and pierce; the shooter's own is already flying, so it's told */
+  const { pierces, shotId } = swung;
   actor
     .toOthers(player?.roomName)
-    .emit("playerAttack", { socketId, count, direction, castAngle, abilitySlot, pierces });
-  if (pierces) actor.emit("shotPierces", { count: pierces });
+    .emit("playerAttack", { socketId, count, direction, castAngle, abilitySlot, shotId, pierces });
+  if (shotId && shotKey != null)
+    actor.emit("shotFired", { shotKey, shotId, pierces: pierces || undefined });
 }
 
 export function castSpell(

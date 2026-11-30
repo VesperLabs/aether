@@ -15,7 +15,8 @@ export function addDodgeListeners(scene: SceneHud) {
 
   window.addEventListener("HERO_DODGE", () => {
     const hero = mainScene?.hero;
-    const isBusy = hero?.state.isAiming || hero?.isCasting || hero?.state.isDead;
+    /* Aiming doesn't stop a roll: it only drops a held charge (below) */
+    const isBusy = hero?.isCasting || hero?.state.isDead;
     if (!hero || isTypableFieldActive() || isBusy) return;
     const now = Date.now();
     if (!canDodge({ state: hero.state, isStunned: hero.hasBuff("stun"), now })) return;
