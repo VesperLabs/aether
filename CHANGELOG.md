@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.75.0](https://github.com/VesperLabs/aether/compare/v0.74.0...v0.75.0) (2026-11-30)
+
+
+### Features
+
+* projectile shot impacts ([#447](https://github.com/VesperLabs/aether/issues/447)) ([4396ffb](https://github.com/VesperLabs/aether/commit/4396ffbbdcf74ef716a1f7949344a9937d52d32e))
+
 ## [0.74.0](https://github.com/VesperLabs/aether/compare/v0.73.0...v0.74.0) (2026-11-30)
 
 
