@@ -17,7 +17,7 @@ export interface StatPie {
 const share = (value?: number, max?: number) =>
   max && max > 0 ? Math.max(0, Math.min(1, (value ?? 0) / max)) : 0;
 
-/** The pies a small plate shows for its HP, MP and SP: their colors and tooltips. */
+/** The pies a small plate shows for its HP and MP: their colors and tooltips. */
 export const statPie = {
   hp: (hp?: number, maxHp?: number): StatPie => ({
     value: share(hp, maxHp),
@@ -28,11 +28,6 @@ export const statPie = {
     value: share(mp, maxMp),
     color: resourceHex("mp"),
     tooltip: `MP: ${mp} / ${maxMp}`,
-  }),
-  sp: (sp?: number, maxSp?: number): StatPie => ({
-    value: share(sp, maxSp),
-    color: resourceHex("sp"),
-    tooltip: `SP: ${sp} / ${maxSp}`,
   }),
 };
 

@@ -26,10 +26,12 @@ import { isAlly } from "./allegiance-adapter";
  *
  */
 
-/** Rolling (and just after), or just after going into stealth: hits miss. */
-function cannotBeHit(victim: ServerCharacter) {
-  const now = victim.world.now();
-  return isDodgeInvulnerable(victim.state, now) || isInStealthGrace(victim.state, now);
+/**
+ * Rolling (and just after), or just after going into stealth: hits miss. Judged at `hitAt`, when
+ * the hit landed, for one held back for the victim's lag (see `npc-hits.ts`); else now.
+ */
+function cannotBeHit(victim: ServerCharacter, hitAt = victim.world.now()) {
+  return isDodgeInvulnerable(victim.state, hitAt) || isInStealthGrace(victim.state, hitAt);
 }
 
 /** Self or anyone on its side (party, owned NPCs, fellow wild NPCs): holy heals instead of hurts. */
@@ -62,9 +64,10 @@ export function applySpellDamage(
   attacker: ServerCharacter,
   victim: ServerCharacter,
   abilityDetails: AbilityDetails | undefined,
+  hitAt?: number,
 ): Array<Hit> {
   if (victim?.state?.isDead) return [];
-  if (attacker !== victim && cannotBeHit(victim)) {
+  if (attacker !== victim && cannotBeHit(victim, hitAt)) {
     return [{ type: "miss", amount: 0, from: attacker.id, to: victim.id }];
   }
   const hits: Array<Hit> = [];
@@ -148,21 +151,23 @@ export function applyAttackDamage(
   victim: ServerCharacter,
   abilityDetails: AbilityDetails | undefined,
   hand?: Hand,
+  hitAt?: number,
 ): Array<Hit> {
   if (victim?.state?.isDead) return [];
-  if (cannotBeHit(victim)) {
+  if (cannotBeHit(victim, hitAt)) {
     return [{ type: "miss", amount: 0, from: attacker.id, to: victim.id }];
   }
 
   /* A dual-wielder's left-hand swing uses that weapon's stats, never both weapons' */
   const swingStats = (hand === "handLeft" && attacker.offHandStats) || attacker.stats;
-  const staminaRatio = attacker.kind === "player" ? attacker.state.swingStamina : undefined;
+  /* Players and NPCs alike hit as hard as they charged */
+  const charge = attacker.state.swingCharge;
   const roll = rollAttack(
     swingStats,
     victim.stats,
     abilityDetails?.effects,
     victim.world.rng,
-    staminaRatio,
+    charge,
   );
   if (roll.outcome === "miss") {
     return [{ type: "miss", amount: 0, from: attacker.id, to: victim.id }];
@@ -170,11 +175,13 @@ export function applyAttackDamage(
   if (roll.outcome === "block") {
     return [{ type: "block", amount: 0, from: attacker.id, to: victim.id }];
   }
-  const { isCritical, physicalDamage } = roll;
+  const { isCritical } = roll;
   const totalDamage = roll.totalDamage;
   const elements = roll.elements as Elements[];
 
   const hits: Array<Hit> = [];
+  /* What the hit really took: no more than the victim had left */
+  const dealtDamage = Math.min(totalDamage, Math.max(0, victim.stats.hp ?? 0));
   victim.modifyStat("hp", -totalDamage);
 
   if (totalDamage > 0) markHurt(attacker, victim, totalDamage);
@@ -209,8 +216,8 @@ export function applyAttackDamage(
     victim.addBuff({ name, level, caster: attacker });
   }
 
-  /* Drained hp, mp and sp flow from the victim to the attacker */
-  for (const { resource, amount } of calculateDrains(physicalDamage, swingStats)) {
+  /* Drained hp and mp flow from the victim to the attacker */
+  for (const { resource, amount } of calculateDrains(dealtDamage, swingStats)) {
     attacker.modifyStat(resource, amount);
     hits.push({ type: resource, amount, isDrain: true, from: victim.id, to: attacker.id });
   }
@@ -250,6 +257,7 @@ export function applyDamage(
   abilitySlot?: AbilitySlot,
   hand?: Hand,
   ability?: AbilityDetails,
+  hitAt?: number,
 ): Array<Hit> {
   if (victim?.state?.isDead) return [];
   const abilityDetails = ability ?? attacker.getAbilityDetails(abilitySlot);
@@ -257,9 +265,9 @@ export function applyDamage(
   let hitList: Array<Hit>;
   /* Plain attacks (arrows too) and the spells that swing or dash with the weapon */
   if (isPlainAttack || strikesWithWeapon(abilityDetails.spell)) {
-    hitList = applyAttackDamage(attacker, victim, abilityDetails, hand);
+    hitList = applyAttackDamage(attacker, victim, abilityDetails, hand, hitAt);
   } else {
-    hitList = applySpellDamage(attacker, victim, abilityDetails);
+    hitList = applySpellDamage(attacker, victim, abilityDetails, hitAt);
   }
   if (!abilityDetails.spell.vanishes) {
     attacker.dispelBuffsByProperty("dispelOnHit");

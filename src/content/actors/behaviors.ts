@@ -16,12 +16,21 @@ interface FightOptions {
   readonly fleeBelow?: number;
   /** Fires across walls and water (fish) instead of moving for a clear shot. */
   readonly shootsOverWalls?: boolean;
+  /**
+   * How far it charges each attack, 0 to 1, looping: `[0.2, 0.2, 1]` is two quick jabs then a
+   * heavy. As for players, a charge winds up for that share of the charge time and hits that far
+   * from min to max damage. Default: `DEFAULT_NPC_CHARGE`.
+   */
+  readonly charge?: readonly number[];
 }
 
 interface WanderOptions {
-  /** Walks back once it strays this far from home, px. Unset roams freely. */
+  /** Walks back once it strays this far from home, px. Default: `DEFAULT_WANDER_RADIUS`. */
   readonly radius?: number;
 }
+
+/** How far an actor wanders from home unless its `wander` says otherwise, px. */
+export const DEFAULT_WANDER_RADIUS = 240;
 
 interface GuardOptions {
   /** Where it stands. Default: where it spawned. */

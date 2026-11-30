@@ -56,7 +56,6 @@ type NpcArgs = CharacterArgs & {
   drops?: Array<Drop>;
   behaviors?: ActorBehaviors;
   habitat?: Habitat;
-  windupMs?: number;
 };
 
 /** What an NPC needs to cast a spell. */
@@ -72,6 +71,8 @@ interface NpcAttackRequest {
   target: { id: string; x: number; y: number };
   direction: string;
   castAngle: number;
+  /** How far it charged, 0 to 1: sets the hit's damage. */
+  charge: number;
 }
 
 /**
@@ -99,8 +100,6 @@ export class Npc extends Character {
   public behaviors?: ActorBehaviors;
   public habitat?: Habitat; // unset walks on land
   public actorHabitat?: Habitat; // its actor's, over its body's
-  /** From content; unset means the default warning delay. */
-  public windupMs?: number;
   /** Content name of the NPC it follows, from a `leader` map property. */
   public leaderName?: string;
   declare name: string;
@@ -133,7 +132,6 @@ export class Npc extends Character {
     this.leaderName = (this.state as { leader?: string }).leader;
     this.behaviors = args.behaviors;
     this.habitat = npcHabitat(this, (this.actorHabitat = args.habitat));
-    this.windupMs = args.windupMs;
     this.calculateStats(true);
   }
   /** Attacks on sight; synced so the client can mark it. */
@@ -330,7 +328,7 @@ export class Npc extends Character {
       this.state.isAiming = false;
     });
   }
-  doAttack({ target, direction, castAngle: aimedAngle }: NpcAttackRequest) {
+  doAttack({ target, direction, castAngle: aimedAngle, charge }: NpcAttackRequest) {
     let castAngle = aimedAngle;
     const { world, room, id, state } = this ?? {};
     const targetPlayer = findCharacter(world, state?.lockedPlayerId) ?? null;
@@ -342,6 +340,7 @@ export class Npc extends Character {
     this.state.isAttacking = true;
     this.state.lastAttack = this.world.now();
     this.state.npcAttackReady = false;
+    this.state.swingCharge = charge;
 
     if (this?.hasBuff("stun")) return;
 
@@ -381,6 +380,8 @@ export class Npc extends Character {
     Object.assign(this.state, { isAiming: true, isAimingCast: false });
 
     this.state.lastAngle = action.castAngle;
+    /* The next attack takes the next step of its charge pattern */
+    this.state.chargeStep = (this.state.chargeStep ?? 0) + 1;
 
     emitNpcWindup(this, action, targetPlayer.id);
     // Swings land a beat ahead of where the target is now, so circling it doesn't leave it facing off
@@ -388,7 +389,7 @@ export class Npc extends Character {
       const target = { id: targetPlayer.id, ...aimNpcSwing(targetPlayer) };
       this.faceTarget(target);
       const castAngle = Math.atan2(target.y - this.y, target.x - this.x);
-      this.doAttack({ target, direction: `${this.direction}`, castAngle });
+      this.doAttack({ target, direction: `${this.direction}`, castAngle, charge: action.charge });
       stepIntoSwing(this, { ...target, bodySize: targetPlayer.bodySize }, castAngle);
       this.state.isAiming = false;
     });

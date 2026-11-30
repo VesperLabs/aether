@@ -97,7 +97,6 @@ const getDatabaseApi = (db: Db, dice: Dice): Database => ({
         stats: {
           hp: player?.stats?.hp,
           mp: player?.stats?.mp,
-          sp: player?.stats?.sp,
           exp: player?.stats?.exp,
         },
         equipment: toSavedSlots(player?.equipment),
@@ -185,7 +184,6 @@ const getDatabaseApi = (db: Db, dice: Dice): Database => ({
             stats: {
               hp: player?.stats?.hp,
               mp: player?.stats?.mp,
-              sp: player?.stats?.sp,
               exp: player?.stats?.exp,
             },
             equipment: toSavedSlots(player?.equipment),

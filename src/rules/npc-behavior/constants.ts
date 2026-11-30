@@ -22,7 +22,11 @@ export const NPC_LOSE_AGGRO_MS = 5000;
 export const NPC_THREAT_DECAY_PER_SEC = 0.05;
 /** Someone needs this many times the current target's threat to pull the NPC off it. */
 export const NPC_THREAT_SWITCH_RATIO = 1.1;
-/** How far an NPC follows a fight from its spawn before it gives up, walks home and heals. */
+/**
+ * How far an NPC follows a fight past where it roams (its `wander` radius around home) before it
+ * gives up, walks home and heals. From the edge of its patch, so one hit where it wandered to is
+ * always fought, never answered with a walk home.
+ */
 export const NPC_LEASH_RANGE = 450;
 /** An NPC with `fleeBelow` runs once per fight, for this long, then turns and fights to the end. */
 export const NPC_RETREAT_MS = 3000;
@@ -88,3 +92,5 @@ export const SKITTISH_ARRIVED = 12;
 export const NPC_LAND_DRIFT_RATIO = 0.3;
 /** How long an NPC drifts on after landing, the way it flew, before it wanders on, ms. */
 export const NPC_LAND_SETTLE_MS = 900;
+/** The charge pattern of an NPC whose `fight` sets none: a steady half charge. */
+export const DEFAULT_NPC_CHARGE = [0.5] as const;

@@ -60,10 +60,10 @@ export interface CatalogItem {
 const STATIC_STATS = new Set([
   "walkSpeed",
   "attackDelay",
+  "chargeTime",
   "castDelay",
   "castTime",
   "range",
-  "spCost",
   "blockChance",
 ]);
 

@@ -257,22 +257,26 @@ describe("deciding what an npc does", () => {
       type: "attack",
       direction: "right",
       castAngle: 0,
-      // The roll comes up a full blow: the usual windup
+      // The default half charge: half the charge time
       windupMs: 500,
+      charge: 0.5,
     });
   });
 
-  it("warns for the mob's own windup instead of the default", () => {
+  it("charges each attack by the next step of its pattern, with the warning as the least", () => {
     const close = player({ x: 20 });
-    const decision = decideNpcAction(
-      input({
-        npc: { windupMs: 500 },
-        state: { lockedPlayerId: "p1", npcAttackReady: true, lastAttack: NOW - 100 },
-        rest: { lockedPlayer: close, nearestPlayer: close },
-      }),
-      never,
-    );
-    expect(decision.action).toMatchObject({ type: "attack", windupMs: 800 });
+    const attackAt = (chargeStep: number) =>
+      decideNpcAction(
+        input({
+          npc: { behaviors: { fight: { charge: [0.1, 1] } } },
+          state: { lockedPlayerId: "p1", npcAttackReady: true, lastAttack: NOW - 100, chargeStep },
+          rest: { lockedPlayer: close, nearestPlayer: close },
+        }),
+        never,
+      ).action;
+    expect(attackAt(0)).toMatchObject({ type: "attack", charge: 0.1, windupMs: 200 });
+    expect(attackAt(1)).toMatchObject({ type: "attack", charge: 1, windupMs: 1000 });
+    expect(attackAt(2)).toMatchObject({ charge: 0.1 });
   });
 
   it("does not attack while aiming or already attacking", () => {

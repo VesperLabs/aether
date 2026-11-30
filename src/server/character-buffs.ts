@@ -115,7 +115,7 @@ export function applyExpireBuffs(character: BuffHolder, forceExpire = false) {
   }
 }
 
-/** One regeneration tick: stores which ticks happened and the resulting hp, mp and sp. */
+/** One regeneration tick: stores which ticks happened and the resulting hp and mp. */
 export function applyRegen(character: BuffHolder, isHealing = true) {
   const now = character.world.now();
   const { flags, stats, timers, enteredCombat } = runRegen({

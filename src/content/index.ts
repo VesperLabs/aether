@@ -88,6 +88,7 @@ export { actors, isActorId, type ActorId } from "./actors/actors";
 export type { ActiveTimes, ActorDefinition, MobProfile } from "./actors/actor-types";
 export {
   DEFAULT_BEHAVIORS,
+  DEFAULT_WANDER_RADIUS,
   type ActorBehaviors,
   type BehaviorId,
   type BehaviorOptions,

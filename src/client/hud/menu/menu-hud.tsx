@@ -70,12 +70,10 @@ const PlayerHud = memo(
     const { stats, profile, equipment, activeItemSlots } = player ?? {};
     const isOffScreen = !player;
     const videoStream = portraitVideoStream ?? null;
-    /* A small plate's stats, as pies on its ring: HP, and a party member's MP and SP */
+    /* A small plate's stats, as pies on its ring: HP, and a party member's MP */
     const pies = [
       statPie.hp(stats?.hp, stats?.maxHp),
-      ...(!isNearby && player?.kind === "player"
-        ? [statPie.mp(stats?.mp, stats?.maxMp), statPie.sp(stats?.sp, stats?.maxSp)]
-        : []),
+      ...(!isNearby && player?.kind === "player" ? [statPie.mp(stats?.mp, stats?.maxMp)] : []),
     ];
     const memoProps = {
       activeItemSlots,
@@ -138,7 +136,7 @@ const PlayerHud = memo(
               height={12}
             />
           )}
-          {/* NPCs never spend mana or stamina, so theirs would only sit full */}
+          {/* NPCs never spend mana, so theirs would only sit full */}
           {isBig && player?.kind === "player" && (
             <>
               <Bar
@@ -149,15 +147,6 @@ const PlayerHud = memo(
                 showText={isBig}
                 width={isBig ? 100 : 50}
                 height={isBig ? 12 : 6}
-              />
-              <Bar
-                data-tooltip-content={`SP: ${stats?.sp} / ${stats?.maxSp}`}
-                color={resourceToken("sp")}
-                max={stats?.maxSp}
-                min={stats?.sp}
-                width={isBig ? 100 : 50}
-                height={6}
-                showText={false}
               />
             </>
           )}

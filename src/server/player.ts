@@ -6,7 +6,8 @@ import { ServerCharacter, type CharacterArgs } from "./character";
 import {
   expAfterDeath,
   getAbilityCosts,
-  hasStaminaFor,
+  getCharge,
+  getChargeTime,
   mergeDrainHits,
   mobKilledEvents,
 } from "@/rules/combat";
@@ -116,18 +117,18 @@ export class Player extends ServerCharacter {
     if (percentageRemaining > 5) return false;
 
     const { stats, ...spellDetails } = this.getAttackActionName({ count, abilitySlot });
-    const spCost = this.getAttackSpCost(count);
     const costs = getAbilityCosts(stats);
-    /* Swings always go through (stamina sets their damage); only abilities need the SP */
-    if (!hasStaminaFor(this.stats.sp, costs.sp)) return false;
-    this.state.swingStamina = this.stats.maxSp ? this.stats.sp / this.stats.maxSp : 1;
+    /* The charge is timed on the server's clock, from the press it saw to this release */
+    const now = this.world.now();
+    /* A dual-wielder's left-hand swing charges at that weapon's pace */
+    const swingStats = (count === 2 && this.offHandStats) || this.stats;
+    const chargeTime = getChargeTime(swingStats);
+    this.state.swingCharge = getCharge(this.state.chargeStartedAt, now, chargeTime);
+    this.state.chargeStartedAt = undefined;
     this.modifyStatIfCostExists("mp", costs.mp);
     this.modifyStatIfCostExists("hp", costs.hp);
-    this.modifyStatIfCostExists("sp", costs.sp);
 
     this.direction = direction;
-
-    this.modifyStatIfCostExists("sp", spCost);
 
     if (castAngle) {
       this.state.lastAngle = castAngle;
@@ -170,7 +171,6 @@ export class Player extends ServerCharacter {
     // Modify stats if there's a cost
     this.modifyStatIfCostExists("mp", stats?.mpCost || 0);
     this.modifyStatIfCostExists("hp", stats?.hpCost || 0);
-    this.modifyStatIfCostExists("sp", stats?.spCost || 0);
 
     this.dispelBuffsByProperty("dispelBeforeAttack");
     if (spell.vanishes) vanish(this);

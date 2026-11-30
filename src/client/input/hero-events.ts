@@ -5,7 +5,7 @@ import { playAudio } from "@/client/audio/play-audio";
 import { getSpinDirection } from "@/client/input/spin-direction";
 import { CONSUMABLES_BASES, POTION_BASES } from "@/rules/inventory";
 import { isThrowable } from "@/rules/capture";
-import { getAbilityCosts, hasStaminaFor } from "@/rules/combat";
+import { getNextAttackCount } from "@/rules/combat";
 import { getSpellCooldown, isAimed } from "@/rules/spells";
 import {
   updateAttackCooldown,
@@ -101,11 +101,9 @@ export function addGlobalEventListeners(scene: SceneHud) {
 
       gameElement.style.cursor = "default";
 
-      // shoot arrows etc
-      if (hero.hasRangedWeapon() && hero.state.isHoldingAttack) {
-        updateAttackCooldown(hero);
-        hero?.doAttack?.({ count: 1, castAngle: hero.state.lastAngle, direction: hero.direction });
-      }
+      /* Every attack lands on release, so holding can't spam swings (and can later charge one) */
+      if (hero.state.isHoldingAttack) releaseAttack(hero);
+      hero.state.chargeStartedAt = undefined;
 
       // release these states
       hero.state.isAiming = false;
@@ -133,6 +131,8 @@ export function addGlobalEventListeners(scene: SceneHud) {
       return stopAiming(hero);
     }
 
+    /* The bar's charge; the server times the real one from when it hears this press */
+    if (!hero.state.isHoldingAttack) hero.state.chargeStartedAt = Date.now();
     hero.state.isHoldingAttack = true;
     hero.state.lastAbilitySlot = e?.detail;
     hero.state.aimingSpellName = null;
@@ -146,6 +146,27 @@ export function addGlobalEventListeners(scene: SceneHud) {
       isHoldingAttack: hero.state.isHoldingAttack,
     });
   });
+  const releaseAttack = (hero: NonNullable<SceneMain["hero"]>) => {
+    const { lastAngle: castAngle, lastAbilitySlot: abilitySlot } = hero.state;
+    if (hero.hasRangedWeapon()) {
+      updateAttackCooldown(hero);
+      return hero.doAttack?.({ count: 1, castAngle, direction: hero.direction });
+    }
+    if (!hero.canAttack() || hero.state.isAttacking) return;
+    if (hero.state.lastAttack >= Date.now() - hero.getFullAttackDelay() - 60) return;
+    if (abilitySlot) {
+      updateSpellCooldown(hero, abilitySlot);
+      if (hero.canCastSpell(abilitySlot, false)) updateAttackCooldown(hero);
+    } else {
+      updateAttackCooldown(hero);
+    }
+    hero.doAttack?.({
+      count: getNextAttackCount(hero.state.lastAttackCount, hero),
+      castAngle,
+      direction: hero.direction,
+      abilitySlot,
+    });
+  };
   /** A thrown ball stays in the hand until its flight takes it (see ball-in-hand.ts). */
   const stopAiming = (hero: NonNullable<SceneMain["hero"]>, isThrown = false) => {
     hero.state.isAiming = false;
@@ -162,13 +183,12 @@ export function addGlobalEventListeners(scene: SceneHud) {
   let lastThrowAt: number | undefined;
   const throwBall = (
     hero: NonNullable<SceneMain["hero"]>,
-    item: { id?: string; base?: string; stats?: { spCost?: number } | null },
+    item: { id?: string; base?: string },
     location: string,
   ) => {
-    /* Too soon or too tired: the server would refuse it anyway */
+    /* Too soon: the server would refuse it anyway */
     const cooldown = getSpellCooldown(item?.base);
     if (!item?.id || Date.now() - (lastThrowAt ?? -Infinity) < cooldown) return false;
-    if (!hasStaminaFor(hero.stats?.sp, getAbilityCosts(item.stats).sp)) return false;
     lastThrowAt = Date.now();
     updateThrowCooldown(item.base as string);
     socket.emit("throwItem", { location, item: { id: item.id }, angle: hero.state.lastAngle ?? 0 });
@@ -185,7 +205,7 @@ export function addGlobalEventListeners(scene: SceneHud) {
     if (hero.isCasting) return;
 
     if (isThrowable(base)) {
-      return stopAiming(hero, throwBall(hero, { id, base, stats }, "abilities"));
+      return stopAiming(hero, throwBall(hero, { id, base }, "abilities"));
     }
 
     if (type === "spell" && stats?.castTime) {

@@ -3,11 +3,10 @@ import { resourceTint } from "@/ui/kit/resource-colors";
 import type { Player } from "./player";
 import { endOnDeath } from "./end-on-death";
 
-/** Ring color for each drained resource: life green, and mana and stamina like their bars. */
+/** Ring color for each drained resource: life green, and mana like its bar. */
 const RING_COLORS: Record<DrainResource, number> = {
   hp: 0x86efac,
   mp: resourceTint("mp"),
-  sp: resourceTint("sp"),
 };
 /** A drainer pulses at most once per this many ms, so fast hits don't spam rings. */
 const RING_COOLDOWN_MS = 500;

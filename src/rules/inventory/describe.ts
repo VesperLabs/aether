@@ -105,7 +105,7 @@ export interface ItemDescription {
   action?: "consume" | "open";
   description?: string;
   cost: number;
-  resourceCosts: { resource: "mp" | "hp" | "sp"; amount: number }[];
+  resourceCosts: { resource: "mp" | "hp"; amount: number }[];
 }
 
 const text = (value: FormattedStat | StatValue): string =>
@@ -331,7 +331,7 @@ export function describeItem(
       ? (spellDetails as Record<string, { description?: string }>)[base]?.description
       : undefined,
     cost: ItemBuilder.getItemCost(item) * (item.amount || 1),
-    resourceCosts: (["mp", "hp", "sp"] as const)
+    resourceCosts: (["mp", "hp"] as const)
       .filter((resource) => stats[`${resource}Cost`])
       .map((resource) => ({ resource, amount: stats[`${resource}Cost`] })),
   };

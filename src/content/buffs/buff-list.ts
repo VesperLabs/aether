@@ -42,8 +42,8 @@ export const buffList = {
   adrenaline: {
     type: "buff",
     duration: 5000,
-    stats: { regenSp: 3 },
-    perLevel: { stats: { regenSp: 2 } },
+    stats: { chargeSpeed: 30 },
+    perLevel: { stats: { chargeSpeed: 20 } },
   },
   siphon: {
     type: "buff",
@@ -94,8 +94,8 @@ export const buffList = {
     type: "buff",
     duration: 15000,
     dispelInCombat: true,
-    stats: { regenSp: 1 },
-    perLevel: { stats: { regenSp: 1 } },
+    stats: { chargeSpeed: 10 },
+    perLevel: { stats: { chargeSpeed: 10 } },
   },
   regeneration: {
     type: "buff",

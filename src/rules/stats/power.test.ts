@@ -21,12 +21,15 @@ function seeded(seed: number) {
   };
 }
 
-/** Average damage per swing, misses and blocks counted as 0. */
-function averageHit(attacker: StatBag, victim: StatBag): number {
+/**
+ * Average damage per swing, misses and blocks counted as 0. With `charge` the hit is charged that
+ * far (a player's); without, rolled between min and max (a mob's).
+ */
+function averageHit(attacker: StatBag, victim: StatBag, charge?: number): number {
   const rng = seeded(7);
   let total = 0;
   for (let i = 0; i < SAMPLES; i++) {
-    const roll = rollAttack(attacker, victim, undefined, rng);
+    const roll = rollAttack(attacker, victim, undefined, rng, charge);
     if (roll.outcome === "hit") total += roll.totalDamage;
   }
   return total / SAMPLES;
@@ -82,8 +85,9 @@ function tableRow(level: number) {
   const mob = npcStats({ baseStats: { level }, charClass: "warrior" });
   const naked = warrior(level, false);
   const geared = warrior(level, true);
-  const nakedHit = averageHit(naked, mob);
-  const gearedHit = averageHit(geared, mob);
+  /* A player's real hits are charged: a full charge, as a fight against one mob mostly is */
+  const nakedHit = averageHit(naked, mob, 1);
+  const gearedHit = averageHit(geared, mob, 1);
   return {
     level,
     mobHp: mob.maxHp,
@@ -105,10 +109,11 @@ describe("balance table", () => {
     expect(rows.length).toBe(LEVELS.length);
   });
 
-  it("takes a real fight (5 to 12 geared hits) to kill a same-level mob at every level", () => {
+  /* Full charges: each hit is as big as it gets, so a fight takes fewer of them than taps would */
+  it("takes a real fight (3 to 10 fully charged geared hits) to kill a same-level mob", () => {
     for (const row of rows) {
-      expect(row.hitsToKill, `level ${row.level}`).toBeGreaterThanOrEqual(5);
-      expect(row.hitsToKill, `level ${row.level}`).toBeLessThanOrEqual(12);
+      expect(row.hitsToKill, `level ${row.level}`).toBeGreaterThanOrEqual(3);
+      expect(row.hitsToKill, `level ${row.level}`).toBeLessThanOrEqual(10);
     }
   });
 

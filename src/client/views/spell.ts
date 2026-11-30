@@ -26,6 +26,7 @@ import {
   isSpellExpired,
   isSwingClockwise,
   planSwing,
+  getSwingVisibleMs,
   ridesCaster,
   usesLeftHand,
   usesRightHand,
@@ -124,7 +125,11 @@ export class Spell extends Phaser.GameObjects.Container {
     this.travelled = 0;
     this.stickToCaster = ridesCaster(spell);
     this.layer = look.layer;
-    this.maxVisibleTime = shape.visibleMs;
+    this.maxVisibleTime = this.isMeleeAttack
+      ? getSwingVisibleMs(shape.visibleMs, action ?? "attack_right", (count) =>
+          caster.getFullAttackDelay(count),
+        )
+      : shape.visibleMs;
     this.bodySize = shape.size;
     this.maxDistance = shape.maxDistance;
     this.action = action ?? "attack_right";

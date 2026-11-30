@@ -12,7 +12,7 @@ describe("describeItem", () => {
     const d = describeItem({
       name: "Sword",
       base: "short-sword",
-      stats: { minAttackDamage: 2, maxAttackDamage: 5, hp: 10, spCost: 3 },
+      stats: { minAttackDamage: 2, maxAttackDamage: 5, hp: 10, mpCost: 3 },
       percentStats: { vitality: 5 },
     });
     expect(d.kind).toBe("short sword");
@@ -22,7 +22,7 @@ describe("describeItem", () => {
       { label: "hp", value: "+10" },
       { label: "vitality", value: "+5%" },
     ]);
-    expect(d.resourceCosts).toEqual([{ resource: "sp", amount: 3 }]);
+    expect(d.resourceCosts).toEqual([{ resource: "mp", amount: 3 }]);
   });
 
   it("joins wiki [min, max] ranges", () => {

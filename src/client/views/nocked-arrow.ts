@@ -1,6 +1,5 @@
 import Phaser from "phaser";
 import type { Point } from "@/rules/world";
-import { getAbilityCosts, hasStaminaFor } from "@/rules/combat";
 import type { Player } from "./player";
 
 /**
@@ -55,17 +54,6 @@ export function aimedBowHand(player: Player) {
   return undefined;
 }
 
-/** For the hero, whose stats we know: is there SP for the next shot? Others always have it. */
-function hasStaminaToShoot(player: Player) {
-  if (!player.isHero) return true;
-  const { lastAttackCount, lastAbilitySlot } = player.state;
-  const { stats } = player.getAttackActionName({
-    count: lastAttackCount ?? 1,
-    abilitySlot: lastAbilitySlot,
-  });
-  return hasStaminaFor(player.stats?.sp, getAbilityCosts(stats).sp);
-}
-
 /**
  * Takes the arrow off the string as its shot leaves: where it was in the world, so the shot can be
  * drawn leaving from there. Nothing when no arrow is nocked.
@@ -114,7 +102,7 @@ export function updateNockedArrow(player: Player) {
   const now = player.scene.time.now;
   const drawing = !!hand && player.state.isHoldingAttack;
   const recentlyShot = nock.shotAt !== undefined && now - nock.shotAt < READY_LINGER_MS;
-  if (!hand || player.state.isDead || (!drawing && !recentlyShot) || !hasStaminaToShoot(player)) {
+  if (!hand || player.state.isDead || (!drawing && !recentlyShot)) {
     if (!recentlyShot) nock.shotAt = undefined;
     return hide(nock);
   }

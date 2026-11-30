@@ -148,7 +148,6 @@ describe("runRegen", () => {
     lastHpBuffRegen: NOW - ago,
     lastHpRegen: NOW - ago,
     lastMpRegen: NOW - ago,
-    lastSpRegen: NOW - ago,
     lastBuffPoison: NOW - ago,
     lastBuffBleed: NOW - ago,
     lastBuffBurn: NOW - ago,
@@ -158,24 +157,20 @@ describe("runRegen", () => {
     maxHp: 10,
     mp: 1,
     maxMp: 3,
-    sp: 1,
-    maxSp: 3,
     regenHp: 2,
     regenMp: 1,
-    regenSp: 1,
   };
   const run = (overrides = {}) =>
     runRegen({ isDead: false, buffs: [], stats, timers: timers(10000), now: NOW, ...overrides });
 
-  it("regenerates mp and sp on their own", () => {
+  it("regenerates mp on its own", () => {
     const result = run();
-    expect(result.flags).toMatchObject({ doMpRegen: true, doSpRegen: true, doHpRegen: false });
-    expect(result.stats).toEqual({ mp: 2, sp: 2 });
-    expect(result.timers).toEqual({ lastMpRegen: NOW, lastSpRegen: NOW });
+    expect(result.flags).toMatchObject({ doMpRegen: true, doHpRegen: false });
+    expect(result.stats).toEqual({ mp: 2 });
+    expect(result.timers).toEqual({ lastMpRegen: NOW });
   });
   it("waits for each interval", () => {
     expect(run({ timers: timers(500) }).flags.doMpRegen).toBe(false);
-    expect(run({ timers: timers(700) }).flags).toMatchObject({ doMpRegen: false, doSpRegen: true });
   });
   it("regenerates hp while resting, and from a regeneration buff", () => {
     expect(run({ buffs: [{ name: "rest" }] }).stats.hp).toBe(8);
@@ -219,7 +214,6 @@ describe("runRegen", () => {
       doHpRegen: false,
       doHpBuffRegen: false,
       doMpRegen: false,
-      doSpRegen: false,
       doBuffPoison: false,
       doBuffBleed: false,
       doBuffBurn: false,

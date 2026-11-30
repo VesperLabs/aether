@@ -2,6 +2,7 @@ import type { AbilityDetails, AbilitySlot } from "@/rules/spells";
 import { canHitPlayer } from "@/rules/spells";
 import type { Hand } from "@/rules/combat";
 import { entitiesInRoom } from "@/rules/world";
+import { getHitGraceMs } from "@/rules/movement";
 import { isAlly } from "./allegiance-adapter";
 import type { ServerCharacter } from "./character";
 import type { Npc } from "./npc";
@@ -27,11 +28,20 @@ export function applyNpcHits(
 
   const hitList: Hit[] = [];
   const kills: Npc[] = [];
+  const landedAt = world.now();
   for (const victim of victims) {
     if (!ids.includes(victim.id)) continue;
     const isSelf = victim.id === npc.id;
     const isPartyMember = !isSelf && isAlly(world, npc, victim);
     if (!canHitPlayer({ allowedTargets, isSelf, isPartyMember })) continue;
+    /* A player's dodge may still be on its way: their hit waits for it (see `landOnPlayer`) */
+    const grace = victim.kind === "player" ? getHitGraceMs(victim.viewLagMs) : 0;
+    if (grace > 0) {
+      npc.timers.after(grace, () =>
+        landOnPlayer(npc, victim, landedAt, abilitySlot, hand, ability),
+      );
+      continue;
+    }
     const newHits = npc.calculateDamage(victim, abilitySlot, hand, ability);
     if (victim.kind === "npc" && newHits.some((hit) => hit.type === "death")) {
       kills.push(victim as Npc);
@@ -43,4 +53,24 @@ export function applyNpcHits(
   if (owner && kills.length > 0) owner.creditKills(kills, hitList);
 
   world.io.to(roomName).emit("assignDamage", hitList);
+}
+
+/**
+ * An NPC's hit on a player, held back by the player's lag so a dodge they made in time on their
+ * screen (backdated by the same lag when it arrived) still counts. Rolling as it landed, by their
+ * view, it misses; a roll begun later is too late. It lands now, unless they've left or died.
+ */
+function landOnPlayer(
+  npc: Npc,
+  victim: ServerCharacter,
+  landedAt: number,
+  abilitySlot?: AbilitySlot,
+  hand?: Hand,
+  ability?: AbilityDetails,
+) {
+  const roomName = npc.room?.name;
+  if (!roomName || victim.roomName !== roomName || victim.state.isDead) return;
+  /* Judged as it landed: a roll begun after that, by their view, is too late */
+  const hits = npc.calculateDamage(victim, abilitySlot, hand, ability, landedAt);
+  npc.world.io.to(roomName).emit("assignDamage", hits);
 }

@@ -32,7 +32,7 @@ export function shouldReRenderSlot(prevProps: SlotProps, nextProps: SlotProps) {
 }
 
 /* Change on every tick, and no requirement reads them: comparing them would redraw slots for nothing */
-const TICK_VITALS = ["hp", "mp", "sp"];
+const TICK_VITALS = ["hp", "mp"];
 
 type RequirementInputs = {
   stats?: Record<string, unknown> | null;
@@ -49,7 +49,7 @@ const withoutVitals = (stats: Record<string, unknown> | null | undefined) => {
 
 /**
  * Whether everything an item's requirements can read is the same for both: the stats (not the
- * hp, mp and sp each tick moves), the class, and what is equipped (`weaponType`). Cheap enough to
+ * hp and mp each tick moves), the class, and what is equipped (`weaponType`). Cheap enough to
  * run each tick, and only differs when an item could change between red and usable.
  */
 export function sameRequirementInputs(

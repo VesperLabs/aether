@@ -4,13 +4,13 @@ import { sameRequirementInputs, shouldReRenderSlot } from "./slot-state";
 const hero = (stats: Record<string, number>, rest: Record<string, unknown> = {}) => ({
   charClass: "warrior",
   activeItemSlots: ["handRight"],
-  stats: { level: 4, strength: 10, hp: 50, mp: 20, sp: 30, maxHp: 80, ...stats },
+  stats: { level: 4, strength: 10, hp: 50, mp: 20, maxHp: 80, ...stats },
   ...rest,
 });
 
 describe("sameRequirementInputs", () => {
-  it("ignores the hp, mp and sp each tick moves", () => {
-    expect(sameRequirementInputs(hero({}), hero({ hp: 12, mp: 3, sp: 0 }))).toBe(true);
+  it("ignores the hp and mp each tick moves", () => {
+    expect(sameRequirementInputs(hero({}), hero({ hp: 12, mp: 3 }))).toBe(true);
   });
 
   it("sees a level up or a stat change", () => {

@@ -24,7 +24,6 @@ export const createBaseUser = (
     stats: {
       hp: 0,
       mp: 0,
-      sp: 0,
       exp: 0,
     },
     gold: 10,

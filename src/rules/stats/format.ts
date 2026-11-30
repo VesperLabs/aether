@@ -1,8 +1,12 @@
-import { DOT_TICK_MS, isDotStat } from "@/content";
+import { DOT_TICK_MS, getMeleeRange, isDotStat } from "@/content";
 
+/** Ms as seconds, at most two decimals and no trailing zeros: 900 is "0.9s", 1000 is "1s". */
 export function convertMsToS(s: number) {
-  return (s / 1000).toFixed(2) + "s";
+  return Number((s / 1000).toFixed(2)) + "s";
 }
+
+/** A sword's reach: weapon ranges read as multiples of it, "2×" reaching twice as far. */
+const SWORD_RANGE = getMeleeRange("weapon-sword");
 
 type StatValue = number | string;
 export type FormattedStat = StatValue | StatValue[];
@@ -10,7 +14,7 @@ export type FormattedStat = StatValue | StatValue[];
 export const formatStats = (stats: Record<string, StatValue> = {}) =>
   Object.entries(stats).reduce<Record<string, FormattedStat>>((acc, [key, value]) => {
     // skip these
-    if (["mpCost", "hpCost", "spCost"].includes(key)) return acc;
+    if (["mpCost", "hpCost"].includes(key)) return acc;
 
     // combine damage min-max into one x - x stat:
     if ((key?.includes("Damage") && key?.includes("max")) || key?.includes("min")) {
@@ -33,6 +37,7 @@ export const formatStats = (stats: Record<string, StatValue> = {}) =>
  * not 0.30000000000000004. Text passes through.
  */
 export const roundStat = (value: number) => Math.round(value * 100) / 100;
+const roundTo = (value: number, decimals: number) => Number(value.toFixed(decimals));
 const tidy = (value: StatValue): StatValue =>
   typeof value === "number" ? roundStat(value) : value;
 
@@ -46,6 +51,7 @@ const formatStat = (key: string, raw: FormattedStat): FormattedStat => {
   }
   /* A buff that lasts until something breaks it (stealth) has a duration of -1 */
   if (key === "duration" && typeof value === "number" && value < 0) return "∞";
+  if (key === "range" && typeof value === "number") return `${roundTo(value / SWORD_RANGE, 1)}×`;
   if (key.includes("Damage")) {
     if (Array.isArray(value)) {
       const formattedValue = value.map((item) => `${item}`).join(" ↔ ");
@@ -62,15 +68,14 @@ const formatStat = (key: string, raw: FormattedStat): FormattedStat => {
     key.includes("Delay") ||
     key.includes("duration") ||
     key === "castTime" ||
+    key === "chargeTime" ||
     key === "cooldown"
   ) {
     if (Array.isArray(value)) {
-      const formattedValue = value
-        .map((item) => convertMsToS(Number(item))?.replace(".00", ""))
-        .join(" ↔ ");
+      const formattedValue = value.map((item) => convertMsToS(Number(item))).join(" ↔ ");
       return formattedValue;
     }
-    return convertMsToS(Number(value))?.replace(".00", "");
+    return convertMsToS(Number(value));
   } else if (
     key.includes("Steal") ||
     key.includes("Chance") ||

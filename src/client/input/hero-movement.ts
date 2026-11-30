@@ -1,4 +1,3 @@
-import { getNextAttackCount } from "@/rules/combat";
 import Phaser from "phaser";
 import { getAngleDirection, getSpinDirection } from "./spin-direction";
 import { getAngleFromDirection } from "@/rules/world";
@@ -19,7 +18,7 @@ import {
   WATER_SPEED_SCALE,
 } from "@/rules/movement";
 import { emitPlayerInput } from "@/client/net/player-input";
-import { updateAttackCooldown, updateSpellCooldown } from "./hero-cooldowns";
+
 import { isTypableFieldActive } from "./typable-field";
 import { updateCastBuffer } from "./cast-buffer";
 import type { SceneHud } from "@/client/scenes/hud-scene";
@@ -172,7 +171,7 @@ export function moveDirectHero(scene: SceneHud, deltaMs: number) {
   const isFacingAim = hero.state.isAiming;
 
   /* Spin hero when aiming */
-  if (isFacingAim || hero.state.isAimingDodge) {
+  if (isFacingAim) {
     /* With a controller, the right stick aims; let go of it and the aim stays where it was */
     if (getLastDevice() === "gamepad") {
       const angle = getGamepadAimAngle();
@@ -246,32 +245,6 @@ export function moveDirectHero(scene: SceneHud, deltaMs: number) {
   }
 
   hero.state.lastAngle = lastAngle;
-  const lastAbilitySlot = hero?.state?.lastAbilitySlot;
-
-  if (
-    hero.state.isHoldingAttack &&
-    hero?.canAttack() &&
-    !hero.hasRangedWeapon() &&
-    !hero.state.isAttacking &&
-    hero.state.lastAttack < Date.now() - hero.getFullAttackDelay() - 60
-  ) {
-    if (lastAbilitySlot) {
-      updateSpellCooldown(hero, lastAbilitySlot);
-      if (hero.canCastSpell(lastAbilitySlot, false)) {
-        updateAttackCooldown(hero);
-      }
-    } else {
-      updateAttackCooldown(hero);
-    }
-
-    hero?.doAttack?.({
-      count: getNextAttackCount(hero.state.lastAttackCount, hero),
-      castAngle: hero.state.lastAngle,
-      direction,
-      abilitySlot: lastAbilitySlot,
-    });
-  }
-
   /* A released spell roots the hero until it lands; only attacking calls it off */
   const isCastRooted = hero.isCasting || hero.queuedCastSlot !== undefined;
   if (isCastRooted) {

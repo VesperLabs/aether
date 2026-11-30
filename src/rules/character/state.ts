@@ -22,7 +22,6 @@ export interface CharacterState {
   doBuffBurn: boolean;
   doHpBuffRegen: boolean;
   doMpRegen: boolean;
-  doSpRegen: boolean;
   lastTeleport: number;
   deadTime: number;
   lastBuffPoison: number;
@@ -31,7 +30,6 @@ export interface CharacterState {
   lastHpRegen: number;
   lastHpBuffRegen: number;
   lastMpRegen: number;
-  lastSpRegen: number;
   lastCombat: number;
   /** Who last hurt it (socket id or NPC id): their plates list it while it's in combat. */
   hurtBy?: string;
@@ -39,15 +37,17 @@ export interface CharacterState {
   lastAttack: number;
   /** The last swing: 1 is the main hand, 2 a dual-wielder's left (see `getNextAttackCount`). */
   lastAttackCount?: number;
-  /** A player's sp / maxSp when they last swung, before paying for it: sets the swing's damage. */
-  swingStamina?: number;
+  /** When the held attack began charging (see `getCharge`); unset when nothing is charging. */
+  chargeStartedAt?: number;
+  /** The charge (0 to 1) of the last swing: sets its damage. Unset rolls between min and max. */
+  swingCharge?: number;
+  /** An NPC's attacks so far, picking the next step of its `charge` pattern. */
+  chargeStep?: number;
   /** When the last dodge roll started. */
   lastDodge?: number;
   /** When the character last cast stealth, in ms. */
   lastStealth?: number;
-  /** Client only: holding the dodge button, aiming the roll. */
-  isAimingDodge?: boolean;
-  /** Client only: when a tap-aimable press (dodge, lunge) went down, to tell a tap from a hold. */
+  /** Client only: when a tap-aimable press (a lunge) went down, to tell a tap from a hold. */
   aimPressedAt?: number;
   /** Client only: the angle the current roll is heading. */
   dodgeAngle?: number;

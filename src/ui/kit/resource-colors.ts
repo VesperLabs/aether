@@ -1,9 +1,9 @@
 import { theme } from "./theme";
 
-/** Theme tokens for mana and stamina, shared by their bars, costs, drains and windup rings. */
+/** Theme tokens for mana and charge, shared by their bars, costs, drains and windup rings. */
 const RESOURCE_TOKENS = {
   mp: { hue: "blue", shade: 500 },
-  sp: { hue: "yellow", shade: 300 },
+  charge: { hue: "yellow", shade: 300 },
 } as const;
 
 export type Resource = keyof typeof RESOURCE_TOKENS;

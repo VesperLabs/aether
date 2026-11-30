@@ -1,5 +1,5 @@
 import type { ActiveBuff } from "@/rules/buffs";
-import { isRespawnDue } from "@/rules/combat";
+import { getChargeTime, isRespawnDue } from "@/rules/combat";
 import { checkCastReady, type LastCast } from "@/rules/spells";
 import type { CardinalDirection, Point } from "@/rules/world";
 import {
@@ -9,15 +9,15 @@ import {
   type NpcAbility,
 } from "./abilities";
 import { decideAggro, isNpcAttackReady, type NpcPlayerView, type NpcSelfView } from "./aggro";
-import { isNpcAggressive, isNpcPassive, keepsAway } from "./behavior-options";
+import { getNpcCharge, isNpcAggressive, isNpcPassive, keepsAway } from "./behavior-options";
+import { isPastLeash } from "./leash";
 import {
   NPC_EXTRA_CAST_TIME,
   NPC_HOME_RANGE,
-  NPC_LEASH_RANGE,
   NPC_LUNGE_EXTRA_WINDUP,
   NPC_WARNING_DELAY,
 } from "./constants";
-import { checkInRange, distanceBetween, getShouldAttackRange } from "./range";
+import { checkInRange, getShouldAttackRange } from "./range";
 import { getSwingFacing, isInMeleeReach } from "./hand-reach";
 import { getWeaponBand, isInBand } from "./reach";
 import type { Body, NpcWeaponRanges } from "./range";
@@ -44,6 +44,8 @@ export interface NpcBehaviorInput {
       level?: number;
       walkSpeed?: number;
       attackDelay?: number;
+      chargeSpeed?: number;
+      chargeTime?: number;
       castDelay?: number;
       hp?: number;
       maxHp?: number;
@@ -61,8 +63,6 @@ export interface NpcBehaviorInput {
     weapons: NpcWeaponRanges;
     /** What it does, from content and its map spawn; unset parts come from the defaults. */
     behaviors?: ActorBehaviors;
-    /** Warning before an attack or spell lands, from content; unset means `NPC_WARNING_DELAY`. */
-    windupMs?: number;
   };
   state: LungeState &
     KnockbackState &
@@ -74,6 +74,8 @@ export interface NpcBehaviorInput {
       isAttacking?: boolean;
       npcAttackReady?: boolean;
       lastAttack: number;
+      /** Attacks so far: the next takes this step of its charge pattern. */
+      chargeStep?: number;
       lockedPlayerId?: string | null;
       lastCast: LastCast;
       /** Loop time of the next wander direction change. */
@@ -121,12 +123,13 @@ export type { NpcMovement } from "./movement";
 
 export type NpcAction =
   | { type: "idle" }
-  /** Wind up for `windupMs`, then swing. */
+  /** Wind up for `windupMs`, then swing at `charge` (0 to 1). */
   | {
       type: "attack";
       direction: CardinalDirection;
       castAngle: number;
       windupMs: number;
+      charge: number;
     }
   | { type: "cast"; abilitySlot: string; ability: NpcAbility; windupMs: number };
 
@@ -168,7 +171,7 @@ export function shouldRespawn(input: { deadTime: number; respawnTime: number; no
 export function decideNpcAction(input: NpcBehaviorInput, rng: Rng): NpcDecision {
   const { npc, state, now } = input;
   const attackDelay = npc.stats?.attackDelay as number;
-  const warningMs = npc.windupMs ?? NPC_WARNING_DELAY;
+  const warningMs = NPC_WARNING_DELAY;
 
   let npcAttackReady = state.npcAttackReady;
   let isAttacking = state.isAttacking;
@@ -242,9 +245,8 @@ export function decideNpcAction(input: NpcBehaviorInput, rng: Rng): NpcDecision 
     if (input.threatTarget && !input.threatTarget.isDead) {
       setLockedPlayerId(input.threatTarget.socketId);
     }
-    // Pulled too far from home: give up the fight
-    const home = npc.home ?? npc.startingCoords;
-    if (lockedPlayerId && distanceBetween(npc, home) > NPC_LEASH_RANGE) {
+    // Pulled too far past where it roams: give up the fight
+    if (lockedPlayerId && isPastLeash(npc, npc.home ?? npc.startingCoords)) {
       startReset = true;
       setLockedPlayerId(null);
     }
@@ -300,11 +302,14 @@ export function decideNpcAction(input: NpcBehaviorInput, rng: Rng): NpcDecision 
       : isInMeleeReach(npc, targetPlayer, attackRange)) &&
     npcAttackReady
   ) {
+    const charge = getNpcCharge(npc, state.chargeStep);
     action = {
       type: "attack",
       direction: getSwingFacing(npc, targetPlayer),
       castAngle: Math.atan2(targetPlayer.y - npc.y, targetPlayer.x - npc.x),
-      windupMs: warningMs + attackDelay,
+      /* As long as a player would hold for that charge, but never without a tell */
+      windupMs: Math.max(warningMs, charge * getChargeTime(npc.stats)),
+      charge,
     };
   } else if (
     // intendCastSpell (an attack in progress means the NPC is now aiming)
