@@ -1,4 +1,10 @@
-import { buffIcon, itemEffects, randomDropLevels, resolveAsset, type CatalogItem } from "@/content";
+import {
+  buffIcon,
+  weaponEffects,
+  randomDropLevels,
+  resolveAsset,
+  type CatalogItem,
+} from "@/content";
 import {
   describeItem,
   type DescribableItem,
@@ -112,7 +118,7 @@ export const ItemCard = ({ item }: { item: WikiItem }) => {
                   tint={item.tint}
                   size={64}
                   pixelScale={2}
-                  elements={item.type === "weapon" ? itemEffects(item) : []}
+                  elements={weaponEffects(item)}
                 />
               </ItemHover>
             )}

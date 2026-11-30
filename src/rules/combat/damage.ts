@@ -57,12 +57,27 @@ export function calculateElementalDamage(
   const waterResistance = (victimStats.waterResistance || 0) / 100;
   const earthResistance = (victimStats.earthResistance || 0) / 100;
 
-  const fireDamageAfterReduction = fireDamageRoll * (1 - fireResistance);
-  const lightDamageAfterReduction = lightDamageRoll * (1 - lightResistance);
-  const waterDamageAfterReduction = waterDamageRoll * (1 - waterResistance);
-  const earthDamageAfterReduction = earthDamageRoll * (1 - earthResistance);
+  /* An element you have always does at least 1 (a tier-1 mod rolls 0 to 1), unless wholly resisted */
+  const afterResistance = (roll: number, max: number, resistance: number) =>
+    max > 0 && resistance < 1 ? Math.max(1, Math.floor(roll * (1 - resistance))) : 0;
+  const fireDamageAfterReduction = afterResistance(fireDamageRoll, maxFireDamage, fireResistance);
+  const lightDamageAfterReduction = afterResistance(
+    lightDamageRoll,
+    maxLightDamage,
+    lightResistance,
+  );
+  const waterDamageAfterReduction = afterResistance(
+    waterDamageRoll,
+    maxWaterDamage,
+    waterResistance,
+  );
+  const earthDamageAfterReduction = afterResistance(
+    earthDamageRoll,
+    maxEarthDamage,
+    earthResistance,
+  );
 
-  const holyDamage = Math.floor(holyDamageRoll);
+  const holyDamage = maxHolyDamage > 0 ? Math.max(1, Math.floor(holyDamageRoll)) : 0;
 
   const eleDamage = Math.floor(
     fireDamageAfterReduction +

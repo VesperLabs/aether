@@ -35,6 +35,11 @@ export interface SwingInput {
   isUppercut: boolean;
   /** Where the swing turns when there is no hand to turn around: from the character's position. */
   bodyPivotY: number;
+  /**
+   * The body's centre, from its position: a weapon's reach is measured from there, so the blade
+   * ends that far out whichever pose the hand is in. Unset takes the hand to be `HAND_REACH` out.
+   */
+  bodyCenterY?: number;
   /** How long the swing's art shows, in ms: the blade's timing comes from it. */
   visibleMs: number;
   /**
@@ -98,8 +103,18 @@ export function planSwing(input: SwingInput): SwingPlan {
     };
   }
   const turn = isSwingClockwise(direction, action, isUppercut) ? 1 : -1;
-  /* From the hand, the weapon's range stat counts the hand's own reach too */
-  const radius = handOffset && input.hasWeaponRange ? (reach - HAND_REACH) * scale : reach;
+  /*
+   * From the hand, the weapon's range stat counts the hand's own reach too: as far as this pose
+   * holds it from the body centre, so the tip reaches as far facing down (hand close in) as sideways
+   */
+  const handReach =
+    handOffset && input.bodyCenterY !== undefined
+      ? Math.hypot(handOffset.x, handOffset.y - input.bodyCenterY)
+      : HAND_REACH * scale;
+  const radius =
+    handOffset && input.hasWeaponRange
+      ? Math.max(MIN_PUNCH_REACH, reach * scale - handReach)
+      : reach;
   return {
     pivot,
     radius,

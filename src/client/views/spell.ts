@@ -15,7 +15,7 @@ import { takeNockedArrow } from "./nocked-arrow";
 import { droopSpentArrow, endSpentShot } from "./spell-ending";
 import { hasStoppedOnSomeone } from "./spell-stop";
 import { distanceFlown, flyRicocheting, rollWithFlight } from "./spell-ricochet";
-
+import { lightShot } from "./shot-element";
 import { swingColor } from "./swing-element";
 import { getAngleFromDirection } from "@/rules/world";
 import {
@@ -161,9 +161,13 @@ export class Spell extends Phaser.GameObjects.Container {
       const isPunching = isWielded && !caster.hasWeapon();
       const isUppercut = caster.visibleEquipment?.[hand]?.base === "fist";
       const bladeDegrees = getBladeDegrees(caster.visibleEquipment?.[hand]?.texture);
-      /* The weapon's range stat is the hit radius from body centre; the arc turns around the hand */
       const reach = caster.getWeaponRange(hand);
-      this.showSwingDebug(hand, isPunching, isUppercut);
+      const plan = this.planCasterSwing(hand, isPunching, isUppercut);
+      /* The physics debug view shows the wedge the server sweeps, not the unused physics body */
+      this.body.debugShowBody = false;
+      if (scene.physics.world.drawDebug) {
+        new SwingDebug(scene, plan, caster, Math.max(this.maxVisibleTime, plan.sweepMs));
+      }
       /* A fist is in front of the body, unlike a blade's arc, which sweeps behind it */
       if (isPunching) this.layer = "aboveCaster";
       /* The hand, relative to this spell, which follows the caster's body centre */
@@ -173,6 +177,7 @@ export class Spell extends Phaser.GameObjects.Container {
       const swing = isPunching
         ? new PunchBurst(scene, { fist: getHand, facing, color, duration: this.maxVisibleTime })
         : new SwingArc(scene, {
+            /* Drawn along the blade, to its tip; the hit reaches the weapon's range from the body */
             reach:
               isWielded && caster.visibleEquipment?.[hand]?.stats?.range
                 ? reach - HAND_REACH
@@ -231,6 +236,7 @@ export class Spell extends Phaser.GameObjects.Container {
     this.flightTurn = this.spell.rotation;
     if (look.shadow && flight) this.addShadow();
     this.add(this.spell);
+    if (flight && !this.stickToCaster && !isBallSpell(spellName)) lightShot(this);
     /* Spells riding their caster (a lunge, a buff) end when the caster dies */
     if (this.stickToCaster) endOnDeath(caster, this);
     this.catchUpToServer();
@@ -239,12 +245,9 @@ export class Spell extends Phaser.GameObjects.Container {
     playAudio({ scene, audioKey: look.sound ?? null, caster });
   }
   /**
-   * The swing's hit, for the physics debug view: the wedge the server sweeps, from the same rule.
-   * The physics body itself is not used for melee, so it is left out of the debug view.
+   * The swing as the server plans it (`planSwing`): its arc is drawn as far out as it hits.
    */
-  showSwingDebug(hand: "handLeft" | "handRight", isPunching: boolean, isUppercut: boolean) {
-    this.body.debugShowBody = false;
-    if (!this.scene.physics.world.drawDebug) return;
+  planCasterSwing(hand: "handLeft" | "handRight", isPunching: boolean, isUppercut: boolean) {
     const { caster } = this;
     const swing = getMeleeSwing(
       {
@@ -266,10 +269,11 @@ export class Spell extends Phaser.GameObjects.Container {
       isUppercut,
       isEmptyHand: !caster.visibleEquipment?.[hand],
       bodyPivotY: swing.y - caster.y,
+      bodyCenterY: caster.bodyCenterY,
       scale: caster.profile?.scale ?? 1,
       visibleMs: this.maxVisibleTime,
     });
-    new SwingDebug(this.scene, plan, caster, Math.max(this.maxVisibleTime, plan.sweepMs));
+    return plan;
   }
   /**
    * Someone else's projectile left the server about half a ping ago (plus its age, for one already
@@ -312,7 +316,6 @@ export class Spell extends Phaser.GameObjects.Container {
     this.spell.setPosition(this.nockOffset.x, this.nockOffset.y);
     this.shadow?.setPosition(this.nockOffset.x, this.shadowDrop + this.nockOffset.y);
   }
-  create() {}
   update(_time?: number, delta = 0) {
     if (this.isEnding) return;
     /* A ricochet flies by the rules, so it banks where the server's does */

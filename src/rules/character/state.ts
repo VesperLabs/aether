@@ -41,6 +41,8 @@ export interface CharacterState {
   chargeStartedAt?: number;
   /** The charge (0 to 1) of the last swing: sets its damage. Unset rolls between min and max. */
   swingCharge?: number;
+  /** The share of its damage a hit lands with: less for each foe a pierced arrow went through. */
+  hitDamageShare?: number;
   /** An NPC's attacks so far, picking the next step of its `charge` pattern. */
   chargeStep?: number;
   /** When the last dodge roll started. */

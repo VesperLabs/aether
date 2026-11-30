@@ -35,7 +35,8 @@ function seeded(seed: number) {
   };
 }
 
-function damagePerSecond(def: StatBag): number {
+/** Damage per second fully charging every hit (`charge` 1), or tapping as fast as it swings (0). */
+function damagePerSecond(def: StatBag, charge = 1): number {
   const level = Number(def.requirements?.level ?? 1);
   const charClass = WIELDER[def.base] ?? "warrior";
   const weapon = ItemBuilder.buildItem(PREVIEW_DICE, def.key) as Item;
@@ -52,11 +53,11 @@ function damagePerSecond(def: StatBag): number {
   const rng = seeded(7);
   let total = 0;
   for (let i = 0; i < SAMPLES; i++) {
-    const roll = rollAttack(player, mob, undefined, rng, 1);
+    const roll = rollAttack(player, mob, undefined, rng, charge);
     if (roll.outcome === "hit") total += roll.totalDamage;
   }
-  /* A full charge, released, then the next one: as long as the charge, or the swing if longer */
-  const cycle = Math.max(getChargeTime(player), player.attackDelay);
+  /* Held that much of the charge, released, then the next: the charge, or the swing if longer */
+  const cycle = Math.max(getChargeTime(player) * charge, player.attackDelay);
   return (total / SAMPLES / cycle) * 1000;
 }
 
@@ -81,6 +82,28 @@ describe("weapon balance", () => {
           Math.abs(dps / median - 1),
           `${key}: ${dps.toFixed(1)} vs ${median.toFixed(1)}`,
         ).toBeLessThanOrEqual(MAX_SPREAD);
+      }
+    });
+  }
+
+  /*
+   * Every weapon, ranged too, but spell weapons: the charge is the point, so spamming taps must
+   * never pay better. A wand has no damage of its own, so its hits are all the 1 every hit does.
+   */
+  const allWeapons = (Object.values(ITEM_CATALOG) as StatBag[]).filter(
+    (def) =>
+      ["weapon", "ranged"].includes(def.type) &&
+      def.rarity === "common" &&
+      !SPELL_FAMILIES.includes(def.base),
+  );
+  for (const tier of [1, 2, 3, 4, 5, 6]) {
+    it(`never lets tapping out-damage charging at tier ${tier}`, () => {
+      for (const def of allWeapons.filter((d) => d.tier === tier)) {
+        const tap = damagePerSecond(def, 0);
+        const full = damagePerSecond(def, 1);
+        expect(tap, `${def.key}: tap ${tap.toFixed(1)} vs full ${full.toFixed(1)}`).toBeLessThan(
+          full,
+        );
       }
     });
   }

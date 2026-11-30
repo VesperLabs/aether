@@ -260,7 +260,9 @@ export const TriggerRows = ({ triggers, color }: { triggers: TriggerLine[]; colo
           value={
             <Text sx={{ ...TYPE.body, fontWeight: "bold", color }}>
               <Text sx={{ ...TYPE.meta, mr: 1, color: "gray.400" }}>({t.when})</Text>
-              {t.chancePercent}%
+              {t.chanceRange
+                ? `${t.chanceRange[0]}% ↔ ${t.chanceRange[1]}%`
+                : `${t.chancePercent}%`}
             </Text>
           }
           color={color}

@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { getPreviewGrip, itemEffects, resolveAsset } from "@/content";
+import { getPreviewGrip, weaponEffects, resolveAsset } from "@/content";
 import type { LootMessage } from "@/network";
 import type { SceneMain } from "@/client/scenes/main-scene";
 import { tintCanvas } from "@/ui/kit/image-tint";
@@ -54,7 +54,7 @@ export class LootItem extends Phaser.GameObjects.Container {
   }
   /** Swaps the plain sprite for a WeaponSprite when the item is a weapon with elements. */
   addElementalSprite() {
-    const elements = this.item.type === "weapon" ? itemEffects(this.item) : [];
+    const elements = weaponEffects(this.item);
     if (elements.length === 0) return;
     const asset = resolveAsset(this.item, this.scene.hero);
     const rect = asset.previewRect as readonly number[];

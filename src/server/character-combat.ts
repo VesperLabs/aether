@@ -6,6 +6,7 @@ import {
   type ElementalDamages,
   rollAttack,
   rollTriggers,
+  getProcScale,
   type Hand,
 } from "@/rules/combat";
 import { isDodgeInvulnerable } from "@/rules/movement";
@@ -176,7 +177,10 @@ export function applyAttackDamage(
     return [{ type: "block", amount: 0, from: attacker.id, to: victim.id }];
   }
   const { isCritical } = roll;
-  const totalDamage = roll.totalDamage;
+  /* A pierced arrow hits each foe past the first with less (see `landPierced`) */
+  const share = attacker.state.hitDamageShare ?? 1;
+  const totalDamage =
+    share < 1 ? Math.max(1, Math.round(roll.totalDamage * share)) : roll.totalDamage;
   const elements = roll.elements as Elements[];
 
   const hits: Array<Hit> = [];
@@ -197,12 +201,13 @@ export function applyAttackDamage(
     victim.addBuff({ name, level, caster: attacker });
   }
 
-  // onAttackHit if we have some
+  /* Procs on both sides: a tap rarely sets them off, a full charge as written */
+  const procScale = getProcScale(charge);
   for (const { name, level, target } of rollTriggers(
     swingStats?.triggers,
     "onAttackHit",
     victim.world.rng,
-    attacker.getFullAttackDelay(),
+    procScale,
   )) {
     const to = target === "self" ? attacker : victim;
     if (isKilled && to === victim) continue;
@@ -211,7 +216,12 @@ export function applyAttackDamage(
   }
   // onHurt triggers if we have them
   const victimTriggers = isKilled ? [] : victim?.stats?.triggers;
-  for (const { name, level } of rollTriggers(victimTriggers, "onHurt", victim.world.rng)) {
+  for (const { name, level } of rollTriggers(
+    victimTriggers,
+    "onHurt",
+    victim.world.rng,
+    procScale,
+  )) {
     hits.push({ type: "buff", from: attacker.id, buffName: name, elements, to: victim.id });
     victim.addBuff({ name, level, caster: attacker });
   }

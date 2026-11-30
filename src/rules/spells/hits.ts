@@ -42,10 +42,31 @@ export interface SpellHitInput {
   victims: readonly SpellVictim[];
   hitIds: readonly string[];
   allowedTargets: SpellTargets;
-  caster: { id: string; x: number; y: number; isPlayer: boolean };
+  /** `bodySize`: its feet, for the foes touching them that a swing always reaches. */
+  caster: { id: string; x: number; y: number; isPlayer: boolean; bodySize?: number };
   targetId?: string;
   direction?: string;
   isMeleeAttack: boolean;
+}
+
+/** How far past touching feet a swing still counts a body as touching its swinger, px. */
+const CONTACT_MARGIN = 4;
+
+/**
+ * Whether `victim` is touching the swinger's feet on the side it faces. A swing always reaches
+ * them, however short the weapon: facing down, the hand it turns around sits above the feet, and
+ * a foe pressed against them would otherwise be just out of a dagger's reach.
+ */
+function isTouchingFront(
+  victim: SpellVictim,
+  caster: SpellHitInput["caster"],
+  direction: string | undefined,
+) {
+  if (caster.bodySize === undefined) return false;
+  const reach = caster.bodySize + victim.bodySize + CONTACT_MARGIN;
+  const dx = victim.x - caster.x;
+  const dy = victim.y - caster.y;
+  return dx * dx + dy * dy <= reach * reach && !isBehindCaster(direction, victim, caster);
 }
 
 /**
@@ -74,7 +95,9 @@ export function findSpellHits(input: SpellHitInput): string[] {
     const area: Shape = isNpcSingleTargetMelee
       ? { kind: "circle", ...characterBodyCircle(victim) }
       : { kind: "box", ...characterHitBox(victim) };
-    if (!shapesOverlap(area, shape)) continue;
+    const isContact =
+      isMeleeAttack && shape.kind === "sector" && isTouchingFront(victim, caster, direction);
+    if (!isContact && !shapesOverlap(area, shape)) continue;
     /* A swing's wedge already faces the right way; the old round swing needs the back half cut */
     if (isMeleeAttack && shape.kind !== "sector" && isBehindCaster(direction, victim, caster)) {
       continue;

@@ -63,6 +63,7 @@ export { MAX_SLOTS, type GearType } from "./items/gear-types";
 export {
   canSlotMod,
   itemEffects,
+  weaponEffects,
   modGearTypes,
   sumMods,
   type ItemEffect,

@@ -25,11 +25,20 @@ export function attack(
 
   /* The schema lets these be missing; the player treats a missing value as undefined. */
   /* Only a swing that happened is shown to others, or spamming attack would spam the animation */
-  if (!player.doAttack({ count, direction, castAngle, abilitySlot } as PlayerAttackRequest)) return;
+  const swung = player.doAttack({
+    count,
+    direction,
+    castAngle,
+    abilitySlot,
+  } as PlayerAttackRequest);
+  if (!swung) return;
 
+  /* Others draw the shot with its pierce; the shooter's own arrow is already flying, so it's told */
+  const { pierces } = swung;
   actor
     .toOthers(player?.roomName)
-    .emit("playerAttack", { socketId, count, direction, castAngle, abilitySlot });
+    .emit("playerAttack", { socketId, count, direction, castAngle, abilitySlot, pierces });
+  if (pierces) actor.emit("shotPierces", { count: pierces });
 }
 
 export function castSpell(

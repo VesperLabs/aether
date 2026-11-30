@@ -62,6 +62,8 @@ export const spellDetails = {
   "attack-ranged": {
     delivery: { type: "projectile", size: 4, speed: 350 },
     targets: ["enemy"],
+    /* Sticks in the first foe it meets, unless the bow's `onShoot` pierce goes off */
+    pierces: false,
     look: { visibleMs: 2000, layer: "above", sprite: { icon: "arrow" }, shadow: true },
   },
   tackle: {
