@@ -1,3 +1,4 @@
+import { joinItemWords } from "@/content";
 import {
   checkChatArg,
   findChatCommand,
@@ -129,7 +130,10 @@ export function readChatDraft(draft: string, commands: readonly ChatCommand[]): 
   };
   if (!draft.startsWith("/") || commands.length === 0) return none;
 
-  const words = draft.slice(1).split(" ");
+  const split = draft.slice(1).split(" ");
+  /* An item's name may have spaces: it is one argument however many words it runs to */
+  const isItemFirst = findChatCommand(split[0], commands)?.args?.[0]?.kind === "item";
+  const words = isItemFirst ? [split[0], ...joinItemWords(split.slice(1))] : split;
   const typed = words[words.length - 1];
   const prefix = draft.slice(0, draft.length - typed.length);
 

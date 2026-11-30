@@ -1,4 +1,5 @@
-import { assetList } from "@/content";
+/* Only hand-made art: baked recolours are regenerated from it, so editing them would be lost */
+import { baseAssets } from "@/content";
 
 /** A sheet with no atlas is taken to be just its rows of frames, one per facing. */
 const DIRECTIONS_PER_SHEET = 4;
@@ -30,7 +31,7 @@ export type Sheet = { texture: string; src: string; tint?: string };
  * times (all gloves share one). Keeping each gender means a male body still finds a robe whose
  * image the female one shares.
  */
-export const ANIMATED_SHEETS: (Sheet & { atlas?: string })[] = assetList
+export const ANIMATED_SHEETS: (Sheet & { atlas?: string })[] = baseAssets
   .filter(({ atlas }) => /\/(50x50|80x80|150x150)\.json$/.test(atlas ?? ""))
   .filter(
     ({ src, texture }, i, all) =>
@@ -40,7 +41,7 @@ export const ANIMATED_SHEETS: (Sheet & { atlas?: string })[] = assetList
   );
 
 /** Everything held in a hand: weapons, shields and bows. */
-export const WEAPON_SHEETS: Sheet[] = assetList
+export const WEAPON_SHEETS: Sheet[] = baseAssets
   .filter(({ atlas }) => atlas?.endsWith("/weapon.json"))
   .filter(({ src }, i, all) => all.findIndex((sheet) => sheet.src === src) === i);
 

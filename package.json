@@ -29,10 +29,12 @@
     "test:watch": "vitest",
     "check:format": "oxfmt --check",
     "check:structure": "tsx scripts/check-structure.ts",
+    "check:recolors": "tsx scripts/recolor-items.ts --check",
     "check:weapon-tips": "tsx scripts/weapon-tips.ts --check",
     "weapon-tips": "tsx scripts/weapon-tips.ts",
+    "recolors": "tsx scripts/recolor-items.ts",
     "tilesets": "tsx scripts/tilesets/build-tilesets.ts",
-    "check": "npm run check:format && npm run lint && npm run typecheck && npm run check:structure && npm run check:weapon-tips && npm run check:dead-code && npm run test",
+    "check": "npm run check:format && npm run lint && npm run typecheck && npm run check:structure && npm run check:recolors && npm run check:weapon-tips && npm run check:dead-code && npm run test",
     "check:dead-code": "knip --no-progress"
   },
   "dependencies": {

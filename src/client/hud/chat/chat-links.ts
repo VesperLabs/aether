@@ -1,10 +1,10 @@
-import type { BuiltItem } from "@/content";
+import { itemLinkName, type BuiltItem } from "@/content";
 
 /** Links an item into the chat draft, when chat is open to take it. */
 export function linkItemToChat(item: BuiltItem) {
   window.dispatchEvent(
     new CustomEvent("HERO_LINK_ITEM", {
-      detail: { id: item.id, name: item.name ?? item.key, rarity: item.rarity },
+      detail: { id: item.id, name: itemLinkName(item), rarity: item.rarity },
     }),
   );
 }
@@ -14,7 +14,7 @@ export const CHAT_DROP_ATTR = "data-chat-drop";
 
 type Linkable = { name?: string; key?: string };
 
-export const chatLinkText = (item: Linkable) => `[${item.name ?? item.key}]`;
+export const chatLinkText = (item: Linkable) => `[${itemLinkName(item)}]`;
 
 /** Cuts `message` at each `[Item Name]` that one of `links` matches. */
 export function splitChatLinks<T extends Linkable>(

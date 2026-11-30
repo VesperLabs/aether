@@ -164,9 +164,11 @@ export interface ServerToClientEvents {
     npcId: string;
     services: NpcServices;
     playerQuests: FullCharacterWire["quests"];
+    /** A keeper with a shop: real ms until its shelves restock. */
+    restockInMs?: number;
   }) => void;
   /** A keeper's shelves changed: something sold out or it restocked. */
-  npcShop: (payload: { npcId: string; shop: NpcServices["shop"] }) => void;
+  npcShop: (payload: { npcId: string; shop: NpcServices["shop"]; restockInMs?: number }) => void;
   respawnNpc: (payload: { id: string; x: number; y: number; respawnTime: number }) => void;
   /** An NPC left for a while (a butterfly at dusk); `respawnNpc` brings it back. */
   npcAway: (payload: { id: string }) => void;

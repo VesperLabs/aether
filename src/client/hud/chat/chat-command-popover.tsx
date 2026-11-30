@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
-import { Box, Flex, KeyboardKey, Text, toRoman } from "@/ui";
+import { toRoman } from "@/content";
+import { Box, Flex, KeyboardKey, Text } from "@/ui";
 import { isMobile } from "@/ui";
 import type { ChatSuggestion } from "./chat-command-match";
 import { ChatActorPreview } from "./chat-actor-preview";

@@ -68,7 +68,14 @@ export interface MoveContext {
 export interface MoveApplied {
   moved: true;
   state: InventoryState;
+  /** What a move did beyond moving, for the player's chat log. Plain moves leave it out. */
+  outcome?: MoveOutcome;
 }
+
+/** A move that traded or used up an item. Items are copies as they were (a sold one, a card). */
+export type MoveOutcome =
+  | { type: "bought" | "sold"; item: InventoryItem; amount: number; gold: number }
+  | { type: "socketed"; card: InventoryItem; gear: InventoryItem };
 
 /** A move that was refused. `error` is shown to the player; without it the refusal is silent. */
 export interface MoveRejected {

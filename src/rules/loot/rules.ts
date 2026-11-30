@@ -74,6 +74,7 @@ export function pickPreferredDrop<T extends { rarity?: string; type?: string }>(
     item = runner;
     if (runner.rarity == "unique") break;
     if (runner.rarity == "set") break;
+    if (runner.rarity == "pristine") break;
     if (runner.rarity == "rare") break;
     if (runner.rarity == "magic") break;
     if (runner.type !== "stackable") break;

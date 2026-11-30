@@ -130,6 +130,50 @@ export const itemSetList = {
       },
     },
   },
+  /* Placeholder name until the starter town's own lore has a fitting order. Tier 1 is copper:
+   * every piece is tinted verdigris, copper aged green, handed down squire to squire */
+  squires: {
+    name: "Squire's Oath",
+    tier: 1,
+    bonus: ["strong", "sturdy", "enduring"],
+    pieces: {
+      squiresBlade: {
+        family: "sword",
+        name: "Squire's Blade",
+        flavor: "Handed to every squire on the day they swear. Most never see it dulled.",
+        tint: "0x9FD6BC",
+        mod: "sharp",
+      },
+      squiresHelm: {
+        family: "armet",
+        name: "Squire's Helm",
+        flavor: "Dented on purpose, so the new ones learn to keep their heads down.",
+        tint: "0x9FD6BC",
+        mod: "sturdy",
+      },
+      squiresGrips: {
+        family: "gauntlets",
+        name: "Squire's Grips",
+        flavor: "Worn smooth where a thousand hands held the reins.",
+        tint: "0x9FD6BC",
+        mod: "strong",
+      },
+      squiresGreaves: {
+        family: "greaves",
+        name: "Squire's Greaves",
+        flavor: "For running errands, mostly. Sometimes for running away.",
+        tint: "0x9FD6BC",
+        mod: "swift",
+      },
+      squiresBuckler: {
+        family: "roundShield",
+        name: "Squire's Buckler",
+        flavor: "Painted with an oath nobody can quite read any more.",
+        tint: "0x9FD6BC",
+        mod: "blocking",
+      },
+    },
+  },
 } as const satisfies Readonly<Record<string, ItemSetDefinition>>;
 
 type ItemSetName = keyof typeof itemSetList;

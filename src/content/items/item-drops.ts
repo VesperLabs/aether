@@ -16,8 +16,7 @@ const WORLD_DROP_CHANCE = 18;
  * mod slots, then uniques and sets.
  */
 const DROP_WEIGHTS = [
-  { roll: 0, weight: 460 },
-  { roll: 1, weight: 250 },
+  { roll: 1, weight: 710 },
   { roll: 2, weight: 200 },
   { roll: 3, weight: 60 },
   { roll: 4, weight: 15 },
@@ -88,7 +87,7 @@ function rollKind(dice: Dice, magicFind: number): DropRoll {
     left -= weight;
     if (left < 0) return roll;
   }
-  return 0;
+  return 1;
 }
 
 /**
@@ -103,7 +102,7 @@ export function rollSlots(dice: Dice): number {
     left -= weight;
     if (left < 0) return roll as number;
   }
-  return 0;
+  return 1;
 }
 
 /** Keys of `type` items a monster of this level drops: uniques, sets, or everything else. */

@@ -73,7 +73,7 @@ describe("quests", () => {
     expect(state.gold).toBe(goldBefore + 5);
     expect(state.stats.exp).toBe(expBefore + 25);
     expect(state.inventory.filter(Boolean)).toHaveLength(inventoryBefore + 1);
-    expect(state.inventory.some((i: Anything) => i?.key === "clothGloves")).toBe(true);
+    expect(state.inventory.some((i: Anything) => i?.key === "linenGloves")).toBe(true);
 
     const message = once(socket, "message");
     socket.emit("completeQuest", "crab-catching");

@@ -3,11 +3,12 @@ import type { Families, Uniques } from "./gear-types";
 export const amuletFamilies = {
   amulet: {
     type: "amulet",
+    material: "metal",
     texture: "amulet-gold-plain",
     stats: { defense: 2 },
     tiers: [
       {
-        key: "silverAmulet",
+        key: "copperAmulet",
         name: "Copper Amulet",
         flavor: "A copper amulet on a leather cord.",
         tint: "0xDDCCBB",

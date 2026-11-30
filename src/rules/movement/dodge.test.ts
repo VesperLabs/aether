@@ -1,10 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
-  DODGE_COOLDOWN,
   DODGE_DISTANCE,
   DODGE_DURATION,
   DODGE_INVULNERABLE_MS,
-  canDodge,
   DODGE_GRACE_MAX_MS,
   getHitGraceMs,
   getWindupSeenMs,
@@ -12,23 +10,6 @@ import {
   isDodgeInvulnerable,
   isDodging,
 } from "./dodge";
-
-describe("canDodge", () => {
-  const ready = { state: {}, isStunned: false, now: 10_000 };
-
-  it("allows a roll off cooldown", () => {
-    expect(canDodge(ready)).toBe(true);
-  });
-  it("waits for the cooldown", () => {
-    const state = { lastDodge: ready.now - DODGE_COOLDOWN + 1 };
-    expect(canDodge({ ...ready, state })).toBe(false);
-    expect(canDodge({ ...ready, state: { lastDodge: ready.now - DODGE_COOLDOWN } })).toBe(true);
-  });
-  it("refuses the dead and the stunned", () => {
-    expect(canDodge({ ...ready, state: { isDead: true } })).toBe(false);
-    expect(canDodge({ ...ready, isStunned: true })).toBe(false);
-  });
-});
 
 describe("isDodging", () => {
   it("lasts the roll's duration", () => {

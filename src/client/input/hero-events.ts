@@ -56,12 +56,12 @@ export function addGlobalEventListeners(scene: SceneHud) {
   window.addEventListener("HERO_AIM_START", (e) => {
     const hero = mainScene?.hero;
     if (!hero) return;
-    /* A dropped press drops its release too, so nothing casts without the aimer having shown */
-    hero.pressedAbilitySlot = undefined;
     if (isTypableFieldActive()) return;
     const { spell, spellName, base } = hero.getAbilityDetails(e?.detail);
     const slot = e?.detail;
     if (slot === undefined) return;
+    /* A press that waits, or is dropped, leaves the held one alone: letting go of that still fires
+     * or ends it, so a second slot pressed mid-charge can't lock the hero in its aim */
     if (isThrowable(base)) {
       /* A throw pressed during a cast, or while one waits to start, is dropped */
       if (hero.isCasting || hero.queuedCastSlot !== undefined) return;
@@ -69,6 +69,8 @@ export function addGlobalEventListeners(scene: SceneHud) {
       /* A spell pressed mid-cast or on cooldown waits and goes once it can (see cast-buffer.ts) */
       return bufferCast(slot);
     }
+    /* A dropped press drops its release too, so nothing casts without the aimer having shown */
+    hero.pressedAbilitySlot = undefined;
     /* A ball aims like a ranged shot: hold to aim, let go to throw */
     if (isThrowable(base)) {
       hero.pressedAbilitySlot = e?.detail;
@@ -219,7 +221,8 @@ export function addGlobalEventListeners(scene: SceneHud) {
     }
     /* A buff started on the press and lands on its own: letting go must not cast it again */
     if (startsOnPress(hero, abilitySlot)) return;
-    if (hero.isCasting) return;
+    /* Instant spells cut in mid-cast; a timed one waits its turn */
+    if (hero.isCasting && cast?.castTime) return;
 
     if (isThrowable(base)) {
       return stopAiming(hero, throwBall(hero, { id, base }, "abilities"));
@@ -251,8 +254,12 @@ export function addGlobalEventListeners(scene: SceneHud) {
     const hero = mainScene?.hero;
     if (!hero) return;
     if (e.detail != null) {
-      updateSpellCooldown(hero, e.detail);
-      hero.canCastSpell(e.detail);
+      /* The server landed it: the cooldown starts now, whatever the hero guessed */
+      updateSpellCooldown(hero, e.detail, true);
+      const spellName = hero.abilities?.[e.detail]?.base;
+      const now = Date.now();
+      hero.state.lastCast.global = now;
+      if (spellName) hero.state.lastCast[spellName] = now;
     }
     stopAiming(hero);
   });

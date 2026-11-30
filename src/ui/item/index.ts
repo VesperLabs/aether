@@ -11,6 +11,7 @@ export { ElementSim } from "./element-sim";
 export { outlineFilter } from "./element-outline";
 export { ElementalItemArt, previewSize } from "./elemental-item-art";
 export { ELEMENT_PAD, ElementalSprite } from "./elemental-sprite";
+export { SELL_DROP_ATTR } from "./sell-drop";
 export { SPRING_OPEN_ATTR, SPRING_OPEN_EVENT } from "./drag-spring-open";
 export { expectModBurst } from "./mod-burst";
 export { ColumnTitle, SectionTitle, StatGrid, StatRow, StatRows, TYPE } from "./item-lines";

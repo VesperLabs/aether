@@ -12,12 +12,19 @@ const build = (ref: Parameters<typeof ItemBuilder.buildItem>[1], amount?: number
 
 describe("buildItem", () => {
   it("builds a family tier with blank slots, its count setting its rarity", () => {
-    expect(build("clothCap")).toMatchObject({ rarity: "common", mods: undefined });
-    expect(build({ key: "clothCap", slots: 2 })).toMatchObject({
+    expect(build("linenCap")).toMatchObject({ rarity: "common", mods: [null] });
+    expect(build({ key: "linenCap", slots: 2 })).toMatchObject({
       rarity: "magic",
       mods: [null, null],
     });
-    expect(build({ key: "clothCap", slots: 4 })?.rarity).toBe("rare");
+    expect(build({ key: "linenCap", slots: 3 })?.rarity).toBe("rare");
+    expect(build({ key: "linenCap", slots: 4 })?.rarity).toBe("pristine");
+  });
+
+  it("gives no slots to unique or rare stackables: materials, cards and balls", () => {
+    for (const key of ["wyrmScale", "goldOre", "wyrmCard", "masterBall", "blueCrystal"]) {
+      expect(build(key)?.mods, key).toBeUndefined();
+    }
   });
 
   it("caps slots at four", () => {
@@ -41,9 +48,9 @@ describe("buildItem", () => {
   });
 
   it("scales a family's stats by tier, and the same for every item on that tier", () => {
-    const cap = ITEM_CATALOG.clothCap.stats.defense;
-    expect(ITEM_CATALOG.wizardCap.stats.defense).toBe(cap * 3);
-    expect(ITEM_CATALOG.wizardCap.level).toBe(17);
+    const cap = ITEM_CATALOG.linenCap.stats.defense;
+    expect(ITEM_CATALOG.spellweaveCap.stats.defense).toBe(cap * 3);
+    expect(ITEM_CATALOG.spellweaveCap.level).toBe(17);
   });
 
   it("lets a higher tier stackable or spell take only its name, look and stats from its base", () => {
@@ -83,14 +90,8 @@ describe("getItemCost", () => {
 });
 
 describe("rarityForSlots", () => {
-  it("is common, then magic, then rare", () => {
-    expect([0, 1, 2, 3, 4].map(rarityForSlots)).toEqual([
-      "common",
-      "magic",
-      "magic",
-      "rare",
-      "rare",
-    ]);
+  it("is common, then magic, then rare, then pristine: one more slot each", () => {
+    expect([1, 2, 3, 4].map(rarityForSlots)).toEqual(["common", "magic", "rare", "pristine"]);
   });
 });
 
@@ -134,8 +135,10 @@ describe("sets", () => {
 });
 
 describe("spells", () => {
-  it("all take time to cast", () => {
-    const spells = Object.values(ITEM_CATALOG).filter((item) => item.type === "spell");
+  it("all take time to cast, but the dodge", () => {
+    const spells = Object.values(ITEM_CATALOG).filter(
+      (item) => item.type === "spell" && item.base !== "dodge",
+    );
     expect(spells.filter((spell) => !spell.cast?.castTime).map((spell) => spell.key)).toEqual([]);
   });
 });

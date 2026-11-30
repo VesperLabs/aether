@@ -52,7 +52,7 @@ describe("saved items", () => {
     const equipment = { handRight: build("dagger"), helmet: null };
     const saved = toSavedSlots(equipment);
     expect(saved).toEqual({
-      handRight: { id: equipment.handRight.id, key: "dagger" },
+      handRight: { id: equipment.handRight.id, key: "dagger", mods: [null] },
       helmet: null,
     });
     expect(hydrateSlots(dice, saved)).toEqual(equipment);

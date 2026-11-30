@@ -42,4 +42,3 @@ export { NotificationBadge } from "./notification-badge";
 export { treeBranches } from "./tree-branches";
 export { RomanNumeral } from "./roman-numeral";
 export { GLASS_EDGE, GLASS_WASH_LAYER } from "./glass";
-export { toRoman } from "./roman";

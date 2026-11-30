@@ -70,6 +70,7 @@ export interface PlayerCastRequest {
   abilitySlot: AbilitySlot;
   castAngle?: number;
   charge?: number;
+  isLanding?: boolean;
 }
 
 export class Player extends ServerCharacter {
@@ -163,10 +164,10 @@ export class Player extends ServerCharacter {
     }
   }
   /** Casts if the spell is ready and affordable. Returns whether it cast. */
-  doCast({ abilitySlot, castAngle, charge }: PlayerCastRequest): boolean {
+  doCast({ abilitySlot, castAngle, charge, isLanding }: PlayerCastRequest): boolean {
     const { spellName, spell, rank, cast } = this.getAbilityDetails(abilitySlot);
     if (!rank || !spellName) return false;
-    if (!this.canCastSpell(abilitySlot)) return false;
+    if (!this.canCastSpell(abilitySlot, true, isLanding)) return false;
     this.modifyStatIfCostExists("mp", cast?.mpCost || 0);
     this.modifyStatIfCostExists("hp", cast?.hpCost || 0);
 

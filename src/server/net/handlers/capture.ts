@@ -29,7 +29,8 @@ export function throwItem(
     player,
     { location, item },
     (it) =>
-      isThrowable(it.base) && checkCastReady({ spellName: it.base, lastCast, castDelay: 0, now }),
+      isThrowable(it.base) /* A throw is an item, not a spell: only its own cooldown */ &&
+      checkCastReady({ spellName: it.base, lastCast, castDelay: 0, now, shared: false }),
   );
   if (!ball) return;
   const spellName = ball.base as string;

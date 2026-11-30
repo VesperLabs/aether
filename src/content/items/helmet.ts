@@ -3,13 +3,14 @@ import type { Families, Uniques } from "./gear-types";
 export const helmetFamilies = {
   cap: {
     type: "helmet",
+    material: "cloth",
     texture: "helmet-cap",
     stats: { defense: 2 },
     tiers: [
       {
-        key: "clothCap",
-        name: "Cloth Cap",
-        flavor: "A simple cloth cap. Keeps the sun off, not much else.",
+        key: "linenCap",
+        name: "Linen Cap",
+        flavor: "A simple linen cap. Keeps the sun off, not much else.",
         tint: "0xFFDDCC",
       },
       {
@@ -19,9 +20,9 @@ export const helmetFamilies = {
         tint: "0xFFFFFF",
       },
       {
-        key: "wizardCap",
-        name: "Wizard Cap",
-        flavor: "A wizard's cap. Danny insists the point focuses the mind.",
+        key: "spellweaveCap",
+        name: "Spellweave Cap",
+        flavor: "A pointed spellweave cap. Danny insists the point focuses the mind.",
         tint: "0x666699",
       },
       null,
@@ -31,14 +32,15 @@ export const helmetFamilies = {
   },
   hood: {
     type: "helmet",
+    material: "leather",
     texture: "helmet-hood",
     stats: { defense: 3 },
     requirements: { dexterity: 2 },
     tiers: [
       {
-        key: "clothHood",
-        name: "Cloth hood",
-        flavor: "A cloth hood, good for staying unseen.",
+        key: "rawhideHood",
+        name: "Rawhide Hood",
+        flavor: "A rawhide hood, good for staying unseen.",
         tint: "0xFFDDCC",
       },
       {
@@ -60,14 +62,15 @@ export const helmetFamilies = {
   },
   armet: {
     type: "helmet",
+    material: "metal",
     texture: "helmet-armet",
     stats: { defense: 7 },
     requirements: { strength: 6 },
     tiers: [
       {
-        key: "nutshellArmet",
-        name: "Nutshell Armet",
-        flavor: "A helmet pressed from giant nutshells. Lighter than it looks.",
+        key: "copperArmet",
+        name: "Copper Armet",
+        flavor: "A copper helmet. Dents if you look at it wrong, but it's a start.",
         tint: "0xCC9966",
       },
       {

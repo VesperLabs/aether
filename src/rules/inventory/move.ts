@@ -3,16 +3,28 @@ import { resolveMove } from "./move-resolve";
 import { sellItem } from "./move-sell";
 import { isSocketMove, socketCard } from "./socket";
 import { transferItem } from "./move-transfer";
+import {
+  findAbilityById,
+  findBagItemById,
+  findEquipmentById,
+  findInventoryItemById,
+} from "./lookup";
 import type {
+  InventoryItem,
   InventoryState,
   MoveApplied,
   MoveContext,
+  MoveOutcome,
   MoveRejected,
   MoveRequest,
   MoveResult,
 } from "./types";
 
-const applied = (state: InventoryState): MoveApplied => ({ moved: true, state });
+const applied = (state: InventoryState, outcome?: MoveOutcome): MoveApplied => ({
+  moved: true,
+  state,
+  ...(outcome && { outcome }),
+});
 const rejected: MoveRejected = { moved: false };
 
 /**
@@ -31,16 +43,35 @@ export function moveItem(
 
   if (from.location !== "shop" && to.location !== "shop" && isSocketMove(resolved)) {
     const socketed = socketCard(state, resolved);
-    return "moved" in socketed ? socketed : applied(socketed);
+    if ("moved" in socketed) return socketed;
+    const card = resolved.fromItem as InventoryItem;
+    const gear = socketedGear(socketed, resolved.to.itemId) ?? (resolved.toItem as InventoryItem);
+    return applied(socketed, { type: "socketed", card, gear });
   }
   if (to.location === "shop") {
     const sold = sellItem(state, resolved);
-    return sold ? applied(sold) : rejected;
+    if (!sold) return rejected;
+    const gold = sold.gold - state.gold;
+    const item = resolved.fromItem as InventoryItem;
+    /* `sellItem` already refused anything but a whole number, missing meaning one */
+    const amount = Number(resolved.from.amount) || 1;
+    return applied(sold, { type: "sold", item, amount, gold });
   }
   if (from.location === "shop") {
     const bought = buyItem(state, resolved);
-    return "moved" in bought ? bought : applied(bought);
+    if ("moved" in bought) return bought;
+    const item = resolved.fromItem as InventoryItem;
+    const amount = Number(item.amount) || 1;
+    return applied(bought, { type: "bought", item, amount, gold: state.gold - bought.gold });
   }
   const transferred = transferItem(state, resolved);
   return transferred ? applied(transferred) : rejected;
+}
+
+/** The gear with this id after a card went in, wherever it sits. */
+function socketedGear(state: InventoryState, id: string | undefined) {
+  return (findEquipmentById(state.equipment, id).item ??
+    findInventoryItemById(state.inventory, id) ??
+    findBagItemById(state.inventory, id).item ??
+    findAbilityById(state.abilities, id).item) as InventoryItem | null;
 }

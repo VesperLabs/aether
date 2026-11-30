@@ -40,3 +40,51 @@ function leavePuff(p: Player) {
     onComplete: () => puff.destroy(),
   });
 }
+
+/** A dodge's scuff: this many specks, half off each side of the push. */
+const SKID_SPECKS = 6;
+/** Each speck is a square this many pixels across: crisp pixel dust, not a soft puff. */
+const SKID_SPECK_SIZE = 2;
+const SKID_ALPHA = 0.7;
+/** How far a speck skids along the ground, and how high it hops on the way, in pixels. */
+const SKID_REACH = [5, 10] as const;
+const SKID_HOP = 3;
+const SKID_MS = 260;
+
+/**
+ * A dodge pushing off: a few specks of dust scuffed out low from the feet, off both sides of
+ * `angle` (radians, the way the feet push), each hopping once and settling as it fades.
+ */
+export function skidDust(p: Player, angle: number) {
+  const { scene } = p;
+  for (let i = 0; i < SKID_SPECKS; i++) {
+    const side = i % 2 ? 1 : -1;
+    const heading = angle + side * Phaser.Math.FloatBetween(0.5, 1.3);
+    const reach = Phaser.Math.FloatBetween(...SKID_REACH);
+    const from = { x: p.x + side * 2, y: p.y };
+    const speck = scene.add.rectangle(
+      from.x,
+      from.y,
+      SKID_SPECK_SIZE,
+      SKID_SPECK_SIZE,
+      PUFF_COLOR,
+      SKID_ALPHA * p.alpha,
+    );
+    speck.setDepth(p.depth + 1);
+    scene.tweens.addCounter({
+      from: 0,
+      to: 1,
+      duration: SKID_MS,
+      ease: "Quad.easeOut",
+      onUpdate: (tween) => {
+        const t = tween.getValue() ?? 0;
+        /* Along the ground (half height, as the view is tilted), with one hop up and down */
+        const x = from.x + Math.cos(heading) * reach * t;
+        const y = from.y + Math.sin(heading) * reach * t * 0.5 - SKID_HOP * Math.sin(t * Math.PI);
+        speck.setPosition(Math.round(x), Math.round(y));
+        speck.setAlpha(SKID_ALPHA * p.alpha * (1 - t));
+      },
+      onComplete: () => speck.destroy(),
+    });
+  }
+}

@@ -1,6 +1,7 @@
 export {
   canCastSpell,
   checkCastReady,
+  SHARED_SPELL_COOLDOWN,
   getAbilityDetails,
   getCastReadiness,
   getCastTime,

@@ -39,8 +39,8 @@ export const actors1 = {
       handRight: null,
       helmet: "crabHat",
       accessory: null,
-      armor: "clothRobe",
-      pants: "clothPants",
+      armor: "linenRobe",
+      pants: "rawhidePants",
       boots: "crabWalkers",
     },
     dialogues: {
@@ -54,9 +54,9 @@ export const actors1 = {
     quests: ["crab-catching", "crab-claws", "fish-spearing", "find-tudwick"],
     shop: [
       { item: "shortBow", stock: 1 },
-      { item: "clothGloves", stock: 1 },
-      { item: "clothRobe", stock: 1 },
-      { item: "clothPants", stock: 1 },
+      { item: "linenGloves", stock: 1 },
+      { item: "linenRobe", stock: 1 },
+      { item: "rawhidePants", stock: 1 },
     ],
     home: { x: 1496, y: 2028 },
   },
@@ -81,7 +81,7 @@ export const actors1 = {
       helmet: null,
       accessory: null,
       armor: "bronzePlate",
-      pants: "clothPants",
+      pants: "rawhidePants",
       boots: "leatherBoots",
     },
     dialogues: {
@@ -122,9 +122,9 @@ export const actors1 = {
       handRight: null,
       helmet: "tudwicksCap",
       accessory: null,
-      gloves: "clothGloves",
+      gloves: "linenGloves",
       armor: null,
-      pants: "clothPants",
+      pants: "rawhidePants",
       boots: "leatherBoots",
     },
     dialogues: {
@@ -137,9 +137,11 @@ export const actors1 = {
     },
     quests: ["slime-roundup", "slime-eggs", "hornet-hunting", "find-lynne"],
     shop: [
-      { item: "clothBoots", stock: 1 },
+      { item: "rawhideBoots", stock: 1 },
       { item: "barkShield", stock: 1 },
       { item: "dagger", stock: 1 },
+      /* For anyone who sold the dodge they started with */
+      { item: "dodge", stock: 1 },
     ],
     home: { x: 253, y: 581 },
   },
@@ -162,10 +164,10 @@ export const actors1 = {
       handRight: "scythe",
       helmet: null,
       accessory: null,
-      gloves: "clothGloves",
+      gloves: "linenGloves",
       armor: "theMossmanProphecy",
-      pants: "clothPants",
-      boots: "clothBoots",
+      pants: "rawhidePants",
+      boots: "rawhideBoots",
     },
     dialogues: {
       greet:
@@ -178,7 +180,7 @@ export const actors1 = {
     quests: ["raccoon-hunting", "grape-finding", "hawkwing-hunting", "shrooms"],
     shop: [
       { item: "scythe", stock: 1 },
-      { item: "clothCoat", stock: 1 },
+      { item: "rawhideCoat", stock: 1 },
     ],
     home: { x: 442, y: 567 },
   },

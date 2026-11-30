@@ -1,0 +1,61 @@
+import type { ReactNode } from "react";
+import { Flex, Icon, SLOT_SIZE, Text, Tooltip } from "@/ui";
+
+/** The space between two badges stacked beside a slot, px. */
+export const BADGE_GAP = 4;
+/** Two stacked badges and the gap between them are exactly one slot tall. */
+const BADGE_HEIGHT = (SLOT_SIZE - BADGE_GAP) / 2;
+
+/**
+ * A dark badge set beside a keeper's slots, like their speech box: an icon and a short value (the
+ * shop's restock time, the forge's price). Hovering it explains what it means.
+ */
+export const KeeperBadge = ({
+  icon,
+  tooltipId,
+  tooltip,
+  color = "text",
+  children,
+}: {
+  /** A HUD icon's name: `gold`, `clock`. */
+  icon: string;
+  tooltipId: string;
+  tooltip: ReactNode;
+  color?: string;
+  children: ReactNode;
+}) => (
+  <>
+    <Flex
+      data-tooltip-id={tooltipId}
+      data-tooltip-place="bottom"
+      sx={{
+        alignItems: "center",
+        gap: 1,
+        flexShrink: 0,
+        bg: "shadow.30",
+        borderRadius: 6,
+        height: BADGE_HEIGHT,
+        pl: "2px",
+        pr: 2,
+        pointerEvents: "all",
+      }}
+    >
+      {/* The HUD's icons are 16px art: a 20px box holds one with a pixel to spare */}
+      <Icon icon={`./assets/icons/${icon}.png`} size={20} />
+      <Text
+        sx={{
+          color,
+          fontWeight: "bold",
+          textShadow: "1px 1px 0 #000",
+          /* Every digit as wide, so a ticking time doesn't shuffle */
+          fontVariantNumeric: "tabular-nums",
+        }}
+      >
+        {children}
+      </Text>
+    </Flex>
+    <Tooltip id={tooltipId}>
+      <Text>{tooltip}</Text>
+    </Tooltip>
+  </>
+);

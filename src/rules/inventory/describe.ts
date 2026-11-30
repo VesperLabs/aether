@@ -10,12 +10,14 @@ import {
   type GearType,
   type ModName,
   type ScaledMod,
+  findSpell,
   spellDetails,
   type BuffDefinition,
   type BuffName,
   type TriggerDefinition,
 } from "@/content";
 import { getPierceKeep, getProcChance, getProcScale } from "@/rules/combat";
+import { isChargedAbility } from "@/rules/spells";
 import { formatStats, isSwingStat, type FormattedStat } from "@/rules/stats";
 import { CONSUMABLES_BASES } from "./constants";
 import { itemHasRequiredStats } from "./requirements";
@@ -92,7 +94,13 @@ export interface ItemDescription {
   /** What it does where it lands: a spell's damage, a potion's heal. Its `buffs` go with these. */
   effects: StatLine[];
   /** A spell's: how often it lands on a hit, 100 when always. */
-  buffs: { name: string; level: number; chancePercent?: number; stats: StatLine[] }[];
+  buffs: {
+    name: string;
+    level: number;
+    chancePercent?: number;
+    chanceRange?: [tap: number, full: number];
+    stats: StatLine[];
+  }[];
   requirements: (StatLine & { met: boolean })[];
   set?: {
     name: string;
@@ -315,7 +323,10 @@ export function describeItem(
     tier: isGear ? tier : undefined,
     amount: (item.amount ?? 0) > 1 ? item.amount : undefined,
     rarity: item.rarity,
-    kind: isSpell ? "spell" : kindName(base),
+    /* A spell says how it reaches its victims: "projectile spell" */
+    kind: isSpell
+      ? [findSpell(base)?.delivery.type, "spell"].filter(Boolean).join(" ")
+      : kindName(base),
     stats: [
       ...statLines(without(item.stats, mods.stats)),
       ...percentLines(without(item.percentStats, mods.percentStats)),
@@ -331,11 +342,16 @@ export function describeItem(
       level,
       /* A spell says how often each lands, even when it always does */
       ...(isSpell && { chancePercent: item.buffChance ?? 100 }),
+      /* A charged spell procs as hard as it was held, as a weapon's triggers do */
+      ...(isSpell &&
+        item.buffChance !== undefined &&
+        isChargedAbility(item) && { chanceRange: chanceRange(item.buffChance) }),
       stats: buffLines(name, level),
     })),
     requirements: Object.entries(requirements).map(([label, value]) => ({
       label,
-      value: String(value),
+      /* A class reads as a name: "Mage", not "mage" */
+      value: label === "charClass" ? capitalize(String(value)) : String(value),
       met: !player || itemHasRequiredStats({ requirements, player, key: label }),
     })),
     set: set && {
@@ -369,4 +385,8 @@ export function describeItem(
       .filter((resource) => stats[`${resource}Cost`])
       .map((resource) => ({ resource, amount: stats[`${resource}Cost`] })),
   };
+}
+
+function capitalize(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }

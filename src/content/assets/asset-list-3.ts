@@ -236,6 +236,34 @@ export const assetList3 = [
     previewRect: [0, 0, 32, 32],
   },
   {
+    /* The art every metal material is recoloured from (see `material.ts`) */
+    texture: "stackable-ingot",
+    src: "./assets/atlas/stackable/stackable-ingot.png",
+    atlas: "./assets/atlas/32x32-stackable.json",
+    previewRect: [0, 0, 32, 32],
+  },
+  {
+    /* The art every wood material is recoloured from (see `material.ts`) */
+    texture: "stackable-log",
+    src: "./assets/atlas/stackable/stackable-log.png",
+    atlas: "./assets/atlas/32x32-stackable.json",
+    previewRect: [0, 0, 32, 32],
+  },
+  {
+    /* The art every cloth material is recoloured from (see `material.ts`) */
+    texture: "stackable-cloth",
+    src: "./assets/atlas/stackable/stackable-cloth.png",
+    atlas: "./assets/atlas/32x32-stackable.json",
+    previewRect: [0, 0, 32, 32],
+  },
+  {
+    /* The art every leather material is recoloured from (see `material.ts`) */
+    texture: "stackable-leather",
+    src: "./assets/atlas/stackable/stackable-leather.png",
+    atlas: "./assets/atlas/32x32-stackable.json",
+    previewRect: [0, 0, 32, 32],
+  },
+  {
     texture: "stackable-ore-gold",
     src: "./assets/atlas/stackable/stackable-ore-gold.png",
     atlas: "./assets/atlas/32x32-stackable.json",

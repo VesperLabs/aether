@@ -1,4 +1,4 @@
-import type { BuiltItem } from "@/content";
+import { itemLinkName, type BuiltItem } from "@/content";
 import {
   findAbilityById,
   findBagItemById,
@@ -28,7 +28,7 @@ export function resolveChatLinks(
 ): BuiltItem[] | undefined {
   const links = (ids ?? []).flatMap((id) => {
     const item = findOwnItem(player, id);
-    if (!item || !message.includes(`[${item.name ?? item.key}]`)) return [];
+    if (!item || !message.includes(`[${itemLinkName(item)}]`)) return [];
     return [{ ...item, items: undefined } as unknown as BuiltItem];
   });
   return links.length > 0 ? links : undefined;

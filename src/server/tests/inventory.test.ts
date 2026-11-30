@@ -50,7 +50,7 @@ describe("inventory over the socket", () => {
   it("a grab with a full inventory goes into the first bag with room", async () => {
     const { socket } = await login("warrior");
     const hero = server.world.players[socket.id as string];
-    const filler = () => build("clothRobe");
+    const filler = () => build("linenRobe");
     const fullBag = { ...build("smallPouch"), items: [filler()] };
     (fullBag as Anything).space = 1;
     const openBag = { ...build("smallPouch"), items: [filler(), null] };
@@ -90,8 +90,8 @@ describe("inventory over the socket", () => {
 
   it("swaps two inventory slots", async () => {
     const { socket, player } = await login("rogue");
-    const a = build("clothRobe");
-    const b = build("clothPants");
+    const a = build("linenRobe");
+    const b = build("rawhidePants");
     player.inventory = [a, b];
     const update = await emitAndWait(socket, "moveItem", {
       from: { location: "inventory", slot: 0 },
@@ -105,7 +105,7 @@ describe("inventory over the socket", () => {
     const { socket, player } = await login("warrior");
     const bag = build("smallPouch");
     bag.items = [null, null, null, null];
-    const pants = build("clothPants");
+    const pants = build("rawhidePants");
     player.inventory = [bag, pants];
 
     const inBag = await emitAndWait(socket, "moveItem", {
@@ -145,8 +145,8 @@ describe("inventory over the socket", () => {
   it("answers dropping on a full bag with an error", async () => {
     const { socket, player } = await login("warrior");
     const bag = build("smallPouch");
-    bag.items = Array.from({ length: bag.space as number }, () => build("clothPants"));
-    player.inventory = [bag, build("clothRobe")];
+    bag.items = Array.from({ length: bag.space as number }, () => build("rawhidePants"));
+    player.inventory = [bag, build("linenRobe")];
     const message = once(socket, "message");
     socket.emit("moveItem", {
       from: { location: "inventory", slot: 1 },
@@ -187,7 +187,7 @@ describe("inventory over the socket", () => {
   it("refuses to drop a bag with items inside", async () => {
     const { socket, player } = await login("warrior");
     const bag = build("smallPouch");
-    bag.items = [build("clothPants"), null];
+    bag.items = [build("rawhidePants"), null];
     player.inventory = [bag];
     const message = once(socket, "message");
     socket.emit("dropItem", {

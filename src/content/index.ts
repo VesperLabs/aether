@@ -1,4 +1,5 @@
 export { assetList } from "./assets/asset-list";
+export { baseAssets } from "./assets/recolor-assets";
 export type { AssetDefinition } from "./assets/asset-types";
 export { CLASS_ICON_MAP } from "./assets/class-icons";
 export { getAttackHandOffset, getFrameHands } from "./assets/attack-hands";
@@ -50,15 +51,17 @@ export {
   FACE_HIDING_HELMETS,
   HAIR_HIDING_ACCESSORIES,
   HAIR_HIDING_HELMETS,
+  helmetArt,
 } from "./items/hiding";
 export { Item } from "./items/item";
 export { ItemBuilder, rarityForSlots, takesSlots } from "./items/item-builder";
 export { ITEM_CATALOG, getCatalogItem, type CatalogItem } from "./items/item-catalog";
 export { randomDropLevels, rollSlots } from "./items/item-drops";
-export { ITEM_KEYS, findItemKey, type ItemLook } from "./items/item-keys";
+export { ITEM_KEYS, findItemKey, joinItemWords, type ItemLook } from "./items/item-keys";
 export { readRef, type AnyItemRef } from "./items/item-refs";
 export { getSetBonus } from "./items/item-sets";
 export { gearFamilies } from "./items/gear-data";
+export { coreMaterial } from "./items/core-material";
 export { MAX_SLOTS, type GearType } from "./items/gear-types";
 export {
   canSlotMod,
@@ -101,4 +104,6 @@ export { findSpell, spellDetails } from "./spells/spell-details";
 export type { SpellDefinition, SpellLook } from "./spells/spell-types";
 export type { CharClass } from "./stats";
 export { PREVIEW_DICE, cloneJson, randomNumber, type Dice } from "./random";
+export { toRoman } from "./roman";
+export { itemLinkName } from "./items/item-link-name";
 export { levelPower } from "./power-curve";

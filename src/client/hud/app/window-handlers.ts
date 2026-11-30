@@ -4,7 +4,7 @@ import type { ChatMessage, ClientGameSocket } from "@/network";
 import type { SceneMain } from "@/client/scenes/main-scene";
 import type { Sign } from "@/client/views/sign";
 import { getSpinDirection } from "@/client/input/spin-direction";
-import type { Cooldown, ErrorModal, HudCharacter, KeeperView } from "./context";
+import type { Cooldown, ErrorModal, HudCharacter, KeeperTab, KeeperView } from "./context";
 
 type SetState<T> = React.Dispatch<React.SetStateAction<T>>;
 
@@ -18,6 +18,7 @@ interface WindowHandlerDeps {
   /** Whether the keeper tab is open (from the current render). */
   tabKeeper: boolean;
   setTabKeeper: SetState<boolean>;
+  setKeeperTab: SetState<KeeperTab>;
   setSign: SetState<Sign | null>;
   setShowButtonChat: SetState<boolean>;
   setCooldowns: SetState<Record<string, Cooldown>>;
@@ -35,6 +36,7 @@ export function createWindowHandlers({
   setPlayers,
   tabKeeper,
   setTabKeeper,
+  setKeeperTab,
   setSign,
   setShowButtonChat,
   setCooldowns,
@@ -47,6 +49,7 @@ export function createWindowHandlers({
     npcId: string;
     services: KeeperView["services"];
     playerQuests: HudCharacter["quests"];
+    restockInMs?: number;
   }) => {
     const scene = getScene();
     const hero = scene.hero;
@@ -54,17 +57,28 @@ export function createWindowHandlers({
       (n) => n?.id === args?.npcId,
     );
     if (hero?.state?.targetNpcId === args?.npcId) {
-      setKeeper({ ...npc, services: args?.services });
+      setKeeper({
+        ...npc,
+        services: { ...args?.services, restockAt: toRestockAt(args?.restockInMs) },
+      });
       setHero((prev) => ({ ...prev, quests: args?.playerQuests }) as HudCharacter);
+      /* A conversation starts at the greeting: the last keeper's tab may be one this one lacks
+       * (no dialogue, no panel). Asked again while open (a restock), it stays where it is */
+      if (!tabKeeper) setKeeperTab("greet");
       setTabKeeper(true);
     }
   };
 
   /* Shelves changed while the player is shopping: something sold out or it restocked */
-  const onNpcShop = (args: { npcId: string; shop: KeeperView["services"]["shop"] }) => {
+  const onNpcShop = (args: {
+    npcId: string;
+    shop: KeeperView["services"]["shop"];
+    restockInMs?: number;
+  }) => {
+    const restockAt = toRestockAt(args?.restockInMs);
     setKeeper((prev) =>
       prev?.id === args?.npcId
-        ? { ...prev, services: { ...prev.services, shop: args.shop } }
+        ? { ...prev, services: { ...prev.services, shop: args.shop, restockAt } }
         : prev,
     );
   };
@@ -141,13 +155,12 @@ export function createWindowHandlers({
 
   const onStartCooldown = (e: WindowEventMap["HERO_START_COOLDOWN"]) => {
     const { spellName, duration, startTime, sharedDuration } = e.detail;
-    setCooldowns((prev) => {
-      // spellName !== 'attack', 'potion' update the shared base cooldown
-      if (sharedDuration) {
-        prev["global"] = { duration: sharedDuration, startTime };
-      }
-      return { ...prev, [spellName]: { duration, startTime } };
-    });
+    /* A spell also starts the shared cooldown every spell button shows */
+    setCooldowns((prev) => ({
+      ...prev,
+      ...(sharedDuration && { global: { duration: sharedDuration, startTime } }),
+      [spellName]: { duration, startTime },
+    }));
   };
 
   const onLoadError = () => {
@@ -174,3 +187,7 @@ export function createWindowHandlers({
     onGameLoaded,
   };
 }
+
+/** The server's "restocks in" as a time on this client's clock, so the two clocks needn't agree. */
+const toRestockAt = (restockInMs?: number) =>
+  restockInMs === undefined ? undefined : Date.now() + restockInMs;

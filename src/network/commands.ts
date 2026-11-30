@@ -76,7 +76,6 @@ export const commands = {
   /** Lets go of a charged spell: it fires at `castAngle`, as full as the server timed it. */
   releaseCast: z.object({ castAngle: z.number().optional() }),
   /** Roll along `angle` (radians). */
-  dodge: z.object({ angle: z.number() }),
 
   /* Movement and state */
   playerInput: z.object({
@@ -120,6 +119,18 @@ export const commands = {
     })
     .optional(),
   moveItem: z.object({ to: itemSlot.nullish(), from: itemSlot.nullish() }).optional(),
+  /** Two copies of a spell, by item id, merged into the next tier by the keeper being talked to. */
+  mergeSpells: z.object({
+    itemIds: z.tuple([z.string(), z.string()]),
+    /** Where the new spell was dropped; the first free slot when unset or taken. */
+    to: itemSlot.nullish(),
+  }),
+  /** Raises a carried or worn item one rarity at the forge keeper being talked to. */
+  upgradeItem: z.object({
+    itemId: z.string(),
+    /** Where the forged piece was dropped; it stays where it was when unset or taken. */
+    to: itemSlot.nullish(),
+  }),
   /** Throws an item (a pokeball) along `angle`. */
   throwItem: z.object({ location: z.string(), item: itemRef, angle: z.number() }),
   consumeItem: z.object({ location: z.string().nullish(), item: itemRef.nullish() }).optional(),

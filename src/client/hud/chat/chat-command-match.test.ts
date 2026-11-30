@@ -37,7 +37,7 @@ describe("readChatDraft suggestions", () => {
   });
 
   it("offers mod slots only for family tiers", () => {
-    expect(values("/drop sword ")).toEqual(["0", "1", "2", "3", "4"]);
+    expect(values("/drop sword ")).toEqual(["1", "2", "3", "4"]);
     expect(values("/drop foxBlade ")).toEqual([]);
     expect(values("/drop fireball ")).toEqual([]);
   });

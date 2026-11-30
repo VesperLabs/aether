@@ -4,12 +4,14 @@ import type { CommandContext } from "@/server/net/command-context";
 import { isInRoom } from "@/server/player-room";
 import {
   cancelCast,
+  dropHeldCharge,
   emitCastRefused,
   hasCastTime,
   releaseCast,
   startCast as beginCast,
 } from "@/server/player-cast";
-import { grantLungeMove } from "./movement";
+import { isRollSpell } from "@/rules/movement";
+import { grantLungeMove, startRoll } from "./movement";
 
 export function attack(
   ctx: CommandContext,
@@ -50,10 +52,17 @@ export function castSpell(
   const { world, actor, socketId } = ctx;
   const player = world.players[socketId];
   if (!isInRoom(player)) return;
-  /* Timed spells only fire through startCast, and nothing else fires during one */
-  if (player.pendingCast || hasCastTime(player, abilitySlot ?? undefined)) return;
+  /* Timed spells only fire through startCast. Instant ones cut in, even mid-cast: they drop a
+   * held charge, which starts over, but leave the cast going */
+  if (hasCastTime(player, abilitySlot ?? undefined)) return;
+  /* A roll is movement, not a spell in the world: nothing flies, and stealth holds through it */
+  if (isRollSpell(player.getAbilityDetails(abilitySlot ?? undefined).spell)) {
+    if (!player.canCastSpell(abilitySlot ?? undefined)) return;
+    return startRoll(ctx, player, castAngle ?? player.state.lastAngle ?? 0);
+  }
   const lungeAt = player.state.lungeAt;
   if (!player.doCast({ abilitySlot, castAngle } as PlayerCastRequest)) return;
+  if (player.pendingCast) dropHeldCharge(player, world.now());
   // A lunge carries the player further than walking; their client moves them through it
   if (player.state.lungeAt !== lungeAt) grantLungeMove(player);
   actor.toOthers(player?.roomName).emit("playerCastSpell", { socketId, abilitySlot, castAngle });

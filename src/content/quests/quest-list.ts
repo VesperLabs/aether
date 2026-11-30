@@ -17,7 +17,7 @@ export const questList = {
         "Among the coastal sands, a legion of crabs scuttles with resilience and purpose. To truly comprehend their essence, you must face them in battle. {objective}, and you shall gain insight into the cycle of life and the sacrifices we make for growth.",
     },
     objectives: [{ type: "bounty", monster: "crab", amount: 60 }],
-    rewards: { items: [{ key: "clothGloves", slots: 2 }] },
+    rewards: { items: [{ key: "linenGloves", slots: 2 }] },
   },
   "crab-claws": {
     level: 1,
@@ -55,7 +55,7 @@ export const questList = {
         "Prepare yourself, my friend, for an encounter with the slimy menace that plagues our sacred woods. Those pesky blue slimes are multiplying faster than the mushrooms after a rain. Your mission, should you choose to accept, is to {objective}. Return to me, and together we'll restore balance to this green realm.",
     },
     objectives: [{ type: "bounty", monster: "slime", amount: 30 }],
-    rewards: { items: [{ key: "clothBoots", slots: 2 }] },
+    rewards: { items: [{ key: "rawhideBoots", slots: 2 }] },
   },
   "slime-eggs": {
     level: 2,
@@ -97,7 +97,7 @@ export const questList = {
         "Armed with tenacity and skill, your mission is to track down these clever critters, outmaneuver their cunning tricks. Please {objective} and return victorious with tales of your thrilling escapades.",
     },
     objectives: [{ type: "bounty", monster: "raccoon", amount: 40 }],
-    rewards: { items: [{ key: "silverAmulet", slots: 2 }] },
+    rewards: { items: [{ key: "copperAmulet", slots: 2 }] },
   },
   "grape-finding": {
     level: 3,
@@ -144,7 +144,7 @@ export const questList = {
         "Listen carefully, intrepid adventurer! In your journey through these caverns, seek not only the sweet meats of bats but also the delicate strands of spider-spun artistry. {objective} from both bats and spiders, and present them to me.",
     },
     objectives: [{ type: "item", item: "cheese", amount: 10 }],
-    rewards: { items: [{ key: "clothRobe", slots: 2 }] },
+    rewards: { items: [{ key: "linenRobe", slots: 2 }] },
   },
   "hogan-hunting": {
     level: 5,

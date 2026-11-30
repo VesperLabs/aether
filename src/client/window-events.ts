@@ -61,13 +61,17 @@ declare global {
     HERO_ATTACK_COUNT: CustomEvent<number>;
     HERO_ATTACK_START: CustomEvent<AbilitySlot | undefined>;
     /** Dodge button pressed (shows the aimer) and released (rolls). */
-    HERO_DODGE: Event;
+    HERO_DODGE: CustomEvent<AbilitySlot>;
     HERO_ABILITY: CustomEvent<AbilitySlot>;
     HERO_USE_ITEM: CustomEvent<ItemEventDetail>;
     HERO_GRAB: Event;
     HERO_CHAT_NPC: Event;
     HERO_DOUBLE_CLICK_ITEM: CustomEvent<ItemEventDetail>;
     HERO_DROP_ITEM: CustomEvent<DropItemDetail>;
+    /** A carried spell dropped on one of the spellcraft keeper's two slots. */
+    SPELLCRAFT_PICK: CustomEvent<{ slot: number; itemId: string }>;
+    /** A carried or worn piece of gear dropped on the forge keeper's slot. */
+    FORGE_PICK: CustomEvent<{ itemId: string }>;
     /** Cmd/Ctrl-clicked an item: open chat puts a link to it in the draft. */
     HERO_LINK_ITEM: CustomEvent<{ id: string; name: string; rarity: string }>;
     /** A dragged item is over the chat box (null once it isn't): chat previews its link. */

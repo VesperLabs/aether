@@ -1,15 +1,26 @@
+import { spellDetails, type SpellDefinition } from "@/content";
+
+const { delivery, cooldown, invulnerableMs } = spellDetails.dodge;
+
 /**
- * The dodge roll: a short burst of speed, invulnerable for the start of it. The client moves its own hero through it (walls stop it like walking); the server checks the
- * cooldown, grants the extra move budget and owns the invulnerable window.
+ * The dodge: a spell whose dash steps the caster straight back (`direction: "back"`), invulnerable
+ * for the start of it. Its timings live on the spell in content. The client moves its own hero
+ * through it (walls stop it like walking); the server checks the cast, grants the extra move budget
+ * and owns the invulnerable window.
  */
 
 /** Ms between rolls. Rolling also drops a held charge, so it can't be kept ready while evading. */
-export const DODGE_COOLDOWN = 900;
-export const DODGE_DURATION = 180;
+export const DODGE_COOLDOWN = cooldown;
+export const DODGE_DURATION = delivery.hitMs;
 /** How long, in ms from the start of a roll, hits miss. */
-export const DODGE_INVULNERABLE_MS = 150;
+export const DODGE_INVULNERABLE_MS = invulnerableMs;
 /** Pixels covered by a full roll in open ground. */
-export const DODGE_DISTANCE = 16;
+export const DODGE_DISTANCE = (delivery.speed * delivery.hitMs) / 1000;
+
+/** A spell that rolls its caster back (the dodge) rather than flying, swinging or lunging. */
+export function isRollSpell(spell: SpellDefinition | undefined) {
+  return spell?.delivery.type === "dash" && spell.delivery.direction === "back";
+}
 
 export interface DodgeState {
   isDead?: boolean;
@@ -20,17 +31,6 @@ export interface DodgeState {
    * behind they see others, so a roll timed against a windup on their screen counts on the server.
    */
   dodgeSeenAt?: number;
-}
-
-export interface DodgeInput {
-  state: DodgeState;
-  isStunned: boolean;
-  now: number;
-}
-
-export function canDodge({ state, isStunned, now }: DodgeInput) {
-  if (state.isDead || isStunned) return false;
-  return now - (state.lastDodge ?? 0) >= DODGE_COOLDOWN;
 }
 
 /** True while a roll is in progress: the roller moves at dodge speed. */

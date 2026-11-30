@@ -1,6 +1,7 @@
 import type { ComponentProps } from "react";
 import { CHAT_DROP_ATTR, linkItemToChat } from "@/client/hud/chat/chat-links";
 import { ItemSlot, type SlotEvents } from "@/ui";
+import { useIsKeeperPick } from "@/client/hud/shop/keeper-picks";
 
 /** HUD slots hand drops and double-clicks to the app as window events. */
 export const HUD_SLOT_EVENTS: SlotEvents = {
@@ -25,6 +26,8 @@ export const HUD_SLOT_EVENTS: SlotEvents = {
       }),
     );
   },
+  /* An item put in a keeper's slots (spellcraft, the forge) grays wherever the hero keeps it */
+  useIsSetAside: useIsKeeperPick,
   onDoubleClick: ({ item, location, slotKey, bagId }) => {
     window.dispatchEvent(
       new CustomEvent("HERO_DOUBLE_CLICK_ITEM", {

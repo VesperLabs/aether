@@ -32,13 +32,15 @@ export const createBaseUser = (
     equipment: {
       ...Object.fromEntries(EQUIPMENT_SLOTS.map((slot) => [slot, null])),
       handRight: startingWeapon,
-      pants: ItemBuilder.buildItem(dice, "clothPants"),
-      armor: ItemBuilder.buildItem(dice, "clothRobe"),
+      pants: ItemBuilder.buildItem(dice, "rawhidePants"),
+      armor: ItemBuilder.buildItem(dice, "linenRobe"),
     },
     inventory: [],
     abilities: {
       ...Object.fromEntries(ABILITY_SLOTS.map((slot) => [slot, null])),
       1: startingSpell,
+      /* Everyone starts with the dodge on Shift; it can be swapped out like any spell */
+      7: ItemBuilder.buildItem(dice, "dodge"),
     },
     profile: {
       userName: "Noob",

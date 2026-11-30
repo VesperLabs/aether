@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createCalendar } from "./rules";
-import { DAY_LENGTH_MS, hourAfter, hourAt, setHour } from "./time-of-day";
+import { DAY_LENGTH_MS, dayAt, hourAfter, hourAt, msUntilNextDay, setHour } from "./time-of-day";
 
 describe("time of day", () => {
   it("runs from midnight through the day and round again", () => {
@@ -20,5 +20,16 @@ describe("time of day", () => {
 
   it("moves an hour on by elapsed time, past midnight", () => {
     expect(hourAfter(23, DAY_LENGTH_MS / 12)).toBeCloseTo(1);
+  });
+});
+
+describe("msUntilNextDay", () => {
+  it("counts down to the moment the next day starts", () => {
+    const calendar = createCalendar();
+    expect(msUntilNextDay(0, calendar)).toBe(DAY_LENGTH_MS);
+    const now = DAY_LENGTH_MS * 3 + 1000;
+    const left = msUntilNextDay(now, calendar);
+    expect(left).toBe(DAY_LENGTH_MS - 1000);
+    expect(dayAt(now + left, calendar)).toBe(dayAt(now, calendar) + 1);
   });
 });
