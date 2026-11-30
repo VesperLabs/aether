@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.77.0](https://github.com/VesperLabs/aether/compare/v0.76.0...v0.77.0) (2026-11-30)
+
+
+### Features
+
+* forge, materials, pristine rarity and dodge as a spell ([#451](https://github.com/VesperLabs/aether/issues/451)) ([f4f95d0](https://github.com/VesperLabs/aether/commit/f4f95d0ddb98da8662c5e740e3ea8df5d4850007))
+
 ## [0.76.0](https://github.com/VesperLabs/aether/compare/v0.75.0...v0.76.0) (2026-11-30)
 
 
