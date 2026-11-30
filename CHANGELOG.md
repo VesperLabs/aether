@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.73.0](https://github.com/VesperLabs/aether/compare/v0.72.0...v0.73.0) (2026-11-30)
+
+
+### Features
+
+* charge attacks on release, replacing stamina ([#443](https://github.com/VesperLabs/aether/issues/443)) ([c9303f1](https://github.com/VesperLabs/aether/commit/c9303f1f8d0d09b5dd062b5e01effe152ee20d2a))
+
 ## [0.72.0](https://github.com/VesperLabs/aether/compare/v0.71.1...v0.72.0) (2026-11-30)
 
 
