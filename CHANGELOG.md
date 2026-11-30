@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.74.0](https://github.com/VesperLabs/aether/compare/v0.73.0...v0.74.0) (2026-11-30)
+
+
+### Features
+
+* charge-scaled procs, piercing arrows and elemental bows ([#445](https://github.com/VesperLabs/aether/issues/445)) ([bba0acd](https://github.com/VesperLabs/aether/commit/bba0acd248ebbdbc66f7ca90904a17f135a19333))
+
 ## [0.73.0](https://github.com/VesperLabs/aether/compare/v0.72.0...v0.73.0) (2026-11-30)
 
 
