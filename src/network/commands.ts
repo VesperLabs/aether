@@ -61,6 +61,8 @@ export const commands = {
       direction: text,
       castAngle: z.number().nullish(),
       abilitySlot: spellSlot,
+      /** The client's own number for this attack, echoed in `shotFired` to name its shot. */
+      shotKey: z.number().int().nullish(),
     })
     .optional(),
   castSpell: z.object({ abilitySlot: spellSlot, castAngle: z.number().nullish() }).optional(),

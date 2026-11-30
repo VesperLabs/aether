@@ -1,7 +1,6 @@
 import type { ActorBehaviors } from "@/content";
 import { changeHabitat, npcHabitat } from "./npc-habitat";
-import type { AbilityDetails, AbilitySlot } from "@/rules/spells";
-import type { Hand } from "@/rules/combat";
+import type { AbilitySlot } from "@/rules/spells";
 import {
   ServerCharacter as Character,
   type CharacterArgs,
@@ -352,16 +351,15 @@ export class Npc extends Character {
 
     this.dispelBuffsByProperty("dispelBeforeAttack");
 
-    if (room)
-      createSpell(room, {
-        caster: this,
-        target,
-        spellName,
-        direction,
-        action,
-        castAngle,
-        rank: 1,
-      });
+    /* Its room is where the attack is announced too */
+    const shot = createSpell(room, {
+      caster: this,
+      target,
+      spellName,
+      direction,
+      action,
+      castAngle,
+    });
 
     world.events.emit("npcAttacked", {
       npcId: id,
@@ -369,6 +367,7 @@ export class Npc extends Character {
       count,
       direction,
       castAngle,
+      shotId: shot.isShot ? shot.id : undefined,
     });
   }
   intendAttack(
@@ -394,7 +393,7 @@ export class Npc extends Character {
       this.state.isAiming = false;
     });
   }
-  doHit(ids: Array<string>, abilitySlot?: AbilitySlot, hand?: Hand, ability?: AbilityDetails) {
-    applyNpcHits(this, ids, abilitySlot, hand, ability);
+  doHit(...[ids, abilitySlot, hand, ability, shot]: Parameters<ServerCharacter["doHit"]>) {
+    applyNpcHits(this, ids, { abilitySlot, hand, ability, shot });
   }
 }

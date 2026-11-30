@@ -13,7 +13,7 @@ import { SwingArc } from "./swing-arc";
 import { SwingDebug } from "./swing-debug";
 import { takeNockedArrow } from "./nocked-arrow";
 import { droopSpentArrow, endSpentShot } from "./spell-ending";
-import { hasStoppedOnSomeone } from "./spell-stop";
+import { followFlight, hasStoppedOnSomeone } from "./spell-stop";
 import { distanceFlown, flyRicocheting, rollWithFlight } from "./spell-ricochet";
 import { lightShot } from "./shot-element";
 import { swingColor } from "./swing-element";
@@ -57,6 +57,8 @@ export interface SpellArgs {
   spawnPoint?: Point;
   /** How long ago it was cast, in ms: it starts that far along (see `sync/effects`). */
   ageMs?: number;
+  /** A shot whose pierce went off: how many foes it goes on through. */
+  pierces?: number;
 }
 
 export class Spell extends Phaser.GameObjects.Container {
@@ -221,15 +223,8 @@ export class Spell extends Phaser.GameObjects.Container {
     if (look.fades) {
       scene.tweens.add({
         targets: this.spell,
-        props: {
-          alpha: {
-            value: () => 0,
-            ease: "Power4",
-          },
-        },
+        props: { alpha: { value: 0, ease: "Power4" } },
         duration: this.maxVisibleTime,
-        yoyo: false,
-        repeat: 0,
       });
     }
 
@@ -237,6 +232,8 @@ export class Spell extends Phaser.GameObjects.Container {
     if (look.shadow && flight) this.addShadow();
     this.add(this.spell);
     if (flight && !this.stickToCaster && !isBallSpell(spellName)) lightShot(this);
+    /* Followed by the server's id, which its hits name (see `shot-impact`) */
+    if (flight && !this.stickToCaster) followFlight(this, { id, pierces: rest.pierces });
     /* Spells riding their caster (a lunge, a buff) end when the caster dies */
     if (this.stickToCaster) endOnDeath(caster, this);
     this.catchUpToServer();

@@ -77,6 +77,8 @@ export interface HitMessage {
   elements?: string[];
   from: string;
   to: string;
+  /** The flying shot that carried it, and where it touched them, from their feet. */
+  shot?: { id: string; x: number; y: number };
 }
 
 interface UserSettingsMessage {
@@ -184,11 +186,13 @@ export interface ServerToClientEvents {
     direction?: string | null;
     castAngle?: number | null;
     abilitySlot?: number | string | null;
+    /** The shot it loosed, if it flies: its hits name it (`HitMessage.shot`). */
+    shotId?: string;
     /** A shot whose pierce went off: how many foes it goes on through before it sticks. */
     pierces?: number;
   }) => void;
-  /** This player's last shot pierces (its bow's proc went off): through `count` foes. */
-  shotPierces: (payload: { count: number }) => void;
+  /** An attack of this player's (by the `shotKey` it sent) loosed a shot: its id and its pierce. */
+  shotFired: (payload: { shotKey: number; shotId: string; pierces?: number }) => void;
   /** Another player started a dodge roll along `angle` (radians). */
   playerDodge: (payload: { socketId: string; angle: number }) => void;
   playerCastSpell: (payload: {
@@ -212,6 +216,8 @@ export interface ServerToClientEvents {
     count?: number;
     direction?: string;
     castAngle?: number;
+    /** The shot it loosed, if it flies (see `playerAttack`). */
+    shotId?: string;
   }) => void;
   /** An NPC began winding up; its attack or spell lands in `windupMs`. */
   npcWindup: (payload: {

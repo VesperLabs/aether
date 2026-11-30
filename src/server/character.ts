@@ -24,6 +24,7 @@ import type { ElementalDamages } from "@/rules/combat";
 import type { AbilityDetails } from "@/rules/spells";
 import type { BuffRequest } from "./character-buffs";
 import { applyDotDeath } from "./dot-death";
+import type { ShotContact } from "./shot-impact";
 
 /** What a character is created from: the shared constructor args, plus the room it is in. */
 // Legacy: loaded users and NPC definitions both flow in here untyped.
@@ -139,12 +140,16 @@ export class ServerCharacter extends CharacterModel {
   expireBuffs(forceExpire = false) {
     applyExpireBuffs(this, forceExpire);
   }
-  /** `ability` is what the spell carries, as it was cast: a thrown item is gone before it lands. */
+  /**
+   * `ability` is what the spell carries, as it was cast: a thrown item is gone before it lands.
+   * `shot`, for one that flew there, gets its impacts reported once they are rolled.
+   */
   doHit(
     _ids: Array<string>,
     _abilitySlot?: AbilitySlot,
     _hand?: Hand,
     _ability?: AbilityDetails,
+    _shot?: ShotContact,
   ): void {
     //placeholder
   }

@@ -6,6 +6,7 @@ import { playCaptureStruggle } from "./capture-struggle";
 import { playObjectDissolve } from "./dissolve";
 import { BALL_SHEET, shutBallFrame } from "./ball-sheet";
 import type { Player } from "./player";
+import type { Landing } from "./parked-shot";
 
 /** The debuff a creature struggles in, inside a thrown ball. */
 const CAPTURING = "capturing";
@@ -20,8 +21,8 @@ const PIXELATE_MS = 300;
  */
 const CATCH_WAIT_MS = 200;
 /**
- * A thrown ball that stopped on a creature waits there this long for `capturing` to come in, ms,
- * before it pops: it may have missed the catch, or the debuff may be on its way.
+ * A thrown ball the server says hit waits on its creature this long for `capturing` to come in, ms,
+ * before it pops: the debuff is a separate message, and a creature that can't be caught never gets it.
  */
 const HOLD_MS = 800;
 /** How long `capturing` that came in first waits, hidden, for its thrown ball to arrive, ms. */
@@ -85,7 +86,7 @@ export class CaptureBall extends Phaser.GameObjects.Container {
    * and settles into the creature's middle. Before or after `capturing` comes in, it is the same
    * ball; if the debuff never does, it pops.
    */
-  catchThrown(thrown: Phaser.GameObjects.Sprite) {
+  catchThrown(thrown: Phaser.GameObjects.Image) {
     if (this.popTimer || !this.owner.active) return;
     const { tx, ty } = thrown.getWorldTransformMatrix();
     const at = this.getWorldTransformMatrix().applyInverse(tx, ty);
@@ -188,4 +189,21 @@ export class CaptureBall extends Phaser.GameObjects.Container {
     playObjectDissolve(ball, FLASH_PEAK_MS);
     return true;
   }
+}
+
+/**
+ * A thrown ball lands by being caught: once the server says it hit, the ball `victim` struggles in
+ * takes its place (`catchThrown`).
+ */
+export function ballLanding(victim: Player, thrown: Phaser.GameObjects.Sprite): Landing {
+  const copy = victim.scene.add
+    .image(0, 0, thrown.texture.key, thrown.frame.name)
+    .setScale(BALL_SCALE);
+  return {
+    copy,
+    onHit: () => {
+      victim.captureBall?.catchThrown(copy);
+      copy.destroy();
+    },
+  };
 }
