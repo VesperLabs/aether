@@ -42,7 +42,8 @@ describe("socketing a card", () => {
   });
 
   it("refuses gear with no empty slot, or a mod that can't go on it", () => {
-    expect(socket(state(build("hornetCard"), build("sword")))).toMatchObject({ moved: false });
+    const full = { ...build({ key: "sword", slots: 1 }), mods: ["sharp"] };
+    expect(socket(state(build("hornetCard"), full))).toMatchObject({ moved: false });
     const sturdyOnSword = socket(state(build("crabCard"), build({ key: "sword", slots: 1 })));
     expect(sturdyOnSword).toMatchObject({ moved: false, error: expect.stringContaining("can't") });
   });
@@ -54,5 +55,26 @@ describe("socketing a card", () => {
       context,
     );
     expect(result.moved).toBe(false);
+  });
+
+  it("says what it socketed, and into what", () => {
+    const result = socket(state(build("hornetCard"), build({ key: "sword", slots: 1 })));
+    if (!result.moved) throw new Error("refused");
+    expect(result.outcome).toMatchObject({
+      type: "socketed",
+      card: { key: "hornetCard" },
+      gear: { key: "sword", mods: ["sharp"] },
+    });
+  });
+
+  it("says what a sale sold, how many and for how much", () => {
+    const sword = { ...build("sword"), cost: 7 };
+    const result = moveItem(
+      { inventory: [sword], equipment: {}, abilities: {}, gold: 0 },
+      { from: { location: "inventory", slot: 0 }, to: { location: "shop" } },
+      context,
+    );
+    if (!result.moved) throw new Error("refused");
+    expect(result.outcome).toMatchObject({ type: "sold", amount: 1, gold: 7 });
   });
 });

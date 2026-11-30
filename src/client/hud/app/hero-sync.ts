@@ -1,8 +1,6 @@
 import React from "react";
 import { DEFAULT_USER_SETTINGS, type UserSettings } from "@/rules/world";
 import type { ChatMessage, ServerToClientEvents } from "@/network";
-import type { BuiltItem } from "@/content";
-import { chatLinkText } from "@/client/hud/chat/chat-links";
 import type { HudCharacter } from "./context";
 
 interface HeroSyncDeps {
@@ -100,15 +98,7 @@ export function createHeroSyncHandlers({
     const socketId = sessionStorage.getItem("socketId");
     // only affect the player that grabbed the loot
     if (socketId === player?.socketId) {
-      if (loot?.grabMessage) {
-        const item = loot?.item;
-        const amount = Number(item?.amount) > 1 ? ` x${item?.amount}` : "";
-        addMessage({
-          type: "reward",
-          message: `Found ${chatLinkText(item)}${amount}`,
-          links: [item as unknown as BuiltItem],
-        });
-      }
+      /* The server says what was found, in chat */
       /* Both quests and inventory only need to be updated when we pick an item */
       setHero(
         (prev) =>

@@ -48,7 +48,8 @@ export function hydrateItem(dice: Dice, stored: unknown): Item | null {
   if (!item) return null;
   if (!owned) return item;
 
-  const loaded = ItemBuilder.withMods(item, owned.mods ?? []);
+  /* Blank slots add nothing: only gear with a card in it is rebuilt with its mods */
+  const loaded = owned.mods?.some(Boolean) ? ItemBuilder.withMods(item, owned.mods) : item;
   loaded.id = owned.id;
   if (loaded.space) {
     loaded.items = (loaded.items ?? []).map((_, i) => hydrateItem(dice, owned.items?.[i]));

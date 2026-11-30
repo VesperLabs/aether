@@ -26,7 +26,17 @@ export function shouldReRenderSlot(prevProps: SlotProps, nextProps: SlotProps) {
   }
 
   /* Socketing a card keeps the item's id but changes its mods, stats and tooltip with them */
-  return ["id", "item.amount", "item.items", "item.stock", "item.id", "item.mods"].every((key) => {
+  /* A preview cycling through what it may become keeps its id and mods, but not its key */
+  const keys = [
+    "id",
+    "item.amount",
+    "item.items",
+    "item.stock",
+    "item.id",
+    "item.key",
+    "item.mods",
+  ];
+  return [...keys, "tooltipNote", "beckons"].every((key) => {
     return isEqual(get(prevProps, key), get(nextProps, key));
   });
 }
@@ -77,7 +87,18 @@ export function getIsItemActive({
   if (["abilities", "equipment"]?.includes(location as string)) {
     return player?.activeItemSlots?.includes(slotKey as string);
   }
-  if (["shop", "inventory", "bag"]?.includes(location as string)) {
+  /* Anywhere an item sits loose, a keeper's slots (the shop, spellcraft, the forge) among them */
+  if (
+    [
+      "shop",
+      "inventory",
+      "bag",
+      "spellcraft",
+      "spellcraft-result",
+      "forge",
+      "forge-result",
+    ].includes(location as string)
+  ) {
     return Object.keys(item?.requirements || {}).every((key) => {
       return itemHasRequiredStats({
         requirements: item?.requirements as Record<string, number | string>,

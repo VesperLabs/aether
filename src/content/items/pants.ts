@@ -3,13 +3,14 @@ import type { Families, Uniques } from "./gear-types";
 export const pantsFamilies = {
   pants: {
     type: "pants",
+    material: "leather",
     texture: "pants-cloth",
     stats: { defense: 2 },
     tiers: [
       {
-        key: "clothPants",
-        name: "Cloth Pants",
-        flavor: "Plain cloth trousers. Better than nothing.",
+        key: "rawhidePants",
+        name: "Rawhide Pants",
+        flavor: "Plain rawhide trousers. Better than nothing.",
         tint: "0xFFDDCC",
       },
       {

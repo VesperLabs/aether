@@ -72,6 +72,15 @@ export const spellItems = {
       cast: { mpCost: 4, castTime: 800 },
       requirements: { charClass: "cleric" },
     },
+    dodge: {
+      tier: 1,
+      name: "Dodge",
+      flavor: "A quick step back, just out of reach.",
+      base: "dodge",
+      slot: "spell",
+      texture: "scroll-gray",
+      exclusive: true,
+    },
     evasion: {
       tier: 1,
       name: "Evasion",

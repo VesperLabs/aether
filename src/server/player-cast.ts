@@ -115,7 +115,9 @@ function landCast(player: Player, charge?: number) {
   player.pendingCast = undefined;
   const { abilitySlot } = cast;
   const castAngle = player.state.lastAngle ?? 0;
-  if (!player.doCast({ abilitySlot, castAngle, charge })) return emitCancelled(player);
+  if (!player.doCast({ abilitySlot, castAngle, charge, isLanding: true })) {
+    return emitCancelled(player);
+  }
   if (!player.roomName) return;
   player.world.io
     .to(player.roomName)

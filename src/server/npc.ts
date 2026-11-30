@@ -15,7 +15,7 @@ import { isAlly } from "./allegiance-adapter";
 import type { Point, RoomData } from "@/rules/world";
 import { createSpell } from "./spell-adapter";
 import { buildNpcBehaviorInput } from "./npc-behavior-adapter";
-import { buildEquipment, buildShop, type ItemRecipe, type ShopEntry } from "./npc-build";
+import { buildEquipment, buildServices, type ItemRecipe, type ShopEntry } from "./npc-build";
 import {
   addThreat,
   checkInRange,
@@ -44,18 +44,18 @@ import { afterWindup, cancelWindup, emitNpcWindup, type WindupTrack } from "./np
 import { habitatMap, isNextToSolidTile, isOutOfHabitat, type Habitat } from "@/rules/movement";
 
 /** What an NPC is created from: a content definition placed in a room. */
-type NpcArgs = CharacterArgs & {
-  name: string;
-  equipment?: Record<string, ItemRecipe>;
-  abilities?: Record<string, ItemRecipe>;
-  dialogues?: NpcServices["dialogues"];
-  shop?: Array<ShopEntry>;
-  quests?: readonly string[];
-  home?: Coordinate;
-  drops?: Array<Drop>;
-  behaviors?: ActorBehaviors;
-  habitat?: Habitat;
-};
+type NpcArgs = CharacterArgs &
+  Pick<NpcServices, "home" | "spellcraft" | "forge"> & {
+    name: string;
+    equipment?: Record<string, ItemRecipe>;
+    abilities?: Record<string, ItemRecipe>;
+    dialogues?: NpcServices["dialogues"];
+    shop?: Array<ShopEntry>;
+    quests?: readonly string[];
+    drops?: Array<Drop>;
+    behaviors?: ActorBehaviors;
+    habitat?: Habitat;
+  };
 
 /** What an NPC needs to cast a spell. */
 interface NpcCastRequest {
@@ -105,10 +105,7 @@ export class Npc extends Character {
   /** NPCs never leave their room, so unlike players these are always set. */
   declare room: RoomData;
   declare roomName: string;
-  constructor(
-    world: ServerWorld,
-    { equipment = {}, abilities = {}, dialogues, shop, quests, home, ...args }: NpcArgs,
-  ) {
+  constructor(world: ServerWorld, { equipment = {}, abilities = {}, ...args }: NpcArgs) {
     super(world, args);
     this.name = args?.name;
     this.respawnTime = 10000;
@@ -118,14 +115,9 @@ export class Npc extends Character {
     this.abilities = buildEquipment(world.dice, abilities);
     this.talkingIds = [];
     /* What players get when they talk to it; empty for actors without those parts. */
-    this.services = {
-      dialogues,
-      shop: buildShop(world.dice, shop),
-      quests: quests?.map((questId) => world?.quests?.[questId]),
-      home,
-    };
-    this.shopEntries = shop;
-    this.talks = !!dialogues;
+    this.services = buildServices(world.dice, world.quests, args);
+    this.shopEntries = args.shop;
+    this.talks = !!args.dialogues;
     this.rng = createRng(seedFromString(String(this.id ?? this.name)));
     /* Followers are picked per spawn: a `leader` map property makes this one follow. */
     this.leaderName = (this.state as { leader?: string }).leader;

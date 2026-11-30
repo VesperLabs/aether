@@ -3,13 +3,14 @@ import type { Families, Uniques } from "./gear-types";
 export const glovesFamilies = {
   gloves: {
     type: "gloves",
+    material: "cloth",
     texture: "gloves-cloth",
     stats: { defense: 2 },
     tiers: [
       {
-        key: "clothGloves",
-        name: "Cloth Gloves",
-        flavor: "Plain cloth gloves for blister-free hands.",
+        key: "linenGloves",
+        name: "Linen Gloves",
+        flavor: "Plain linen gloves for blister-free hands.",
         tint: "0xFFDDCC",
       },
       {
@@ -19,9 +20,9 @@ export const glovesFamilies = {
         tint: "0xFFFFFF",
       },
       {
-        key: "wizardGloves",
-        name: "Wizard Gloves",
-        flavor: "Gloves stitched to keep spell-sparks off the fingers.",
+        key: "spellweaveGloves",
+        name: "Spellweave Gloves",
+        flavor: "Gloves woven to keep spell-sparks off the fingers.",
         tint: "0x666699",
       },
       null,
@@ -31,14 +32,15 @@ export const glovesFamilies = {
   },
   bracers: {
     type: "gloves",
+    material: "leather",
     texture: "gloves-bracers",
     stats: { defense: 3 },
     requirements: { dexterity: 2 },
     tiers: [
       {
-        key: "clothBracers",
-        name: "Cloth Bracers",
-        flavor: "Cloth wraps for the wrists.",
+        key: "rawhideBracers",
+        name: "Rawhide Bracers",
+        flavor: "Rawhide wraps for the wrists.",
         tint: "0xFFDDCC",
       },
       {
@@ -60,14 +62,15 @@ export const glovesFamilies = {
   },
   gauntlets: {
     type: "gloves",
+    material: "metal",
     texture: "gloves-plate",
     stats: { defense: 4 },
     requirements: { strength: 6 },
     tiers: [
       {
-        key: "nutshellGauntlets",
-        name: "Nutshell Gauntlets",
-        flavor: "Nutshell plates riveted over the knuckles.",
+        key: "copperGauntlets",
+        name: "Copper Gauntlets",
+        flavor: "Copper plates riveted over the knuckles.",
         tint: "0xCC9966",
       },
       {

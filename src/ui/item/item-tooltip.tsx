@@ -6,7 +6,7 @@ import {
   type ItemDescription,
   type ModLines,
 } from "@/rules/inventory";
-import { Box, Flex, Text, theme, toRoman, Tooltip, TooltipContent } from "@/ui/kit";
+import { Box, Flex, Text, theme, Tooltip, TooltipContent } from "@/ui/kit";
 import {
   BODY_ICON,
   BuffDetails,
@@ -23,7 +23,8 @@ import {
 import { GildedCorners } from "./gilded-corners";
 import { GearSlotIcons } from "./gear-slot-icons";
 import { ArtIcon, DEFAULT_ASSET_USER } from "./art-icon";
-import { resolveAsset, type BuiltItem } from "@/content";
+import { findSpell, resolveAsset, toRoman, type BuiltItem } from "@/content";
+import { DeliveryBadge } from "./delivery-badge";
 
 const RESOURCE_ICONS = { mp: "mana", hp: "health" } as const;
 
@@ -46,8 +47,10 @@ const HINT_STYLE = {
 } as const;
 
 /** The art shown by an item's name: a spell's own icon, or the item as the bag shows it. */
+const isSpell = (item: DescribableItem) => item.type === "spell" || item.slot === "spell";
+
 function itemArt(item: DescribableItem, player?: DescribePlayer | null) {
-  if (item.type === "spell" || item.slot === "spell") {
+  if (isSpell(item)) {
     return item.base ? { src: spellIcon(item.base) } : undefined;
   }
   const wearer = (player as { profile?: object } | null)?.profile ? player : DEFAULT_ASSET_USER;
@@ -124,7 +127,7 @@ const ModRows = ({ lines, color }: { lines: ModLines; color?: string }) => (
 );
 
 /** Rarities whose tooltip is gilded: all but common. */
-const GILDED_RARITIES = ["magic", "rare", "unique", "set"];
+const GILDED_RARITIES = ["magic", "rare", "pristine", "unique", "set"];
 
 /** A gilded rarity's own colour, at full strength. */
 function gildColor(rarity?: string) {
@@ -150,10 +153,12 @@ interface ItemTooltipProps {
   tooltipId: string;
   /** Controlled visibility; omit to open on hovering the `data-tooltip-id` anchor. */
   show?: boolean;
+  /** A hint of the place's own, under the item's: "One of 2, chosen at random." */
+  note?: string;
 }
 
 /** The item tooltip, shared by the game HUD and the wiki. */
-export const ItemTooltip = ({ item, player, tooltipId, show }: ItemTooltipProps) => {
+export const ItemTooltip = ({ item, player, tooltipId, show, note }: ItemTooltipProps) => {
   if (!item) return null;
   const d = describeItem(item, player);
   const setColor = d.set?.active ? "success" : "gray.500";
@@ -165,7 +170,12 @@ export const ItemTooltip = ({ item, player, tooltipId, show }: ItemTooltipProps)
       <TooltipContent sx={{ px: 2, py: "6px", minWidth: 150 }}>
         <Flex sx={{ alignItems: "center", gap: 2, width: "100%" }}>
           {/* Name and rarity together are 32px tall, the same as the art beside them */}
-          {art && <ArtIcon {...art} size={32} />}
+          {art && (
+            /* A spell says how it reaches its victims in the art's corner */
+            <DeliveryBadge type={isSpell(item) ? findSpell(item.base)?.delivery.type : undefined}>
+              <ArtIcon {...art} size={32} />
+            </DeliveryBadge>
+          )}
           <Flex sx={{ flexDirection: "column", alignItems: "flex-start" }}>
             <Text sx={TYPE.name}>
               {d.title}
@@ -252,11 +262,12 @@ export const ItemTooltip = ({ item, player, tooltipId, show }: ItemTooltipProps)
             <Text sx={TYPE.body}>{`${d.space.used} / ${d.space.total}`}</Text>
           </>
         )}
-        {(d.description || d.action) && (
+        {(d.description || d.action || note) && (
           /* Set apart from the sections by space alone, no rule */
           <Flex sx={{ flexDirection: "column", alignItems: "inherit", mt: "10px" }}>
             {d.description && <Text sx={HINT_STYLE}>{d.description}</Text>}
             {d.action && <Text sx={HINT_STYLE}>Double click to {d.action}</Text>}
+            {note && <Text sx={HINT_STYLE}>{note}</Text>}
           </Flex>
         )}
         {/* What it costs, in a lighter pill of its own rather than under another rule */}

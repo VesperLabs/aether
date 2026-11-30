@@ -20,7 +20,7 @@ export const actors2 = {
       handRight: { key: "hatchet", slots: 2 },
       helmet: "chefHat",
       accessory: null,
-      gloves: "clothGloves",
+      gloves: "linenGloves",
       pants: "chetsChampions",
       armor: "chetsPurpleShirt",
       boots: "chetsNeonKicks",
@@ -67,7 +67,10 @@ export const actors2 = {
       shop: "Step up, my friend, and behold the treasures I've crafted, worth their weight in gleaming gold.",
       quests:
         "Seeking adventure, are you? There's always something to stir the blood and test the mettle of a daring soul.",
+      forge:
+        "Bring me your gear and I'll work another slot into it. Common to magic, magic to rare, and rare to pristine, if you've the gold for it.",
     },
+    forge: true,
     quests: ["wyrm-blade", "shell-finding", "skull-finding"],
     shop: [
       { item: "woodenBuckler", stock: 1 },
@@ -98,9 +101,9 @@ export const actors2 = {
       handRight: "shortBow",
       helmet: null,
       accessory: null,
-      pants: "clothPants",
-      armor: "clothRobe",
-      boots: "clothBoots",
+      pants: "rawhidePants",
+      armor: "linenRobe",
+      boots: "rawhideBoots",
     },
     dialogues: {
       greet:
@@ -136,9 +139,9 @@ export const actors2 = {
       handRight: null,
       helmet: null,
       accessory: null,
-      gloves: "wizardGloves",
+      gloves: "spellweaveGloves",
       pants: "leatherPants",
-      armor: { key: "wizardRobe", slots: 3 },
+      armor: { key: "spellweaveRobe", slots: 3 },
       boots: { key: "leatherBoots", slots: 3 },
     },
     dialogues: {
@@ -148,7 +151,9 @@ export const actors2 = {
         "Behold! Mystical quests await, woven with the threads of magic, yet my robe remains beyond your grasp.",
       shop: "Only wizards may wield the enchanted garbs I possess. Yet, behold, I offer thee some mystical wares for sale.",
       home: "Setting your home here would be a wise choice!",
+      spellcraft: "Bring me two of the same spell, and I shall weave them into one far mightier!",
     },
+    spellcraft: true,
     quests: ["talk-steve", "chonks-hunting", "zombie-hunting"],
     shop: [
       { item: "wand", stock: 1 },
@@ -190,7 +195,7 @@ export const actors2 = {
     quests: ["fauna-gatherer", "shitake-search", "talk-sergio"],
     shop: [
       { item: "scimitar", stock: 1 },
-      { item: "clothCoat", stock: 1 },
+      { item: "rawhideCoat", stock: 1 },
     ],
   },
   ale: {
@@ -214,7 +219,7 @@ export const actors2 = {
       accessory: null,
       gloves: "silkGloves",
       pants: "leatherPants",
-      armor: "clothRobe",
+      armor: "linenRobe",
       boots: "chickenFeet",
     },
     dialogues: {

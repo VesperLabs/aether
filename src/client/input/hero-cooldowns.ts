@@ -1,5 +1,5 @@
 import { getNextAttackCount, POTION_COOLDOWN } from "@/rules/combat";
-import { getSpellCooldown } from "@/rules/spells";
+import { getSpellCooldown, SHARED_SPELL_COOLDOWN } from "@/rules/spells";
 import { DODGE_COOLDOWN } from "@/rules/movement";
 import type { Player } from "@/client/views/player";
 import type { AbilitySlot } from "@/client/window-events";
@@ -30,8 +30,13 @@ export function updatePotionCooldown(hero: Player) {
   );
 }
 
-export function updateSpellCooldown(hero: Player, abilitySlot: AbilitySlot) {
-  if (!hero.canCastSpell(abilitySlot, false)) return;
+/**
+ * Starts the ring on the slot's spell. `landed` is a cast the server already confirmed: it shows
+ * even when the hero's own guess said the spell was still cooling down (the server's clock runs a
+ * little ahead, as when two copies of a spell are cast back to back).
+ */
+export function updateSpellCooldown(hero: Player, abilitySlot: AbilitySlot, landed = false) {
+  if (!landed && !hero.canCastSpell(abilitySlot, false)) return;
   const castDelay = hero?.stats?.castDelay;
   const ability = hero?.abilities?.[abilitySlot];
   const spellName = ability?.base;
@@ -40,6 +45,8 @@ export function updateSpellCooldown(hero: Player, abilitySlot: AbilitySlot) {
       detail: {
         spellName,
         duration: castDelay + getSpellCooldown(spellName),
+        /* Every other spell button sweeps the shared cooldown */
+        sharedDuration: SHARED_SPELL_COOLDOWN,
         startTime: Date.now(),
       },
     }),

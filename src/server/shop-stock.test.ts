@@ -16,7 +16,7 @@ function keeper() {
   } as unknown as ServerWorld;
   const npc = {
     shopEntries: [
-      { item: "clothPants", stock: 1 },
+      { item: "rawhidePants", stock: 1 },
       { item: "smallHpPotion", stock: 20 },
     ],
     services: { shop: [] },
@@ -36,6 +36,6 @@ describe("shop stock", () => {
     expect(shelves[0].item).toBeNull();
     advance(DAY);
     restockIfNewDay(world, npc);
-    expect(npc.services.shop[0].item?.key).toBe("clothPants");
+    expect(npc.services.shop[0].item?.key).toBe("rawhidePants");
   });
 });

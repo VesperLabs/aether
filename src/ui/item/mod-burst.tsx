@@ -49,6 +49,51 @@ export const ModBurst = () => {
   return isPlaying ? <BurstGlow /> : null;
 };
 
+/**
+ * The burst held open: it swells in once, then turns slowly for as long as it is shown. An item
+ * ready to take, beckoning (a merged spell). The swell and the turn are on two boxes, so neither
+ * transform undoes the other.
+ */
+export const ModBurstLoop = () => (
+  <Box
+    aria-hidden
+    sx={{
+      "@keyframes mod-burst-in": {
+        "0%": { transform: "scale(0)" },
+        "100%": { transform: "scale(1)" },
+      },
+      position: "absolute",
+      inset: "-25%",
+      zIndex: 0,
+      pointerEvents: "none",
+      animation: `mod-burst-in ${SWELL_MS}ms ease-out both`,
+    }}
+  >
+    <Box
+      sx={{
+        "@keyframes mod-burst-spin": { "100%": { transform: "rotate(360deg)" } },
+        position: "absolute",
+        inset: 0,
+        mixBlendMode: "screen",
+        background: RAYS,
+        maskImage: RAYS_MASK,
+        animation: `mod-burst-spin ${SPIN_MS}ms linear infinite`,
+      }}
+    />
+  </Box>
+);
+
+/** How long the held burst takes to swell in, and to turn once, in ms. */
+const SWELL_MS = 300;
+const SPIN_MS = 6000;
+
+const RAYS = [
+  "radial-gradient(circle, rgba(255,255,255,1) 0%, rgba(255,244,190,0.6) 18%, rgba(255,244,190,0) 40%)",
+  "repeating-conic-gradient(rgba(255,255,255,0.9) 0deg 5deg, transparent 9deg 30deg)",
+].join(", ");
+/* The rays fade out toward their tips */
+const RAYS_MASK = "radial-gradient(circle, #000 0%, rgba(0,0,0,0.7) 30%, transparent 70%)";
+
 const BurstGlow = () => (
   <Box
     aria-hidden
@@ -64,12 +109,8 @@ const BurstGlow = () => (
       zIndex: 0,
       pointerEvents: "none",
       mixBlendMode: "screen",
-      background: [
-        "radial-gradient(circle, rgba(255,255,255,1) 0%, rgba(255,244,190,0.6) 18%, rgba(255,244,190,0) 40%)",
-        "repeating-conic-gradient(rgba(255,255,255,0.9) 0deg 5deg, transparent 9deg 30deg)",
-      ].join(", "),
-      /* The rays fade out toward their tips */
-      maskImage: "radial-gradient(circle, #000 0%, rgba(0,0,0,0.7) 30%, transparent 70%)",
+      background: RAYS,
+      maskImage: RAYS_MASK,
       animation: `mod-burst ${BURST_MS}ms ease-out forwards`,
     }}
   />

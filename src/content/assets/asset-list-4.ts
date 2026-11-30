@@ -212,6 +212,12 @@ export const assetList4 = [
     previewRect: [0, 0, 32, 32],
   },
   {
+    texture: "spell-dodge",
+    src: "./assets/atlas/spell/spell-dodge.png",
+    atlas: "./assets/atlas/32x32-stackable.json",
+    previewRect: [0, 0, 32, 32],
+  },
+  {
     texture: "spell-haste",
     src: "./assets/atlas/spell/spell-haste.png",
     atlas: "./assets/atlas/32x32-stackable.json",

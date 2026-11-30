@@ -3,6 +3,7 @@ import type { Families, Uniques } from "./gear-types";
 export const ringFamilies = {
   ring: {
     type: "ring",
+    material: "metal",
     texture: "ring-copper-plain",
     stats: { defense: 2 },
     tiers: [

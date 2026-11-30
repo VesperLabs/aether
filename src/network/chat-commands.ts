@@ -120,8 +120,8 @@ const PET_ACTION_OPTIONS = [
   { value: "out", hint: "bring out a pet you caught" },
   { value: "away", hint: "put it away; it stays yours" },
 ];
-/** Gear with 0 to 4 blank mod slots, each colored like the rarity it makes. */
-const SLOT_OPTIONS = Array.from({ length: MAX_SLOTS + 1 }, (_, slots) => ({
+/** Gear with 1 to 4 blank mod slots, each colored like the rarity it makes. */
+const SLOT_OPTIONS = Array.from({ length: MAX_SLOTS }, (_, i) => i + 1).map((slots) => ({
   value: String(slots),
   hint: `${slots} mod slots, ${rarityForSlots(slots)}`,
   rarity: rarityForSlots(slots),

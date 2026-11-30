@@ -104,6 +104,7 @@ const Corner = ({ color, art, flipX, flipY }: CornerProps) => (
 const ART_BY_RARITY: Record<string, string[]> = {
   magic: MAGIC,
   rare: RARE,
+  pristine: RARE,
   set: SET,
   unique: UNIQUE,
 };

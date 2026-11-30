@@ -36,8 +36,7 @@ export {
 } from "./move-validation";
 export {
   DODGE_COOLDOWN,
-  DODGE_DURATION,
-  canDodge,
+  isRollSpell,
   getHitGraceMs,
   getWindupSeenMs,
   getDodgeVelocity,

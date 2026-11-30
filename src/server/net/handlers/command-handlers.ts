@@ -5,9 +5,10 @@ import { throwItem } from "./capture";
 import { movePet, releasePet, swapPet } from "./pets";
 import { consumeItem, dropItem, grabLoot } from "./inventory";
 import { moveItem } from "./inventory-move";
+import { mergeSpells } from "./spellcraft";
+import { upgradeItem } from "./forge";
 import {
   changeDirection,
-  dodge,
   enterDoor,
   playerInput,
   reportLag,
@@ -42,7 +43,6 @@ export const commandHandlers: CommandHandlers = {
   releaseCast: releaseCastCommand,
   playerInput,
   changeDirection,
-  dodge,
   updateState,
   reportLag,
   enterDoor,
@@ -51,6 +51,8 @@ export const commandHandlers: CommandHandlers = {
   grabLoot,
   dropItem,
   moveItem,
+  mergeSpells,
+  upgradeItem,
   consumeItem,
   throwItem,
   movePet,

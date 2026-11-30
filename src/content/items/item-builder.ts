@@ -11,26 +11,33 @@ import { Item } from "./item";
 
 type Loose = Record<string, any>;
 
-/** Whether an item takes mod slots: made family tiers. Uniques and sets always have every slot. */
-export function takesSlots(item: Pick<CatalogItem, "rarity" | "type">): boolean {
-  return (
-    item.rarity === "common" &&
-    item.type !== "bag" &&
-    item.type !== "spell" &&
-    item.type !== "stackable"
-  );
+/** Whether a type of item can hold cards at all: gear, not bags, spells or stackables. */
+function holdsMods(type: string): boolean {
+  return type !== "bag" && type !== "spell" && type !== "stackable";
 }
 
-/** Gear's rarity is how many mod slots it has: none is common, 1–2 magic, 3–4 rare. */
+/**
+ * Whether an item takes a chosen number of mod slots: made family tiers, whose slots are their
+ * rarity. Unique and set gear always has every slot.
+ */
+export function takesSlots(item: Pick<CatalogItem, "rarity" | "type">): boolean {
+  return item.rarity === "common" && holdsMods(item.type);
+}
+
+/** Gear's rarity is how many mod slots it has: 1 common, 2 magic, 3 rare, 4 pristine. */
 export function rarityForSlots(slots: number): ItemRarity {
-  if (slots === 0) return "common";
-  return slots <= 2 ? "magic" : "rare";
+  if (slots <= 1) return "common";
+  if (slots === 2) return "magic";
+  return slots === 3 ? "rare" : "pristine";
 }
 
 /** How many slots an item gets when it is built with `wanted`. */
 function slotCount(item: CatalogItem, wanted = 0): number {
-  if (item.rarity === "unique" || item.rarity === "set") return item.type === "bag" ? 0 : MAX_SLOTS;
-  return takesSlots(item) ? Math.max(0, Math.min(MAX_SLOTS, Math.floor(wanted))) : 0;
+  /* A unique material, card or ball is still a stackable: no slots */
+  if (item.rarity === "unique" || item.rarity === "set")
+    return holdsMods(item.type) ? MAX_SLOTS : 0;
+  /* Gear always has at least one slot: a common piece has one */
+  return takesSlots(item) ? Math.max(1, Math.min(MAX_SLOTS, Math.floor(wanted))) : 0;
 }
 
 /**
@@ -92,6 +99,7 @@ const RARITY_VALUE: Record<string, number> = {
   common: 5,
   magic: 10,
   rare: 50,
+  pristine: 75,
   unique: 100,
   set: 100,
 };

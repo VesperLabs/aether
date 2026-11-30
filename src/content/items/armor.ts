@@ -3,13 +3,14 @@ import type { Families, Uniques } from "./gear-types";
 export const armorFamilies = {
   robe: {
     type: "armor",
+    material: "cloth",
     texture: "armor-robe",
     stats: { defense: 3, maxMp: 2 },
     tiers: [
       {
-        key: "clothRobe",
-        name: "Cloth Robe",
-        flavor: "A plain cloth robe. Every apprentice owns one.",
+        key: "linenRobe",
+        name: "Linen Robe",
+        flavor: "A plain linen robe. Every apprentice owns one.",
         tint: "0xFFDDCC",
       },
       {
@@ -19,9 +20,9 @@ export const armorFamilies = {
         tint: "0xFFFFFF",
       },
       {
-        key: "wizardRobe",
-        name: "Wizard Robe",
-        flavor: "Embroidered with runes only half its owners can read.",
+        key: "spellweaveRobe",
+        name: "Spellweave Robe",
+        flavor: "Woven with runes only half its owners can read.",
         texture: "armor-robe-wizard",
       },
       null,
@@ -31,14 +32,15 @@ export const armorFamilies = {
   },
   coat: {
     type: "armor",
+    material: "leather",
     texture: "armor-coat",
     stats: { defense: 4 },
     requirements: { dexterity: 2 },
     tiers: [
       {
-        key: "clothCoat",
-        name: "Cloth Coat",
-        flavor: "A cloth coat, padded at the shoulders.",
+        key: "rawhideCoat",
+        name: "Rawhide Coat",
+        flavor: "A rawhide coat, stiff until it's been rained on a few times.",
         tint: "0xFFDDCC",
       },
       {
@@ -60,14 +62,15 @@ export const armorFamilies = {
   },
   "light-plate-armor": {
     type: "armor",
+    material: "metal",
     texture: "armor-plate-light",
     stats: { defense: 6 },
     requirements: { strength: 4 },
     tiers: [
       {
-        key: "nutshellPlate",
-        name: "Nutshell Light Plate",
-        flavor: "Plates of hardened nutshell, laced together.",
+        key: "copperPlate",
+        name: "Copper Light Plate",
+        flavor: "Thin copper plates laced together. Turns green in the rain.",
         tint: "0xCC9966",
       },
       {
@@ -89,14 +92,15 @@ export const armorFamilies = {
   },
   "heavy-plate-armor": {
     type: "armor",
+    material: "metal",
     texture: "armor-plate",
     stats: { defense: 11 },
     requirements: { strength: 8 },
     tiers: [
       {
-        key: "nutshellHeavyPlate",
-        name: "Nutshell Heavy Plate",
-        flavor: "Layered nutshell plate. Surprisingly hard to crack.",
+        key: "copperHeavyPlate",
+        name: "Copper Heavy Plate",
+        flavor: "Layered copper plate. Soft metal, but a lot of it.",
         tint: "0xCC9966",
       },
       {

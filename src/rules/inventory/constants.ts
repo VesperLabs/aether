@@ -23,4 +23,4 @@ export const EQUIPMENT_SLOTS = [
 ] as const;
 
 /** Every ability slot a character has, in action bar order. */
-export const ABILITY_SLOTS = ["1", "2", "3", "4", "5", "6"] as const;
+export const ABILITY_SLOTS = ["1", "2", "3", "4", "5", "6", "7"] as const;

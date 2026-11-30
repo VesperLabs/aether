@@ -18,6 +18,11 @@ export function dayAt(now: number, calendar: Calendar): number {
   return Math.floor((now + calendar.dayOffsetMs) / DAY_LENGTH_MS);
 }
 
+/** Real ms from `now` until the next game day starts, when keepers restock. */
+export function msUntilNextDay(now: number, calendar: Calendar): number {
+  return DAY_LENGTH_MS - wrap(now + calendar.dayOffsetMs, DAY_LENGTH_MS);
+}
+
 /** Moves the clock so it is `hour` at `now`; the day carries on from there. */
 export function setHour(calendar: Calendar, now: number, hour: number): void {
   const target = (wrap(hour, HOURS_PER_DAY) / HOURS_PER_DAY) * DAY_LENGTH_MS;

@@ -14,6 +14,7 @@ import { canAffordCosts, getAbilityCosts } from "@/rules/combat";
 import { Box, Flex, Text } from "@/ui";
 import React, { memo, useEffect, useState } from "react";
 import { isThrowable } from "@/rules/capture";
+import { isRollSpell } from "@/rules/movement";
 
 /** An entry of the hero's `abilities`: a spell or an item on the action bar. */
 type AbilityItem = BuiltItem;
@@ -42,6 +43,8 @@ const TintedIconLoader = ({
   const isConsumable = CONSUMABLES_BASES.includes(item?.base);
   /* Attack-spells (flame slash) swing like the attack button */
   const isSwing = findSpell(item.base)?.delivery.type === "swing";
+  /* The dodge rolls on release, unaimed, on its own cooldown alone */
+  const isRoll = isRollSpell(findSpell(item.base));
   const cooldown = isPotion ? "potion" : item?.base;
   const [tintedIcon, setTintedIcon] = useState("./assets/icons/blank.png");
   const [hovering, setHovering] = useState(false);
@@ -68,10 +71,12 @@ const TintedIconLoader = ({
     if (isSwing) {
       return window.dispatchEvent(new CustomEvent("HERO_ATTACK"));
     }
+    if (isRoll) return window.dispatchEvent(new CustomEvent("HERO_DODGE", { detail: slotKey }));
     return window.dispatchEvent(new CustomEvent("HERO_ABILITY", { detail: slotKey }));
   };
 
   const handleTouchStart = () => {
+    if (isRoll) return;
     if (isSwing) {
       return window.dispatchEvent(new CustomEvent("HERO_ATTACK_START", { detail: slotKey }));
     }
@@ -114,7 +119,8 @@ const TintedIconLoader = ({
       >
         <CooldownTimer
           cooldown={getLatestCooldown(
-            cooldowns["global"],
+            /* The shared spell cooldown holds spells only, never potions or food */
+            isSpell && !isRoll ? cooldowns["global"] : undefined,
             cooldowns[cooldown],
             isSwing ? cooldowns["attack"] : undefined,
           )}
@@ -137,30 +143,62 @@ const TintedIconLoader = ({
   );
 };
 
+/** The slot's icon, tinted like the item. */
+const applyTintAndSetIcon = async (item: AbilityItem) => {
+  const isSpell = item.type === "spell";
+  const texture = !isSpell ? item?.texture : "spell-" + item.base;
+  const iconURL = `./assets/atlas/${item?.type}/${texture}.png`;
+
+  if (item?.tint && iconURL) {
+    try {
+      const image = await loadCacheImage(iconURL);
+      const tintedCanvas = applyTintToImage(image, item?.tint); // Replace "0xFF0000" with the desired tint color
+      return tintedCanvas ? tintedCanvas.toDataURL("image/png") : iconURL;
+    } catch (error) {
+      console.error("Error applying tint to icon:", error);
+      return iconURL;
+    }
+  }
+
+  return iconURL;
+};
+
+/**
+ * The slot that sits in the skill row (Shift), beside talk and grab, rather than in the column. It
+ * is an ability slot like any other: it holds whatever spell is put there, the dodge to begin with.
+ */
+export const SKILL_ROW_SLOT = "7";
+
+/** One ability slot's button, or nothing while the slot is empty or inactive. */
+export const AbilitySlotButton = ({
+  hero,
+  cooldowns,
+  slotKey,
+}: {
+  hero: HudCharacter;
+  cooldowns: Cooldowns;
+  slotKey: string;
+}) => {
+  const item = (hero?.abilities as Record<string, AbilityItem | null> | undefined)?.[slotKey];
+  if (!item || !hero.activeItemSlots.includes(slotKey)) return null;
+  return (
+    <TintedIconLoader
+      cooldowns={cooldowns}
+      slotKey={slotKey}
+      item={item}
+      applyTintAndSetIcon={applyTintAndSetIcon}
+      hero={hero}
+    />
+  );
+};
+
 export const AbilityButtons = memo(
   ({ hero, cooldowns }: { hero: HudCharacter; cooldowns: Cooldowns }) => {
     const abilities = Object.entries(
       (hero?.abilities || {}) as Record<string, AbilityItem | null>,
-    ).filter(([slotKey, _]) => hero.activeItemSlots.includes(slotKey));
-
-    const applyTintAndSetIcon = async (item: AbilityItem) => {
-      const isSpell = item.type === "spell";
-      const texture = !isSpell ? item?.texture : "spell-" + item.base;
-      const iconURL = `./assets/atlas/${item?.type}/${texture}.png`;
-
-      if (item?.tint && iconURL) {
-        try {
-          const image = await loadCacheImage(iconURL);
-          const tintedCanvas = applyTintToImage(image, item?.tint); // Replace "0xFF0000" with the desired tint color
-          return tintedCanvas ? tintedCanvas.toDataURL("image/png") : iconURL;
-        } catch (error) {
-          console.error("Error applying tint to icon:", error);
-          return iconURL;
-        }
-      }
-
-      return iconURL;
-    };
+    ).filter(
+      ([slotKey, _]) => slotKey !== SKILL_ROW_SLOT && hero.activeItemSlots.includes(slotKey),
+    );
 
     return (
       <Flex

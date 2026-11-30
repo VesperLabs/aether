@@ -4,6 +4,7 @@ import {
   canHitNpc,
   canHitPlayer,
   checkCastReady,
+  SHARED_SPELL_COOLDOWN,
   getAbilityDetails,
   getCastReadiness,
   getSpellFlight,
@@ -35,6 +36,14 @@ describe("checkCastReady", () => {
     expect(
       checkCastReady({ spellName: "flame-slash", lastCast: casts, castDelay: 100, now: 2101 }),
     ).toBe(true);
+  });
+  it("holds every spell for the shared cooldown after any spell, but not a throw", () => {
+    const casts = { global: 1000, quake: 1000 };
+    const at = (now: number, shared?: boolean) =>
+      checkCastReady({ spellName: "fireball", lastCast: casts, castDelay: 100, now, shared });
+    expect(at(1000 + SHARED_SPELL_COOLDOWN - 1)).toBe(false);
+    expect(at(1000 + SHARED_SPELL_COOLDOWN)).toBe(true);
+    expect(at(1001, false)).toBe(true);
   });
   it("treats a spell never cast as ready", () => {
     expect(
@@ -81,8 +90,15 @@ describe("canCastSpell", () => {
       allowed: false,
     });
   });
-  it("chains spells: another spell's cast doesn't hold this one back", () => {
-    expect(canCastSpell({ ...base, lastCast: { global: 950, quake: 950 } }).allowed).toBe(true);
+  it("chains spells: another spell holds this one back only for the shared cooldown", () => {
+    const justCast = 1000 - SHARED_SPELL_COOLDOWN + 50;
+    expect(canCastSpell({ ...base, lastCast: { global: justCast, quake: justCast } }).allowed).toBe(
+      false,
+    );
+    const castBefore = 1000 - SHARED_SPELL_COOLDOWN;
+    expect(
+      canCastSpell({ ...base, lastCast: { global: castBefore, quake: castBefore } }).allowed,
+    ).toBe(true);
   });
   it("lets attacks (no slot) through", () => {
     expect(canCastSpell({ ...base, abilitySlot: undefined })).toEqual({ allowed: true });

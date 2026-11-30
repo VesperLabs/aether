@@ -1,5 +1,5 @@
 import { Text } from "theme-ui";
-import { toRoman } from "./roman";
+import { toRoman } from "@/content";
 
 /** A rank as a serif numeral: "Fireball II", "Tier IV". */
 export const RomanNumeral = ({ value }: { value: number | string | null | undefined }) => (

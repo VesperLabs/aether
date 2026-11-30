@@ -53,7 +53,7 @@ describe("shop over the socket", () => {
 
   it("buys an item for its price and removes the shop inflation", async () => {
     const { socket, player, world } = await login("warrior");
-    const pants = build("clothPants");
+    const pants = build("rawhidePants");
     stockShop(world, player, [pants]);
     player.gold = 100;
     const update = await emitAndWait(socket, "moveItem", {
@@ -67,7 +67,7 @@ describe("shop over the socket", () => {
 
   it("sells gear once: the shelf is empty after it is bought", async () => {
     const { socket, player, world } = await login("warrior");
-    const [slot] = stockShop(world, player, [build("clothPants")]);
+    const [slot] = stockShop(world, player, [build("rawhidePants")]);
     slot.stock = 1;
     player.gold = 1000;
     await emitAndWait(socket, "moveItem", {
@@ -99,7 +99,7 @@ describe("shop over the socket", () => {
 
   it("cannot buy without enough gold", async () => {
     const { socket, player, world } = await login("warrior");
-    stockShop(world, player, [build("clothPants")]);
+    stockShop(world, player, [build("rawhidePants")]);
     player.gold = 0;
     const message = once(socket, "message");
     socket.emit("moveItem", {
@@ -130,7 +130,7 @@ describe("shop over the socket", () => {
 
   it("sells part of a stack and an equipped item for gold", async () => {
     const { socket, player, world } = await login("warrior");
-    stockShop(world, player, [build("clothPants")]);
+    stockShop(world, player, [build("rawhidePants")]);
     const potion = build("smallHpPotion", 5);
     player.inventory = [potion];
     player.gold = 0;
@@ -152,7 +152,7 @@ describe("shop over the socket", () => {
 
   it("credits gold only for what was actually removed", async () => {
     const { socket, player, world } = await login("warrior");
-    stockShop(world, player, [build("clothPants")]);
+    stockShop(world, player, [build("rawhidePants")]);
     const potion = build("smallHpPotion", 5);
     const cost = potion.cost as number;
     const bag = build("smallPouch");

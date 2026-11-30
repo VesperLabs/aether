@@ -3,6 +3,7 @@ import type { Families, Uniques } from "./gear-types";
 export const shieldFamilies = {
   roundShield: {
     type: "shield",
+    material: "metal",
     texture: "shield-buckler",
     stats: { attackDelay: 60, defense: 8, blockChance: 10 },
     requirements: { strength: 3 },
@@ -11,6 +12,7 @@ export const shieldFamilies = {
         key: "woodenBuckler",
         name: "Wooden Buckler",
         flavor: "A small round buckler of plain wood.",
+        material: "wood",
       },
       {
         key: "bronzeRoundShield",
@@ -33,6 +35,7 @@ export const shieldFamilies = {
   },
   kiteShield: {
     type: "shield",
+    material: "metal",
     texture: "shield-broken",
     stats: { attackDelay: 100, defense: 12, blockChance: 15, walkSpeed: -5 },
     requirements: { strength: 5 },
@@ -41,6 +44,7 @@ export const shieldFamilies = {
         key: "barkShield",
         name: "Bark Shield",
         flavor: "A shield of layered bark, still smelling of the forest.",
+        material: "wood",
         tint: "0x996622",
       },
       {
@@ -64,6 +68,7 @@ export const shieldFamilies = {
   },
   towerShield: {
     type: "shield",
+    material: "metal",
     texture: "shield-tower",
     stats: { attackDelay: 150, defense: 16, blockChance: 20, walkSpeed: -12 },
     requirements: { strength: 8 },
@@ -72,6 +77,7 @@ export const shieldFamilies = {
         key: "woodenTowerShield",
         name: "Wooden Tower Shield",
         flavor: "A tall wooden shield to hide behind.",
+        material: "wood",
         tint: "0x996622",
       },
       {

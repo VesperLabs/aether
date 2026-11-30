@@ -15,8 +15,8 @@ export const actors4 = {
     baseStats: { level: 1 },
     equipment: {
       handLeft: "hatchet",
-      armor: "clothRobe",
-      pants: "clothPants",
+      armor: "linenRobe",
+      pants: "rawhidePants",
     },
   },
   loiterer: {
@@ -32,8 +32,8 @@ export const actors4 = {
     baseStats: { level: 1 },
     equipment: {
       handLeft: "wand",
-      armor: "clothRobe",
-      pants: "clothPants",
+      armor: "linenRobe",
+      pants: "rawhidePants",
     },
     behaviors: { guard: {} },
   },

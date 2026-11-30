@@ -84,6 +84,16 @@ export const spellDetails = {
     look: { visibleMs: 160, layer: "below" },
     description: "Spring to where your prey is headed.",
   },
+  dodge: {
+    /* A shuffle of the feet: 8px back over 160ms */
+    delivery: { type: "dash", size: 0, speed: 50, hitMs: 160, direction: "back" },
+    targets: [],
+    cooldown: 900,
+    standalone: true,
+    invulnerableMs: 150,
+    look: { visibleMs: 0, layer: "below" },
+    description: "Step back out of harm's way. Hits miss you for a moment.",
+  },
   "flame-slash": {
     delivery: { type: "swing", size: 16, hitMs: 120 },
     targets: ["enemy"],

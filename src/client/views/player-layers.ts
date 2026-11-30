@@ -3,6 +3,7 @@ import {
   HAIR_HIDING_HELMETS,
   FACE_HIDING_HELMETS,
   ACCESSORY_HIDING_HELMETS,
+  helmetArt,
   FACE_HIDING_ACCESSORIES,
   HAIR_HIDING_ACCESSORIES,
   getBody,
@@ -174,19 +175,19 @@ export function applyAppearance(player: Player) {
 
   /* Helmet types that hide face and hair need to get hidden */
   player.hair.setVisible(true);
-  if (HAIR_HIDING_HELMETS.includes(visibleEquipment?.helmet?.texture)) {
+  if (HAIR_HIDING_HELMETS.includes(helmetArt(visibleEquipment?.helmet))) {
     player.hair.setVisible(false);
   }
   if (HAIR_HIDING_ACCESSORIES.includes(visibleEquipment?.accessory?.texture)) {
     player.hair.setVisible(false);
   }
   player.whiskers.setVisible(true);
-  if (FACE_HIDING_HELMETS.includes(visibleEquipment?.helmet?.texture)) {
+  if (FACE_HIDING_HELMETS.includes(helmetArt(visibleEquipment?.helmet))) {
     player.face.setVisible(false);
     player.whiskers.setVisible(false);
   }
   player.accessory.setVisible(true);
-  if (ACCESSORY_HIDING_HELMETS.includes(visibleEquipment?.helmet?.texture)) {
+  if (ACCESSORY_HIDING_HELMETS.includes(helmetArt(visibleEquipment?.helmet))) {
     player.accessory.setVisible(false);
   }
   player.face.setVisible(true);

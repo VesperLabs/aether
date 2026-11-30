@@ -104,7 +104,7 @@ describe("charging", () => {
     const { socket, player } = await login("warrior");
     socket.emit("updateState", { isHoldingAttack: true });
     await server.run(socket, getChargeTime(player.stats));
-    socket.emit("dodge", { angle: 0 });
+    socket.emit("castSpell", { abilitySlot: 7, castAngle: 0 });
     await server.run(socket, 50);
     release(socket);
     await server.run(socket, 50);
@@ -162,7 +162,7 @@ describe("casting spells", () => {
     socket.emit("startCast", { abilitySlot: 1 });
     await server.run(socket, 500);
     const startedAt = player.pendingCast?.startedAt ?? 0;
-    socket.emit("dodge", { angle: 0 });
+    socket.emit("castSpell", { abilitySlot: 7, castAngle: 0 });
     await server.run(socket, 50);
     expect(player.pendingCast?.startedAt).toBeGreaterThan(startedAt);
   });

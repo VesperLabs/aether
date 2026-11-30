@@ -30,6 +30,13 @@ export interface SpellDefinition {
   readonly ricochet?: Ricochet;
   /** A dash that touches no one, carrying the caster to where the target will be. */
   readonly pounces?: boolean;
+  /**
+   * Waits out only its own `cooldown`: not the caster's cast delay, nor the shared one after any
+   * spell, and starts neither, so it goes between other spells (the dodge).
+   */
+  readonly standalone?: boolean;
+  /** Hits on the caster miss for this long from the cast, in ms (the dodge). */
+  readonly invulnerableMs?: number;
   readonly description?: string;
 }
 
@@ -70,6 +77,11 @@ interface Dash {
   readonly size: number;
   readonly speed: number;
   readonly hitMs: number;
+  /**
+   * `aim` (the default) faces and goes along the aim. `back` steps straight back from where the
+   * caster faces, still facing that way, touching no one: the dodge.
+   */
+  readonly direction?: "aim" | "back";
 }
 
 /** A blast where the caster stands that stays put. */

@@ -1,5 +1,5 @@
 import type { GameIo } from "@/network";
-import { dayAt } from "@/rules/seasons";
+import { dayAt, msUntilNextDay } from "@/rules/seasons";
 import { buildShop, type ShopSlot } from "./npc-build";
 import type { Npc } from "./npc";
 import type { ServerWorld } from "./server-world";
@@ -12,6 +12,11 @@ export function restockIfNewDay(world: ServerWorld, npc: Npc) {
   npc.services.shop = buildShop(world.dice, npc.shopEntries);
 }
 
+/** Real ms until the keeper's shelves restock, for a keeper with a shop. */
+export function restockInMs(world: ServerWorld, npc: Npc) {
+  return npc.shopEntries ? msUntilNextDay(world.now(), world.calendar) : undefined;
+}
+
 /** Takes `amount` off a shelf slot; an empty one shows nothing until the next restock. */
 export function takeStock(slot: ShopSlot, amount: number) {
   slot.stock = Math.max(0, slot.stock - amount);
@@ -21,6 +26,10 @@ export function takeStock(slot: ShopSlot, amount: number) {
 /** Sends the keeper's shelves to everyone talking to it, so they see what sold or restocked. */
 export function sendShopToTalkers(io: GameIo, npc: Npc) {
   for (const id of npc.talkingIds) {
-    io.to(id).emit("npcShop", { npcId: npc.id, shop: npc.services.shop });
+    io.to(id).emit("npcShop", {
+      npcId: npc.id,
+      shop: npc.services.shop,
+      restockInMs: restockInMs(npc.world, npc),
+    });
   }
 }

@@ -11,7 +11,15 @@ export interface CastReadyInput {
   lastCast: LastCast;
   castDelay?: number;
   now: number;
+  /** Also waits out `SHARED_SPELL_COOLDOWN` since any spell (default). A thrown item doesn't. */
+  shared?: boolean;
 }
+
+/**
+ * After any spell, every spell waits this long, ms: spells chain one after another, never
+ * several at once. Each still has its own cooldown on top.
+ */
+export const SHARED_SPELL_COOLDOWN = 500;
 
 /** A spell's own cooldown in ms, on top of the shared cast delay. */
 export function getSpellCooldown(spellName: string | undefined) {
@@ -19,25 +27,31 @@ export function getSpellCooldown(spellName: string | undefined) {
 }
 
 /**
- * True if the spell's own cooldown (the cast delay plus its own) has passed since it was last cast.
- * Spells don't share a cooldown, so they chain; only a cast with no spell waits on `global`.
+ * True if a spell can go now: its own cooldown (the cast delay plus its own) has passed, and so has
+ * the shared one since any spell. A cast with no spell (an attack) waits the cast delay on `global`.
  */
-export function checkCastReady({ spellName, lastCast, castDelay, now }: CastReadyInput): boolean {
-  if (spellName) {
-    const last = lastCast?.[spellName] ?? 0;
-    return now - last > (castDelay as number) + getSpellCooldown(spellName);
-  }
-  return now - (lastCast?.global ?? 0) > (castDelay as number);
+export function checkCastReady(input: CastReadyInput): boolean {
+  return getCastReadiness(input) >= 1;
 }
 
-/** How far through its own cooldown (the cast delay plus its own) a spell is, 0 to 1. */
-export function getCastReadiness({ spellName, lastCast, castDelay, now }: CastReadyInput): number {
+/** How far through its cooldowns a spell is, 0 to 1: the slower of its own and the shared one. */
+export function getCastReadiness({
+  spellName,
+  lastCast,
+  castDelay,
+  now,
+  shared = true,
+}: CastReadyInput): number {
   const delay = castDelay ?? 0;
   const progress = (elapsed: number, total: number) =>
     total > 0 ? Math.min(1, Math.max(0, elapsed / total)) : 1;
-  if (!spellName) return progress(now - (lastCast?.global ?? 0), delay);
-  const total = delay + getSpellCooldown(spellName);
-  return progress(now - (lastCast?.[spellName] ?? 0), total);
+  const sinceAny = now - (lastCast?.global ?? 0);
+  if (!spellName) return progress(sinceAny, delay);
+  if (findSpell(spellName)?.standalone) {
+    return progress(now - (lastCast?.[spellName] ?? 0), getSpellCooldown(spellName));
+  }
+  const own = progress(now - (lastCast?.[spellName] ?? 0), delay + getSpellCooldown(spellName));
+  return shared ? Math.min(own, progress(sinceAny, SHARED_SPELL_COOLDOWN)) : own;
 }
 
 /**
@@ -88,6 +102,11 @@ export interface CanCastInput {
   now: number;
   /** Record the cast time (the normal case) or just ask. */
   shouldUpdateState: boolean;
+  /**
+   * A timed cast landing: its cooldowns were judged when it began, so an instant spell cast in the
+   * meantime (they cut in, see `castSpell`) can't make it fizzle.
+   */
+  isLanding?: boolean;
 }
 
 export interface CanCastResult {
@@ -113,7 +132,10 @@ export function canCastSpell(input: CanCastInput): CanCastResult {
 
   const ability = abilities?.[abilitySlot];
   const spellName = ability?.base;
-  if (!checkCastReady({ spellName, lastCast, castDelay: stats?.castDelay, now: input.now })) {
+  if (
+    !input.isLanding &&
+    !checkCastReady({ spellName, lastCast, castDelay: stats?.castDelay, now: input.now })
+  ) {
     return { allowed: false };
   }
   const mpCost = ability?.cast?.mpCost || 0;
@@ -124,7 +146,8 @@ export function canCastSpell(input: CanCastInput): CanCastResult {
   /* Only a cast that goes ahead starts the cooldowns; one refused for its cost must not */
   let castTimes: LastCast | undefined;
   if (input.shouldUpdateState && allowed) {
-    castTimes = { global: input.now };
+    /* A standalone spell (the dodge) goes between others: it starts only its own cooldown */
+    castTimes = findSpell(spellName)?.standalone ? {} : { global: input.now };
     if (spellName) castTimes[spellName] = input.now;
   }
 

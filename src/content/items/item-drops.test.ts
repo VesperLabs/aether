@@ -71,12 +71,13 @@ describe("rollDrop", () => {
 });
 
 describe("rollSlots", () => {
-  it("rolls 0 to 4 slots, mostly none, at the world drop odds", () => {
+  it("rolls 1 to 4 slots, mostly one, at the world drop odds", () => {
     const dice = seededDice(7);
     const counts = [0, 0, 0, 0, 0];
     for (let i = 0; i < 10000; i++) counts[rollSlots(dice)]!++;
-    // Weights 460/250/200/60/15 out of 985.
-    expect(counts[0]! / 10000).toBeCloseTo(460 / 985, 1);
+    // Weights 710/200/60/15 out of 985.
+    expect(counts[0]).toBe(0);
+    expect(counts[1]! / 10000).toBeCloseTo(710 / 985, 1);
     expect(counts[4]! / 10000).toBeCloseTo(15 / 985, 1);
     expect(counts.reduce((a, b) => a + b)).toBe(10000);
   });

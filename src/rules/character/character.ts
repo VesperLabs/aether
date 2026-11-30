@@ -328,7 +328,11 @@ export function withCharacterModel<TBase extends Constructor<{ x: number; y: num
         now: this.clock(),
       });
     }
-    canCastSpell(abilitySlot: AbilitySlot | undefined, shouldUpdateState = true) {
+    canCastSpell(
+      abilitySlot: AbilitySlot | undefined,
+      shouldUpdateState = true,
+      isLanding = false,
+    ) {
       const { allowed, castTimes } = canCastSpell({
         abilitySlot,
         isStunned: this?.hasBuff("stun"),
@@ -340,6 +344,7 @@ export function withCharacterModel<TBase extends Constructor<{ x: number; y: num
         lastCast: this.state.lastCast,
         now: this.clock(),
         shouldUpdateState,
+        isLanding,
       });
       if (castTimes) Object.assign(this.state.lastCast, castTimes);
       return allowed;

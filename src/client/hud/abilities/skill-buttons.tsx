@@ -3,6 +3,7 @@ import { filterVisibleEquipment } from "@/rules/character";
 import type { Cooldown } from "@/client/hud/app/context";
 import { CooldownTimer } from "./cooldown-timer";
 import { SkillButton } from "./skill-button";
+import { AbilitySlotButton, SKILL_ROW_SLOT } from "./ability-buttons";
 import { useNextAttack } from "./use-next-attack";
 import { resolveAsset } from "@/content";
 import { useAssetArt } from "@/ui";
@@ -37,7 +38,6 @@ export const SkillButtons = memo(
       : undefined;
     const keys = {
       talk: useKeyFor("talk"),
-      dodge: useKeyFor("dodge"),
       grab: useKeyFor("grab"),
       attack: useKeyFor("attack"),
     };
@@ -59,14 +59,7 @@ export const SkillButtons = memo(
           keyboardKey={keys.talk}
           sx={{ opacity: showButtonChat ? 1 : 0.5 }}
         />
-        <SkillButton
-          size={16}
-          iconName="boots"
-          onTouchEnd={() => window.dispatchEvent(new Event("HERO_DODGE"))}
-          keyboardKey={keys.dodge}
-        >
-          <CooldownTimer cooldown={cooldowns["dodge"]} />
-        </SkillButton>
+        {hero && <AbilitySlotButton hero={hero} cooldowns={cooldowns} slotKey={SKILL_ROW_SLOT} />}
         <SkillButton
           size={16}
           iconName="grab"

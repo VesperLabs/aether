@@ -3,13 +3,14 @@ import type { Families, Uniques } from "./gear-types";
 export const bootsFamilies = {
   boots: {
     type: "boots",
+    material: "leather",
     texture: "boots-cloth",
     stats: { walkSpeed: 5, defense: 2 },
     tiers: [
       {
-        key: "clothBoots",
-        name: "Cloth Boots",
-        flavor: "Soft cloth boots, quiet on the floorboards.",
+        key: "rawhideBoots",
+        name: "Rawhide Boots",
+        flavor: "Soft rawhide boots, quiet on the floorboards.",
         tint: "0xFFDDCC",
       },
       {
@@ -31,14 +32,15 @@ export const bootsFamilies = {
   },
   greaves: {
     type: "boots",
+    material: "metal",
     texture: "boots-plate",
     stats: { walkSpeed: 5, defense: 4 },
     requirements: { strength: 6 },
     tiers: [
       {
-        key: "nutshellGreaves",
-        name: "Nutshell Greaves",
-        flavor: "Nutshell shin guards for kicking through the brush.",
+        key: "copperGreaves",
+        name: "Copper Greaves",
+        flavor: "Copper shin guards for kicking through the brush.",
         tint: "0xCC9966",
       },
       {

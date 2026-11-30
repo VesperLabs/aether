@@ -12,7 +12,7 @@ import type { ParsedCommand } from "@/network";
 import type { CommandContext } from "@/server/net/command-context";
 import { findNearbyNpc } from "@/server/net/nearby-keeper";
 import { isInRoom } from "@/server/player-room";
-import { restockIfNewDay } from "@/server/shop-stock";
+import { restockIfNewDay, restockInMs } from "@/server/shop-stock";
 
 export function chatNpc(ctx: CommandContext, { npcId }: ParsedCommand<"chatNpc"> = {}) {
   const { world, actor, socketId } = ctx;
@@ -28,6 +28,7 @@ export function chatNpc(ctx: CommandContext, { npcId }: ParsedCommand<"chatNpc">
     npcId: npc.id,
     services: npc.services,
     playerQuests: player.getQuests(),
+    restockInMs: restockInMs(world, npc),
   });
 }
 

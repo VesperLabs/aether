@@ -7,7 +7,7 @@ import type { UserSettings } from "@/rules/world";
 import type { Player } from "@/client/views/player";
 import type { Sign } from "@/client/views/sign";
 
-export type KeeperTab = "greet" | "shop" | "quests" | "home";
+export type KeeperTab = "greet" | "shop" | "quests" | "home" | "spellcraft" | "forge";
 
 /** A character in the HUD's lists: the party, the room's players. */
 export type HudCharacter = FullCharacterWire;
@@ -20,10 +20,22 @@ export interface PartyInvite {
 
 /** What the server says about the keeper the hero is chatting with. */
 interface KeeperChatData {
-  dialogues?: { greet?: string; quests?: string; shop?: string; home?: string };
+  dialogues?: {
+    greet?: string;
+    quests?: string;
+    shop?: string;
+    home?: string;
+    spellcraft?: string;
+    forge?: string;
+  };
   quests?: Quest[];
   shop?: Array<{ item: BuiltItem; stock?: number }>;
+  /** When the shelves restock, on this client's clock (`Date.now()`). */
+  restockAt?: number;
   home?: { x: number; y: number };
+  /** Merges two copies of a spell into the next tier. */
+  spellcraft?: boolean;
+  forge?: boolean;
 }
 
 /** The keeper the hero is chatting with: its sprite's state plus the keeper data. */

@@ -11,10 +11,15 @@ const RELEASED_WAIT_MS = 700;
  */
 let buffered: { slot: AbilitySlot; releasedAt?: number } | undefined;
 
-/** Can the hero start this spell now: not casting or waiting to, and its cooldowns are done? */
+/**
+ * Can the hero start this spell now: its cooldowns are done and, for a timed one, it isn't casting
+ * or waiting to. An instant spell cuts in mid-cast; a timed one waits its turn.
+ */
 export function isReadyToCast(hero: Player, slot: AbilitySlot) {
-  if (hero.isCasting || hero.queuedCastSlot !== undefined) return false;
-  return hero.checkCastReady(hero.getAbilityDetails(slot).spellName);
+  const { spellName, cast } = hero.getAbilityDetails(slot);
+  const isBusy = hero.isCasting || hero.queuedCastSlot !== undefined;
+  if (isBusy && cast?.castTime) return false;
+  return hero.checkCastReady(spellName);
 }
 
 /** Holds a press that came too early. A newer press replaces it. */

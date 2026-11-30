@@ -7,6 +7,7 @@ import type { AbilitySlot } from "@/rules/spells";
 import type { ParsedCommand } from "@/network";
 import type { CommandContext } from "@/server/net/command-context";
 import { isInRoom } from "@/server/player-room";
+import { itemCount, sendItemMessage } from "@/server/net/item-messages";
 
 export function grabLoot(
   ctx: CommandContext,
@@ -58,6 +59,9 @@ export function grabLoot(
   } else {
     player.addInventoryItem(item);
   }
+  if (loot?.grabMessage && item) {
+    sendItemMessage(actor, "reward", `Found ${itemCount(item, Number(item.amount) || 1)}`, [item]);
+  }
   /* Save player */
   world.db.updateUser(player);
   /* TODO: This is a big state update. Probably only need to update inventory and quests */
@@ -75,6 +79,10 @@ export function dropItem(ctx: CommandContext, request: ParsedCommand<"dropItem">
   }
 
   player.calculateStats();
+  const dropped = result.item;
+  sendItemMessage(actor, "system", `Dropped ${itemCount(dropped, Number(dropped.amount) || 1)}`, [
+    dropped,
+  ]);
 
   /* Make the item pop up where they dropped it */
   spawnLoot(world, player.roomName, {

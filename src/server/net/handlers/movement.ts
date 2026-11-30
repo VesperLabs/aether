@@ -15,12 +15,12 @@ import {
   KNOCKBACK_DISTANCE,
   LUNGE_DISTANCE,
   DODGE_DISTANCE,
-  canDodge,
   checkMove,
   clampRewind,
   doorArrival,
   grantMoveBudget,
   isDodging,
+  isLunging,
   isWithinDoorRange,
   startMoveTrack,
   type MoveTrack,
@@ -52,7 +52,8 @@ export function playerInput(ctx: CommandContext, input: ParsedCommand<"playerInp
   const effectiveRoom = roomName ?? player.roomName;
   if (player.roomName !== effectiveRoom) return; // player is changing room
   /* Rooted mid-cast: a step sent now is put back where the server holds the caster */
-  const isRolling = isDodging(player.state, world.now());
+  /* A roll or a lunge cut in mid-cast still carries them (instant spells cut in) */
+  const isRolling = isDodging(player.state, world.now()) || isLunging(player.state, world.now());
   if (isCastRooted(player.pendingCast, isRolling) && (x !== player.x || y !== player.y)) {
     player.vx = 0;
     player.vy = 0;
@@ -146,12 +147,12 @@ export function grantLungeMove(player: Player) {
   if (track) moveTracks.set(player, grantMoveBudget(track, LUNGE_DISTANCE));
 }
 
-export function dodge(ctx: CommandContext, { angle }: ParsedCommand<"dodge">) {
-  const { world, socketId } = ctx;
-  const player = world.players[socketId];
-  if (!isInRoom(player) || !Number.isFinite(angle)) return;
-  const now = world.now();
-  if (!canDodge({ state: player.state, isStunned: player.hasBuff("stun"), now })) return;
+/**
+ * Starts a roll the player just cast (the dodge spell, see `castSpell`): they step back along
+ * `angle`, any held charge starts over, and hits miss them for a moment from when they saw it.
+ */
+export function startRoll(ctx: CommandContext, player: Player, angle: number) {
+  const now = ctx.world.now();
   player.state.lastDodge = now;
   dropHeldCharge(player, now);
   /* Backdated by how far behind they see others: they rolled against a windup that already lay
@@ -160,7 +161,9 @@ export function dodge(ctx: CommandContext, { angle }: ParsedCommand<"dodge">) {
   player.state.lastAngle = angle;
   const track = moveTracks.get(player);
   if (track) moveTracks.set(player, grantMoveBudget(track, DODGE_DISTANCE));
-  ctx.actor.toOthers(player.roomName).emit("playerDodge", { socketId, angle });
+  ctx.actor
+    .toOthers(player.roomName ?? "")
+    .emit("playerDodge", { socketId: ctx.socketId ?? "", angle });
 }
 
 export function updateState(ctx: CommandContext, state: ParsedCommand<"updateState">) {

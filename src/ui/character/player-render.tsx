@@ -9,6 +9,7 @@ import {
 import {
   ACCESSORY_HIDING_HELMETS,
   HAIR_HIDING_HELMETS,
+  helmetArt,
   HAIR_HIDING_ACCESSORIES,
   FACE_HIDING_ACCESSORIES,
 } from "@/content";
@@ -193,7 +194,7 @@ const getObscuredKeys = ({
   filteredSlots: string[];
   visibleParts: Record<string, { texture?: string } | null | undefined>;
 }) => {
-  const helmetTexture = visibleParts?.helmet?.texture;
+  const helmetTexture = helmetArt(visibleParts?.helmet);
   const accessoryTexture = visibleParts?.accessory?.texture;
   if (HAIR_HIDING_HELMETS.includes(helmetTexture as string) && !filteredSlots?.includes("helmet")) {
     filteredSlots.push("hair");

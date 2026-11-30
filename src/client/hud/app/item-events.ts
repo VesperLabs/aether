@@ -1,6 +1,7 @@
 import React from "react";
 import { CHAT_DROP_ATTR, linkItemToChat } from "@/client/hud/chat/chat-links";
 import { canSlotMod, type BuiltItem } from "@/content";
+import { SELL_DROP_ATTR } from "@/ui/item/sell-drop";
 import {
   CONSUMABLES_BASES,
   findBagItemById,
@@ -68,13 +69,35 @@ export function createItemEventHandlers({
     if (dataset?.location === location && dataset?.slotKey === slotKey && dataset.bagId === bagId) {
       return;
     }
+    /* Carried spell -> Spellcraft slot: only picks it, it stays where it is until merged */
+    if (dataset?.location === "spellcraft") {
+      if (
+        ["inventory", "bag", "abilities"].includes(location) &&
+        item?.type === "spell" &&
+        item.id
+      ) {
+        window.dispatchEvent(
+          new CustomEvent("SPELLCRAFT_PICK", {
+            detail: { slot: Number(dataset.slotKey), itemId: item.id },
+          }),
+        );
+      }
+      return;
+    }
+    /* Carried or worn gear -> Forge slot: only picks it, it stays where it is until forged */
+    if (dataset?.location === "forge") {
+      if (["inventory", "bag", "equipment"].includes(location) && item?.mods?.length && item.id) {
+        window.dispatchEvent(new CustomEvent("FORGE_PICK", { detail: { itemId: item.id } }));
+      }
+      return;
+    }
     /* Anywhere -> Ground */
     if (nodeName == "CANVAS" && location !== "shop") {
       if (item?.amount > 1) {
         /* If more than 1, open up the drop modal */
         return setDropItem({ ...item, location, bagId, action: "DROP" });
       } else {
-        if (["set", "rare", "unique"]?.includes(item?.rarity)) {
+        if (["set", "rare", "pristine", "unique"]?.includes(item?.rarity)) {
           return setDropItem({ ...item, location, bagId, action: "DROP_CONFIRM" });
         }
         if (["bag"]?.includes(item?.base)) {
@@ -87,13 +110,16 @@ export function createItemEventHandlers({
         return socket.emit("dropItem", { item: { ...item }, bagId, location });
       }
     }
-    /* Anywhere -> Shop */
-    if (target?.closest(".menu-keeper")) {
+    /* Anywhere -> Shop, only while it is open: the keeper's other tabs take drops of their own */
+    if (target?.closest(`[${SELL_DROP_ATTR}]`)) {
       if (item?.amount > 1) {
         /* If more than 1, open up the drop modal */
         return setDropItem({ ...item, location, bagId, action: "SHOP_SELL_AMOUNT", slotKey });
       } else {
-        if (["set", "rare", "unique"]?.includes(item?.rarity) || ["bag"]?.includes(item?.base)) {
+        if (
+          ["set", "rare", "pristine", "unique"]?.includes(item?.rarity) ||
+          ["bag"]?.includes(item?.base)
+        ) {
           /* Close open bag */
           if (bagState?.find?.((id) => id === item?.id)) {
             toggleBagState(item?.id);

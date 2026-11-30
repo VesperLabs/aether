@@ -1,3 +1,4 @@
+import type { Recolor } from "../assets/recolor";
 import type { EffectName, StatName } from "../stats";
 import type { ModName } from "./mods";
 
@@ -16,7 +17,7 @@ export type GearType =
   | "amulet"
   | "bag";
 
-/** How many mod slots gear can have. The count is its rarity: 0 common, 1–2 magic, 3–4 rare. */
+/** How many mod slots gear can have. The count is its rarity: 1 common, 2 magic, 3 rare, 4 pristine. */
 export type SlotCount = 0 | 1 | 2 | 3 | 4;
 
 export const MAX_SLOTS = 4;
@@ -31,6 +32,9 @@ interface Requirements {
   readonly weaponType?: "melee";
 }
 
+/** What gear is made of, and breaks back down into: each kind a ladder of grades by tier. */
+export type MaterialKind = "metal" | "wood" | "cloth" | "leather";
+
 /** One tier of a family: what it is called and how it looks. Its stats come from the family. */
 interface TierDefinition {
   readonly key: string;
@@ -42,6 +46,8 @@ interface TierDefinition {
   readonly tint?: string;
   /** Left out of random drops: only drops from monsters that list it. */
   readonly exclusive?: boolean;
+  /** Made of another kind than its family's: a wooden shield in a line of metal ones. */
+  readonly material?: MaterialKind;
 }
 
 /**
@@ -63,6 +69,8 @@ type Tiers = readonly [
  */
 export interface FamilyDefinition {
   readonly type: GearType;
+  /** What its tiers are made of, and break down into; none for gear that is neither (glasses). */
+  readonly material?: MaterialKind;
   readonly texture: string;
   readonly stats?: FixedBlock<StatName>;
   readonly effects?: FixedBlock<EffectName>;
@@ -90,6 +98,8 @@ export interface UniqueDefinition<Family extends string = string> {
   /** Every unique has one, except bags, which take no mods. */
   readonly mod?: ModName;
   readonly exclusive?: boolean;
+  /** Its own colours over its art, baked to a texture named for it (see `Recolor`). */
+  readonly recolor?: Recolor;
 }
 
 export type Uniques<F extends Families> = Readonly<

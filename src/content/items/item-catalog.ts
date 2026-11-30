@@ -1,3 +1,4 @@
+import { recolorTexture, type Recolor } from "../assets/recolor";
 import { getMeleeRange } from "../assets/weapon-tips";
 import { tierLevel } from "../power-curve";
 import { gearFamilies, gearUniques } from "./gear-data";
@@ -14,6 +15,7 @@ import { sumMods, type ModName } from "./mods";
 import { cardItems } from "./card";
 import { spellItems } from "./spell";
 import { stackableItems } from "./stackable";
+import { materialItems } from "./material";
 
 type Loose = Record<string, any>;
 
@@ -37,6 +39,9 @@ export interface CatalogItem {
   slot: string;
   texture: string;
   tint?: string;
+  /** A recoloured item's: the texture its art is baked from, and its colours (see `Recolor`). */
+  recolorFrom?: string;
+  recolor?: Recolor;
   stats: Loose;
   /** Spells only: what casting it takes (see `CastBlock`). */
   cast?: Loose;
@@ -129,12 +134,17 @@ function gearItem(
   key: string,
   familyKey: string,
   tier: number,
-  look: Pick<UniqueDefinition, "name" | "flavor" | "texture" | "tint" | "mod" | "exclusive">,
+  look: Pick<
+    UniqueDefinition,
+    "name" | "flavor" | "texture" | "tint" | "mod" | "exclusive" | "recolor"
+  >,
   rarity: ItemRarity,
 ): CatalogItem {
   const family: FamilyDefinition = gearFamilies[familyKey as keyof typeof gearFamilies];
   const level = tierLevel(tier);
-  const texture = look.texture ?? family.texture;
+  const art = look.texture ?? family.texture;
+  /* A recoloured piece draws its own baked texture, cut from the same art */
+  const texture = look.recolor ? recolorTexture(art, key) : art;
   const mod = look.mod ? sumMods([look.mod], tier) : undefined;
   const stats = add(scale(family.stats, tier), mod?.stats ?? {});
   /* A melee weapon reaches as far as its art: never hand-written, so it can't drift from the swing */
@@ -153,6 +163,7 @@ function gearItem(
     slot: SLOT_OF[family.type] ?? family.type,
     texture,
     tint: look.tint,
+    ...(look.recolor && { recolorFrom: art, recolor: look.recolor }),
     stats,
     percentStats: mod?.percentStats,
     effects: scale(family.effects, tier),
@@ -162,7 +173,8 @@ function gearItem(
     },
     triggers: mod?.triggers,
     fixedMod: look.mod,
-    mods: look.mod ? new Array(MAX_SLOTS).fill(null) : undefined,
+    /* Uniques and sets have every slot; plain gear its one slot, as built; bags none */
+    mods: look.mod ? new Array(MAX_SLOTS).fill(null) : isBag ? undefined : [null],
     space: family.space && family.space * tier,
     exclusive: look.exclusive,
   };
@@ -183,6 +195,13 @@ function* gear(): Generator<CatalogItem> {
       yield { ...gearItem(key, piece.family, set.tier, piece, "set"), setName };
     }
   }
+}
+
+/** An item's texture: its own baked one when it is recoloured, remembering the art it came from. */
+function recolored(key: string, art: string, recolor: Recolor | undefined) {
+  return recolor
+    ? { texture: recolorTexture(art, key), recolorFrom: art, recolor }
+    : { texture: art };
 }
 
 /**
@@ -208,7 +227,7 @@ function* tabled(type: string, table: Partial<Record<ItemRarity, Loose>>): Gener
         name: own.name ?? first.name,
         flavor: own.flavor ?? first.flavor,
         slot: own.slot ?? first.slot,
-        texture: own.texture ?? first.texture,
+        ...recolored(key, own.texture ?? first.texture, own.recolor),
         stats: { ...scale(first.stats, tier), ...own.stats },
         effects: { ...scale(first.effects, tier), ...own.effects },
         cast: { ...scale(first.cast, tier), ...own.cast },
@@ -229,6 +248,7 @@ export const ITEM_CATALOG: Readonly<Record<string, CatalogItem>> = Object.fromEn
   [
     ...gear(),
     ...tabled("stackable", stackableItems),
+    ...tabled("stackable", materialItems),
     ...tabled("stackable", cardItems),
     ...tabled("spell", spellItems),
   ].map((item) => [item.key, item]),

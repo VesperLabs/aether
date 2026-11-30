@@ -18,7 +18,6 @@ export const ACTION_GROUPS = [
     label: "Combat",
     actions: [
       { id: "attack", label: "Attack" },
-      { id: "dodge", label: "Dodge" },
       { id: "grab", label: "Grab" },
       { id: "talk", label: "Talk" },
     ],
@@ -32,6 +31,7 @@ export const ACTION_GROUPS = [
       { id: "ability4", label: "Slot 4" },
       { id: "ability5", label: "Slot 5" },
       { id: "ability6", label: "Slot 6" },
+      { id: "ability7", label: "Slot 7" },
     ],
   },
   {
@@ -69,7 +69,6 @@ const DEFAULT_KEYBOARD: KeyboardBindings = {
   moveLeft: ["A", "ARROWLEFT"],
   moveRight: ["D", "ARROWRIGHT"],
   attack: ["SPACE", null],
-  dodge: ["SHIFT", null],
   grab: ["F", null],
   talk: ["X", null],
   ability1: ["1", null],
@@ -78,6 +77,8 @@ const DEFAULT_KEYBOARD: KeyboardBindings = {
   ability4: ["4", null],
   ability5: ["5", null],
   ability6: ["6", null],
+  /* Starts with the dodge in it */
+  ability7: ["SHIFT", null],
   inventory: ["I", null],
   equipment: ["E", null],
   abilities: ["V", null],
@@ -104,7 +105,6 @@ const DEFAULT_GAMEPAD: GamepadBindings = {
   moveRight: null,
   /* The right thumb stays on the aim stick, so fighting sits on the shoulders beside it */
   attack: { button: RT },
-  dodge: { button: RB },
   /* A picks up whatever is at your feet, NPC in reach or not */
   grab: { button: 0 },
   /* Talking happens standing still, so it can take the thumb off the move stick */
@@ -117,6 +117,8 @@ const DEFAULT_GAMEPAD: GamepadBindings = {
   ability4: { button: 3 },
   ability5: { button: 1 },
   ability6: { button: DPAD_DOWN },
+  /* The dodge slot, beside the attack on the right shoulder */
+  ability7: { button: RB },
   /* Menus open from menu mode (Select or Start), so the d-pad is left free */
   inventory: null,
   equipment: null,
@@ -159,7 +161,7 @@ const readGamepad = (saved: Record<string, unknown> | undefined) =>
  * Bump when the controller defaults change: saved controller bindings from before are dropped,
  * so players get the new layout rather than a mix of old saves and new defaults.
  */
-const GAMEPAD_VERSION = 6;
+const GAMEPAD_VERSION = 7;
 
 type Saved = Bindings & { gamepadVersion: number };
 

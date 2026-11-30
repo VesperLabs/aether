@@ -3,6 +3,7 @@ import type { Families, Uniques } from "./gear-types";
 export const rangedFamilies = {
   shortBow: {
     type: "ranged",
+    material: "wood",
     texture: "ranged-shortBow",
     stats: { range: 4.5, attackDelay: 700, chargeTime: 900, minDamage: 1.2, maxDamage: 3 },
     requirements: { dexterity: 3 },
@@ -21,6 +22,7 @@ export const rangedFamilies = {
   },
   longBow: {
     type: "ranged",
+    material: "wood",
     texture: "ranged-longBow",
     stats: { range: 7, attackDelay: 900, chargeTime: 1200, minDamage: 1.6, maxDamage: 4 },
     requirements: { dexterity: 3 },

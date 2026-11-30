@@ -2,8 +2,17 @@ import { consumeItem, takeOneItem, type IsReadyToConsume } from "./consume";
 import { dropItem } from "./drop";
 import type { DropRequest } from "./drop";
 import type { ConsumeRequest } from "./consume";
+import { mergeSpells } from "./merge-spells";
+import { upgradeRarity, type ForgeRequest, type ForgeRolls } from "./upgrade-rarity";
 import { moveItem } from "./move";
-import type { InventoryItem, InventoryState, MoveContext, MoveRequest } from "./types";
+import type {
+  InventoryItem,
+  InventoryState,
+  MoveContext,
+  MoveEndpoint,
+  MoveOutcome,
+  MoveRequest,
+} from "./types";
 
 /**
  * Inventory commands: a validated network command goes through the pure rules and the result is
@@ -40,11 +49,40 @@ export function moveItemCommand(
   holder: InventoryHolder,
   command: MoveRequest,
   ctx: MoveContext,
-): { ok: true } | CommandRefusal {
+): { ok: true; outcome?: MoveOutcome } | CommandRefusal {
   const result = moveItem(readState(holder), command, ctx);
   if (result.moved === false) return { ok: false, error: result.error };
   writeState(holder, result.state);
-  return { ok: true };
+  return { ok: true, outcome: result.outcome };
+}
+
+/** Merges two copies of a spell the player carries into one of the next tier. */
+export function mergeSpellsCommand(
+  holder: InventoryHolder,
+  itemIds: readonly [string, string],
+  build: (key: string) => InventoryItem | null,
+  to?: MoveEndpoint | null,
+): { ok: true; item: InventoryItem; spent: [InventoryItem, InventoryItem] } | CommandRefusal {
+  const result = mergeSpells(readState(holder), itemIds, build, to);
+  if (!result.merged) return { ok: false, error: result.error };
+  writeState(holder, result.state);
+  return { ok: true, item: result.item, spent: result.spent };
+}
+
+/** Raises the item with this id one rarity, at the forge, for gold; its `rolls` may break it. */
+export function upgradeRarityCommand(
+  holder: InventoryHolder,
+  request: ForgeRequest,
+  rolls: ForgeRolls,
+  build: (key: string) => InventoryItem | null,
+):
+  | { ok: true; item: InventoryItem; cost: number; broke: boolean; salvage?: InventoryItem }
+  | CommandRefusal {
+  const result = upgradeRarity(readState(holder), request, rolls, build);
+  if (!result.upgraded) return { ok: false, error: result.error };
+  writeState(holder, result.state);
+  const { item, cost, broke, salvage } = result;
+  return { ok: true, item, cost, broke, salvage };
 }
 
 const DROP_DISTANCE = 16;

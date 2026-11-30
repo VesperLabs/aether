@@ -52,6 +52,8 @@ interface ActorDialogues {
   readonly quests?: string;
   readonly shop?: string;
   readonly home?: string;
+  readonly spellcraft?: string;
+  readonly forge?: string;
 }
 
 /**
@@ -102,4 +104,8 @@ export interface ActorDefinition {
   readonly quests?: readonly QuestId[];
   /** Where players who set their home here respawn. */
   readonly home?: { readonly x: number; readonly y: number };
+  /** Merges two copies of a spell into one of the next tier. */
+  readonly spellcraft?: boolean;
+  /** Raises gear one rarity, a mod slot at a time, up to pristine, for gold. */
+  readonly forge?: boolean;
 }

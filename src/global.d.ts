@@ -162,6 +162,8 @@ interface NpcServices {
   quests?: any;
   shop?: any;
   home?: Coordinate;
+  spellcraft?: boolean;
+  forge?: boolean;
 }
 
 /** Injected by Vite at build time: `package.json` version plus the short commit, e.g. "v1.2.0 (abc1234)". */

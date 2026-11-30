@@ -11,13 +11,21 @@ export const theme = {
   colors: {
     ...tColors,
     text: tColors.white,
-    /* Tailwind orange-300 nudged toward amber, level with rare, set and magic. */
-    unique: "#fdc674",
-    rare: tColors.purple[300],
-    set: tColors.lime[300],
-    legendary: tColors.purple[300],
-    magic: tColors.blue[300],
+    /*
+     * Rarities, at the 300 step so none outshines another: gear climbs white, blue, cyan,
+     * purple by its mod slots (1 to 4), each hue well apart from its neighbours and from the red
+     * of an unusable item. Uniques and sets stand outside the ladder in amber and lime.
+     */
     common: tColors.white,
+    magic: tColors.blue[300],
+    /* Paler than the rest: an icy cyan, cool rather than green, so it never reads as set */
+    rare: tColors.cyan[200],
+    pristine: tColors.purple[300],
+    /* Tailwind orange-300 nudged toward amber, level with the rest. */
+    unique: "#fdc674",
+    set: tColors.lime[300],
+    /* A quest's best reward: pristine's purple */
+    legendary: tColors.purple[300],
     /* Done, ready or healthy: checkmarks, toasts, active set bonuses. Never borrow `set` for this. */
     success: tColors.lime[300],
     background: tColors.black,

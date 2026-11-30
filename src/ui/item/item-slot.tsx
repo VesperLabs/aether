@@ -1,4 +1,5 @@
 import { useState, useEffect, useEffectEvent, useRef, memo } from "react";
+import { SELL_DROP_ATTR } from "./sell-drop";
 import { useDoubleTap } from "use-double-tap";
 import type { ThemeUIStyleObject } from "theme-ui";
 import { weaponEffects, resolveAsset, type BuiltItem } from "@/content";
@@ -14,7 +15,7 @@ import { ElementalItemArt } from "./elemental-item-art";
 import { DEFAULT_ASSET_USER } from "./art-icon";
 import { SPRING_OPEN_ATTR } from "./drag-spring-open";
 import { springWiggle } from "./spring-wiggle";
-import { ModBurst, useModBurst } from "./mod-burst";
+import { ModBurst, ModBurstLoop, useModBurst } from "./mod-burst";
 
 import { PAD_DROP_EVENT, PAD_USE_EVENT, type PadDropEvent } from "./pad-slot-events";
 
@@ -40,7 +41,14 @@ export interface SlotEvents {
   onLink?: (place: SlotPlace) => void;
   /** The drag moved over `target`, or ended (null). */
   onDragOver?: (place: SlotPlace, target: Element | null) => void;
+  /**
+   * A hook: whether this item is set aside right now (a spell put in a keeper's slots), drawn
+   * grayed. The same events object is passed every render, so it is called every render or never.
+   */
+  useIsSetAside?: (itemId: string | undefined) => boolean;
 }
+
+const notSetAside = () => false;
 
 export type SlotProps = {
   sx?: ThemeUIStyleObject;
@@ -54,6 +62,10 @@ export type SlotProps = {
   bagId?: string;
   player?: Partial<FullCharacterWire> | null;
   events?: SlotEvents;
+  /** Bursts over and over, to draw the eye: an item ready to take. */
+  beckons?: boolean;
+  /** A hint under the item's tooltip, from the place it sits: "One of 2, chosen at random." */
+  tooltipNote?: string;
 };
 
 export const ItemSlot = memo(
@@ -69,9 +81,12 @@ export const ItemSlot = memo(
     bagId,
     player,
     events,
+    beckons,
+    tooltipNote,
     ...props
   }: SlotProps) => {
     const [hovering, setHovering] = useState(false);
+    const isSetAside = (events?.useIsSetAside ?? notSetAside)(item?.id);
     const place = item ? { item, location, slotKey, bagId, player } : undefined;
     const dropItem = (t: Element | null) => place && events?.onDrop(place, t);
     const doubleClickItem = () => place && events?.onDoubleClick(place);
@@ -161,7 +176,7 @@ export const ItemSlot = memo(
     const isActive = getIsItemActive({ item, player, location, slotKey });
     const tooltipId = `${location}-${item?.id ?? item?.key}`;
     const targetMoved = !isOverSlot(target, tooltipId);
-    const aboutToSell = dragging && target?.closest(".menu-keeper") && location !== "shop";
+    const aboutToSell = dragging && target?.closest(`[${SELL_DROP_ATTR}]`) && location !== "shop";
     const aboutToOpen = dragging && !!target?.closest(`[${SPRING_OPEN_ATTR}]`);
     /* ...and while dragged, over the copy that follows the pointer, unless it's about to sell */
     const dragElemental = !!asset && dragging && !aboutToSell;
@@ -206,6 +221,8 @@ export const ItemSlot = memo(
           width: size,
           height: size,
           ...sx,
+          /* Not while dragged: a filter would pin the dragged copy (fixed) to the slot, not the page */
+          ...(isSetAside && !dragging && { filter: "grayscale(1)", opacity: 0.5 }),
         }}
         {...doubleTabBinds}
         {...dataKeys}
@@ -215,6 +232,7 @@ export const ItemSlot = memo(
         {item && (
           <>
             {modBursts > 0 && <ModBurst key={modBursts} />}
+            {beckons && !dragging && <ModBurstLoop />}
             {item?.base === "bag" && (
               <SpaceDonut
                 percent={
@@ -309,7 +327,13 @@ export const ItemSlot = memo(
                 />
               )}
             </Portal>
-            <ItemTooltip player={player} item={item} show={showTooltip} tooltipId={tooltipId} />
+            <ItemTooltip
+              player={player}
+              item={item}
+              show={showTooltip}
+              tooltipId={tooltipId}
+              note={tooltipNote}
+            />
           </>
         )}
       </Box>

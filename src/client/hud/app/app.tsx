@@ -180,6 +180,7 @@ export function App({ socket, peer, debug, game, hasTicket }: AppProps) {
     setPlayers,
     tabKeeper,
     setTabKeeper,
+    setKeeperTab,
     setSign,
     setShowButtonChat,
     setCooldowns,

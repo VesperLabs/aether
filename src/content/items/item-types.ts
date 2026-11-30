@@ -1,9 +1,11 @@
+import type { Recolor } from "../assets/recolor";
+import type { MaterialKind } from "./gear-types";
 import type { BuffName } from "../buffs/buff-list";
 import type { TriggerDefinition } from "../buffs/trigger-types";
 import type { SpellName } from "../spells/spell-details";
 import type { CastBlock, CharClass, EffectBlock, PercentStatBlock, StatBlock } from "../stats";
 
-export const ITEM_RARITIES = ["common", "magic", "rare", "unique", "set"] as const;
+export const ITEM_RARITIES = ["common", "magic", "rare", "pristine", "unique", "set"] as const;
 
 export type ItemRarity = (typeof ITEM_RARITIES)[number];
 
@@ -58,6 +60,10 @@ export interface ItemDefinition {
   readonly buffChance?: number;
   readonly triggers?: readonly TriggerDefinition[];
   readonly exclusive?: boolean;
+  /** Its own colours over its `texture`'s art, baked to a texture named for it (see `Recolor`). */
+  readonly recolor?: Recolor;
+  /** Materials only: the kind it is a grade of. Its `tier` is the gear tier it makes. */
+  readonly material?: MaterialKind;
   readonly cost?: number;
   readonly space?: number;
 }
