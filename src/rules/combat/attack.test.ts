@@ -7,7 +7,6 @@ import {
   getAttackActionName,
   getShownAction,
   getCastAction,
-  getAttackSpCost,
   getNextAttackCount,
   getCooldown,
   getSwingDelay,
@@ -45,26 +44,6 @@ describe("attack timing", () => {
   it("is out of combat strictly after 5 seconds", () => {
     expect(isOutOfCombat(0, 5000)).toBe(false);
     expect(isOutOfCombat(0, 5001)).toBe(true);
-  });
-});
-
-describe("getAttackSpCost", () => {
-  const equipment = { handRight: { stats: { spCost: 3 } }, handLeft: { stats: { spCost: 2 } } };
-
-  it("is the right hand's cost, else the left's, for attack 1", () => {
-    expect(getAttackSpCost(equipment, 1)).toBe(3);
-    expect(getAttackSpCost({ handLeft: { stats: { spCost: 2 } } }, 1)).toBe(2);
-  });
-  it("is the left hand's cost for attack 2", () => {
-    expect(getAttackSpCost(equipment, 2)).toBe(2);
-  });
-  it("is 1 for anything else", () => {
-    expect(getAttackSpCost(equipment, 0)).toBe(1);
-  });
-  it("is 1 for a bare fist", () => {
-    expect(getAttackSpCost(undefined, 1)).toBe(1);
-    expect(getAttackSpCost({ handLeft: null, handRight: null }, 1)).toBe(1);
-    expect(getAttackSpCost({ handRight: { stats: { spCost: 3 } } }, 2)).toBe(1);
   });
 });
 
@@ -209,9 +188,8 @@ describe("death", () => {
 
 describe("getAbilityCosts", () => {
   it("treats missing costs as 0 instead of NaN", () => {
-    expect(getAbilityCosts(undefined)).toEqual({ mp: 0, hp: 0, sp: 0 });
-    expect(getAbilityCosts({ mpCost: 3 })).toEqual({ mp: 3, hp: 0, sp: 0 });
-    expect(getAbilityCosts({ spCost: 2 }).sp).toBe(2);
+    expect(getAbilityCosts(undefined)).toEqual({ mp: 0, hp: 0 });
+    expect(getAbilityCosts({ mpCost: 3 })).toEqual({ mp: 3, hp: 0 });
   });
 });
 
@@ -236,11 +214,10 @@ describe("getNextAttackCount", () => {
 });
 
 describe("canAffordCosts", () => {
-  const stats = { hp: 10, mp: 5, sp: 3 };
+  const stats = { hp: 10, mp: 5 };
 
   it("needs enough of every resource", () => {
-    expect(canAffordCosts(stats, { sp: 3, mp: 5 })).toBe(true);
-    expect(canAffordCosts(stats, { sp: 4 })).toBe(false);
+    expect(canAffordCosts(stats, { mp: 5 })).toBe(true);
     expect(canAffordCosts(stats, { mp: 6 })).toBe(false);
   });
 

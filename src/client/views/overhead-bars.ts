@@ -32,16 +32,27 @@ function followOverheadBars(player: Player, bars: Phaser.GameObjects.Container) 
   bars.setAlpha(player.alpha);
 }
 
-/** How long a bar takes to fade out once it's no longer needed, ms. */
-const BAR_FADE_MS = 250;
+/** How long a bar stays up once it's no longer needed, before it starts to fade, ms. */
+const BAR_HOLD_MS = 1000;
+/** How long a bar takes to fade out after its hold, ms. */
+const BAR_FADE_MS = 400;
 
-/** Shows a bar at once, or fades it out over `BAR_FADE_MS` rather than popping it away. */
+/** How long each bar has gone unneeded, ms. */
+const unneededMs = new WeakMap<Phaser.GameObjects.Image, number>();
+
+/**
+ * Shows a bar at once. Once it's no longer needed it hangs for `BAR_HOLD_MS`, then fades out over
+ * `BAR_FADE_MS` rather than popping away.
+ */
 export function fadeBar(bar: Phaser.GameObjects.Image, show: boolean, deltaMs: number) {
   if (show) {
+    unneededMs.set(bar, 0);
     bar.setVisible(true).setAlpha(1);
     return;
   }
   if (!bar.visible) return;
-  const alpha = bar.alpha - deltaMs / BAR_FADE_MS;
+  const unneeded = (unneededMs.get(bar) ?? 0) + deltaMs;
+  unneededMs.set(bar, unneeded);
+  const alpha = 1 - Math.max(0, unneeded - BAR_HOLD_MS) / BAR_FADE_MS;
   bar.setAlpha(Math.max(0, alpha)).setVisible(alpha > 0);
 }

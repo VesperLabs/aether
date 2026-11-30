@@ -5,14 +5,14 @@ import type { Player } from "@/client/views/player";
 /** A press shorter than this is a tap: go the way you're heading, without aiming. */
 const TAP_MS = 250;
 
-/** Whether a tap-aimable press (dodge, lunge) let go before it became a hold. */
+/** Whether a tap-aimable press (a lunge) let go before it became a hold. */
 export function isTap(state: CharacterState, now: number) {
   return now - (state.aimPressedAt ?? now) < TAP_MS;
 }
 
 /** The aimer only shows once a tap-aimable press is long enough to be a hold, so a tap doesn't flash it. */
 export function isAimShown(state: CharacterState, now: number) {
-  if (!state.isAiming && !state.isAimingDodge) return false;
+  if (!state.isAiming) return false;
   return state.aimPressedAt === undefined || !isTap(state, now);
 }
 

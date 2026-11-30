@@ -10,14 +10,7 @@ import type { BuffCharacterWire } from "@/network/sync";
 import type { SceneMain } from "@/client/scenes/main-scene";
 import { Character, type CharacterArgs } from "./character";
 import type { AbilitySlot } from "@/rules/spells";
-import {
-  doAttack,
-  doCast,
-  doGrab,
-  hasStaminaForAttack,
-  type AttackArgs,
-  type CastArgs,
-} from "./player-actions";
+import { doAttack, doCast, doGrab, type AttackArgs, type CastArgs } from "./player-actions";
 import { fadeStealth } from "./player-stealth";
 import { CHARACTER_DIED } from "./end-on-death";
 import { applyDodge } from "./player-dodge";
@@ -26,7 +19,7 @@ import { applyAppearance, createSpriteLayers } from "./player-layers";
 import { applyHit, type HitEffect } from "./player-hit";
 import { toTint } from "./tint";
 import type { Bubble } from "./bubble";
-import type { CastBar } from "./cast-bar";
+import { showCharge, stepCastBar, type CastBar } from "./cast-bar";
 import type { HpBar } from "./hp-bar";
 import type { CaptureBall } from "./capture-ball";
 import type { StunStars } from "./stun-stars";
@@ -172,7 +165,7 @@ export class Player extends Character {
   }
   updateBuffData(data: BuffUpdate) {
     this.activeItemSlots = data?.activeItemSlots;
-    // Update properties within stats object, excluding hp, mp, and sp
+    // Update properties within stats object, excluding hp and mp
     this.buffs = data?.buffs;
     this.stats = data?.stats;
     this.offHandStats = data?.offHandStats;
@@ -185,7 +178,7 @@ export class Player extends Character {
     this.drawCharacterFromUserData();
     this.updateHpBar();
   }
-  /** Regen effects from the tick flags. The hp/mp/sp totals themselves come with the tick's vitals. */
+  /** Regen effects from the tick flags. The hp/mp totals themselves come with the tick's vitals. */
   doRegen() {
     if (this.risenRegenFlags.has("doBuffPoison")) {
       const poisonBuff = this.getBuff("poison");
@@ -235,9 +228,6 @@ export class Player extends Character {
     if (this.state.isDead) this.setBodyVisible(false);
   }
   /** Whether the hero has the SP for this attack (weapon plus attack-spell cost). */
-  hasStaminaForAttack(count: number, abilitySlot?: AbilitySlot) {
-    return hasStaminaForAttack(this, count, abilitySlot);
-  }
   doAttack(args: AttackArgs) {
     doAttack(this, args);
   }
@@ -324,15 +314,22 @@ export class Player extends Character {
   }
   showHideNameAndBars() {
     const { state } = this ?? {};
+    const now = Date.now();
+    if (this.isHero) showCharge(this, now);
+    stepCastBar(this.castBar, now);
     /* An NPC locked on to a target is fighting even before anyone hurts it (a companion attacking) */
     const isEngaged = this.kind !== "player" && !!state?.lockedPlayerId;
     const shouldShow = !this.checkOutOfCombat() || isEngaged || state?.isHovering;
-    /* A windup brings out the hp bar with its cast bar underneath */
     const showsWindup = this.showsWindup() && !state?.isDead;
-    /* They fade out rather than pop away; the cast bar keeps its last fill while it fades */
+    /*
+     * Each bar shows while it has something to show, then hangs a moment and fades. The hp bar
+     * stays up as long as the cast bar does, so the cast bar is always read as the one under it.
+     * The cast bar keeps drawing until hidden, so a drained bar fades out empty.
+     */
     const { delta } = this.scene.game.loop;
-    fadeBar(this.hpBar, (shouldShow || showsWindup) && !state?.isDead, delta);
-    if (showsWindup) this.castBar.draw(true);
+    const hasCastBar = showsWindup || this.castBar.visible;
+    fadeBar(this.hpBar, (shouldShow || hasCastBar) && !state?.isDead, delta);
+    if (hasCastBar) this.castBar.draw(true);
     fadeBar(this.castBar, showsWindup, delta);
     /* Every frame, so it follows changes like a mob becoming a pet */
     this.userName.setVisible(!this.hidesName() || shouldShow);

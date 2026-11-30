@@ -26,7 +26,7 @@ import { useScrollToOpened } from "./use-scroll-to-opened";
 import { useOpenOrder } from "./use-open-order";
 import { OVERHANG_VAR, useOverhangPadding } from "./use-overhang-padding";
 import { SkillButtons } from "@/client/hud/abilities/skill-buttons";
-import { useNextAttack } from "@/client/hud/abilities/use-next-attack-sp-cost";
+import { useNextAttack } from "@/client/hud/abilities/use-next-attack";
 import { useBindings } from "@/client/hud/settings/use-key-bindings";
 import { keyFor } from "@/client/input/key-bindings";
 import { setMenusOpen } from "@/client/input/last-device";

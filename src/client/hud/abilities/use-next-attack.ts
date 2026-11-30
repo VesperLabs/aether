@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
-import { getAttackSpCost, getNextAttackCount, type Hand } from "@/rules/combat";
+import { getNextAttackCount, type Hand } from "@/rules/combat";
 import { filterVisibleEquipment } from "@/rules/character";
 import type { HudCharacter } from "@/client/hud/app/context";
 
-/** The hero's next swing: dual-wielders alternate hands, each with its own SP cost. */
+/** The hand of the hero's next swing: dual-wielders alternate hands. */
 export function useNextAttack(hero: HudCharacter | null | undefined) {
   const [lastAttackCount, setLastAttackCount] = useState<number>();
 
@@ -23,10 +23,5 @@ export function useNextAttack(hero: HudCharacter | null | undefined) {
     count === 2 || (!visibleEquipment?.handRight && visibleEquipment?.handLeft)
       ? "handLeft"
       : "handRight";
-  return { hand, spCost: getAttackSpCost(visibleEquipment, count) };
-}
-
-/** SP the hero's next swing costs. */
-export function useNextAttackSpCost(hero: HudCharacter | null | undefined) {
-  return useNextAttack(hero).spCost;
+  return { hand };
 }

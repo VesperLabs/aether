@@ -7,8 +7,6 @@ import {
 } from "./index";
 
 const attacker = {
-  sp: 30,
-  maxSp: 30,
   minDamage: 10,
   maxDamage: 10,
   accuracy: 0,
@@ -75,15 +73,24 @@ describe("calculateElementalDamage", () => {
 
 describe("calculateWeaponDamage", () => {
   const stats = { minDamage: 10, maxDamage: 20 };
-  it("rolls between min and max without a stamina ratio", () => {
+  it("rolls between min and max without a charge", () => {
     expect(calculateWeaponDamage(stats, () => 0)).toBe(10);
     expect(calculateWeaponDamage(stats, () => 0.99)).toBe(20);
   });
-  it("is min on an empty bar, max on a full one and in between otherwise", () => {
+  it("is min on a tap, max on a full charge and in between otherwise", () => {
     expect(calculateWeaponDamage(stats, () => 0.99, 0)).toBe(10);
     expect(calculateWeaponDamage(stats, () => 0, 1)).toBe(20);
-    expect(calculateWeaponDamage(stats, () => 0, 0.5)).toBe(18);
-    expect(calculateWeaponDamage(stats, () => 0, 0.25)).toBe(14);
+    expect(calculateWeaponDamage(stats, () => 0, 0.5)).toBe(15);
+    expect(calculateWeaponDamage(stats, () => 0, 0.3)).toBe(13);
+  });
+});
+
+describe("calculateElementalDamage", () => {
+  const fire = { minFireDamage: 10, maxFireDamage: 20 };
+  it("slides from min to max with a charge instead of rolling", () => {
+    expect(calculateElementalDamage(fire, {}, () => 0.99, 0).eleDamage).toBe(10);
+    expect(calculateElementalDamage(fire, {}, () => 0, 0.5).eleDamage).toBe(15);
+    expect(calculateElementalDamage(fire, {}, () => 0, 1).eleDamage).toBe(20);
   });
 });
 

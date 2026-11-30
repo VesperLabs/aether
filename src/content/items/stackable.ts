@@ -10,7 +10,7 @@ export const stackableItems = {
       slot: "stackable",
       texture: "stackable-pokeball",
       /* The chance it catches what it hits, in percent */
-      stats: { spCost: 4, catchChance: 25 },
+      stats: { catchChance: 25 },
       /* Thrown as the `pokeball` spell; `capturing`'s level says which ball it was */
       buffs: { capturing: 1 },
       /* Never a random drop: only given out on purpose */
@@ -253,7 +253,7 @@ export const stackableItems = {
       slot: "stackable",
       texture: "stackable-greatball",
       /* The chance it catches what it hits, in percent */
-      stats: { spCost: 4, catchChance: 50 },
+      stats: { catchChance: 50 },
       /* Thrown as the `greatball` spell; `capturing`'s level says which ball it was */
       buffs: { capturing: 2 },
       /* Never a random drop: only given out on purpose */
@@ -279,7 +279,7 @@ export const stackableItems = {
       slot: "stackable",
       texture: "stackable-ultraball",
       /* The chance it catches what it hits, in percent */
-      stats: { spCost: 4, catchChance: 75 },
+      stats: { catchChance: 75 },
       /* Thrown as the `ultraball` spell; `capturing`'s level says which ball it was */
       buffs: { capturing: 3 },
       /* Never a random drop: only given out on purpose */
@@ -321,7 +321,7 @@ export const stackableItems = {
       slot: "stackable",
       texture: "stackable-masterball",
       /* The chance it catches what it hits, in percent */
-      stats: { spCost: 4, catchChance: 100 },
+      stats: { catchChance: 100 },
       /* Thrown as the `masterball` spell; `capturing`'s level says which ball it was */
       buffs: { capturing: 4 },
       /* Never a random drop: only given out on purpose */

@@ -258,7 +258,7 @@ export const CHAT_COMMANDS: readonly ChatCommand[] = [
     cheat: true,
     complete: completeItem,
   },
-  { name: "heal", description: "Fill hp, mp and sp", cheat: true },
+  { name: "heal", description: "Fill hp and mp", cheat: true },
   {
     name: "hp",
     args: [numArg("amount")],

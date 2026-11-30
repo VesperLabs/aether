@@ -17,15 +17,14 @@ const SWING_STATS = new Set([
   "minHolyDamage",
   "maxHolyDamage",
   "attackDelay",
+  "chargeTime",
   "accuracy",
   "critChance",
   "critMultiplier",
   "armorPierce",
   "hpSteal",
   "mpSteal",
-  "spSteal",
   "range",
-  "spCost",
 ]);
 
 export const isSwingStat = (stat: string): boolean => SWING_STATS.has(stat);

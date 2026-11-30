@@ -6,9 +6,7 @@ import type { AbilitySlot } from "@/client/window-events";
 
 export function updateAttackCooldown(hero: Player) {
   if (hero.state.isAttacking) return;
-  /* Without the SP for an attack-spell the attack won't fire, so don't start its cooldown */
   const count = getNextAttackCount(hero.state.lastAttackCount, hero);
-  if (!hero.hasStaminaForAttack(count, hero.state.lastAbilitySlot)) return;
   const attackDelay = hero?.getFullAttackDelay(count);
   const duration = attackDelay;
   window.dispatchEvent(

@@ -162,17 +162,17 @@ export const MenuStats = memo(
           </Section>
           <Section title="Regen">
             {row(
-              "HP · MP · SP",
+              "HP · MP",
               <Text sx={{ ...ROW_TYPE, fontWeight: "bold" }}>
                 <Text sx={{ color: "danger" }}>+{roundStat(stats.regenHp)}</Text>{" "}
                 <Text sx={{ color: resourceToken("mp") }}>+{roundStat(stats.regenMp)}</Text>{" "}
-                <Text sx={{ color: resourceToken("sp") }}>+{roundStat(stats.regenSp)}</Text>
               </Text>,
-              "Health, mana and stamina regenerated",
+              "Health and mana regenerated",
             )}
           </Section>
           <Section title="Speed">
             {row("Attack delay", String(convertMsToS(stats.attackDelay)))}
+            {row("Charge speed", `+${roundStat(stats.chargeSpeed ?? 0)}%`, "Charge speed")}
             {row("Cast delay", String(convertMsToS(stats.castDelay)))}
             {row("Walk speed", String(Math.round(stats.walkSpeed)))}
           </Section>

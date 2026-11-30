@@ -4,22 +4,20 @@ import {
   DODGE_DISTANCE,
   DODGE_DURATION,
   DODGE_INVULNERABLE_MS,
-  DODGE_SP_COST,
   canDodge,
-  getDodgeReadiness,
+  DODGE_GRACE_MAX_MS,
+  getHitGraceMs,
+  getWindupSeenMs,
   getDodgeVelocity,
   isDodgeInvulnerable,
   isDodging,
 } from "./dodge";
 
 describe("canDodge", () => {
-  const ready = { state: {}, sp: DODGE_SP_COST, isStunned: false, now: 10_000 };
+  const ready = { state: {}, isStunned: false, now: 10_000 };
 
-  it("allows a roll with enough sp and no cooldown", () => {
+  it("allows a roll off cooldown", () => {
     expect(canDodge(ready)).toBe(true);
-  });
-  it("needs enough sp", () => {
-    expect(canDodge({ ...ready, sp: DODGE_SP_COST - 1 })).toBe(false);
   });
   it("waits for the cooldown", () => {
     const state = { lastDodge: ready.now - DODGE_COOLDOWN + 1 };
@@ -49,8 +47,8 @@ describe("isDodging", () => {
 });
 
 describe("isDodgeInvulnerable", () => {
-  it("lasts past the end of the roll", () => {
-    expect(isDodgeInvulnerable({ lastDodge: 1000 }, 1000 + DODGE_DURATION)).toBe(true);
+  it("lasts its own window from the start of the roll", () => {
+    expect(isDodgeInvulnerable({ lastDodge: 1000 }, 1000)).toBe(true);
     expect(isDodgeInvulnerable({ lastDodge: 1000 }, 1000 + DODGE_INVULNERABLE_MS - 1)).toBe(true);
     expect(isDodgeInvulnerable({ lastDodge: 1000 }, 1000 + DODGE_INVULNERABLE_MS)).toBe(false);
   });
@@ -67,10 +65,19 @@ describe("getDodgeVelocity", () => {
   });
 });
 
-describe("getDodgeReadiness", () => {
-  it("climbs from 0 to 1 over the cooldown", () => {
-    expect(getDodgeReadiness({ lastDodge: 0 }, 0)).toBe(0);
-    expect(getDodgeReadiness({ lastDodge: 0 }, DODGE_COOLDOWN / 2)).toBeCloseTo(0.5);
-    expect(getDodgeReadiness({ lastDodge: 0 }, DODGE_COOLDOWN * 2)).toBe(1);
+describe("dodge lag", () => {
+  it("holds a hit for the victim's view lag, capped", () => {
+    expect(getHitGraceMs(80)).toBe(80);
+    expect(getHitGraceMs(400)).toBe(DODGE_GRACE_MAX_MS);
+    expect(getHitGraceMs(-5)).toBe(0);
+  });
+  it("ends the windup bar when the hit lands as the player sees it", () => {
+    /* No lag: the windup as is */
+    expect(getWindupSeenMs({ windupMs: 500, oneWayMs: 0, viewLagMs: 0 })).toBe(500);
+    /* 40ms each way and 60ms of interpolation: heard 40ms late, seen 60ms behind */
+    expect(getWindupSeenMs({ windupMs: 500, oneWayMs: 40, viewLagMs: 100 })).toBe(520);
+    /* Past the cap, the hit waits no longer for them: less time on their screen */
+    expect(getWindupSeenMs({ windupMs: 500, oneWayMs: 150, viewLagMs: 250 })).toBe(350);
+    expect(getWindupSeenMs({ windupMs: 100, oneWayMs: 150, viewLagMs: 250 })).toBe(0);
   });
 });

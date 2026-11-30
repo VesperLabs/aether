@@ -10,7 +10,7 @@ import {
 
 const warrior = (overrides: Partial<StatsInput> = {}): StatsInput => ({
   baseStats: getBaseStats({ level: 1, charClass: "warrior" }),
-  stats: { hp: 0, mp: 0, sp: 0, exp: 0 },
+  stats: { hp: 0, mp: 0, exp: 0 },
   ...overrides,
 });
 
@@ -114,10 +114,8 @@ describe("calculateStats", () => {
       intelligence: 2,
       maxHp: 44,
       maxMp: 16,
-      maxSp: 21,
       hp: 44,
       mp: 16,
-      sp: 21,
       defense: 2,
       minDamage: 1,
       maxDamage: 2,
@@ -138,21 +136,18 @@ describe("calculateStats", () => {
   });
 
   it("only heals dead resources when asked", () => {
-    expect(calculateStats(warrior(), false).stats).toMatchObject({ hp: 0, mp: 0, sp: 0 });
-    expect(calculateStats(warrior(), true).stats).toMatchObject({ hp: 44, mp: 16, sp: 21 });
+    expect(calculateStats(warrior(), false).stats).toMatchObject({ hp: 0, mp: 0 });
+    expect(calculateStats(warrior(), true).stats).toMatchObject({ hp: 44, mp: 16 });
   });
 
-  it("keeps current hp/mp/sp and clamps them to the new maximum", () => {
-    const { stats } = calculateStats(
-      warrior({ stats: { hp: 5, mp: 99999, sp: 7, exp: 42 } }),
-      true,
-    );
-    expect(stats).toMatchObject({ hp: 5, mp: 16, sp: 7, exp: 42 });
+  it("keeps current hp/mp and clamps them to the new maximum", () => {
+    const { stats } = calculateStats(warrior({ stats: { hp: 5, mp: 99999, exp: 42 } }), true);
+    expect(stats).toMatchObject({ hp: 5, mp: 16, exp: 42 });
   });
 
   it("treats missing stats as a dead character with no exp", () => {
     const { stats } = calculateStats(warrior({ stats: {} }), false);
-    expect(stats).toMatchObject({ hp: 0, mp: 0, sp: 0, exp: 0 });
+    expect(stats).toMatchObject({ hp: 0, mp: 0, exp: 0 });
   });
 
   it("ignores items in slots that are not active", () => {

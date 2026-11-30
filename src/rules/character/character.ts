@@ -11,7 +11,6 @@ import {
   canAttack,
   isBareHanded,
   getAttackActionName,
-  getAttackSpCost,
   getCooldown,
   getSwingDelay,
   getWeaponRange,
@@ -176,7 +175,6 @@ export function withCharacterModel<TBase extends Constructor<{ x: number; y: num
         doBuffBurn: false,
         doHpBuffRegen: false,
         doMpRegen: false,
-        doSpRegen: false,
         lastTeleport: now,
         deadTime: now,
         lastBuffPoison: now,
@@ -185,7 +183,6 @@ export function withCharacterModel<TBase extends Constructor<{ x: number; y: num
         lastHpRegen: now,
         lastHpBuffRegen: now,
         lastMpRegen: now,
-        lastSpRegen: now,
         lastCombat: now - POTION_COOLDOWN,
         lastPotion: now - POTION_COOLDOWN,
         lastAttack: now - POTION_COOLDOWN,
@@ -373,9 +370,6 @@ export function withCharacterModel<TBase extends Constructor<{ x: number; y: num
         },
         quest,
       );
-    }
-    getAttackSpCost(count: number) {
-      return getAttackSpCost(this.getVisibleEquipment(), count);
     }
   };
 }

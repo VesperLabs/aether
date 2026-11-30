@@ -110,6 +110,21 @@ export function planSwing(input: SwingInput): SwingPlan {
   };
 }
 
+/**
+ * How long a swing's art shows, in ms: the whole of the swinging hand's attack delay, so attack
+ * speed sets how fast the blade moves. Without a delay (a caster whose stats aren't known) the
+ * spell's own `visibleMs`.
+ */
+export function getSwingVisibleMs(
+  visibleMs: number,
+  action: string,
+  getAttackDelay: (count: 1 | 2) => number | undefined,
+) {
+  const count = usesLeftHand(action) && !usesRightHand(action) ? 2 : 1;
+  const delay = getAttackDelay(count);
+  return delay && delay > 0 ? delay : visibleMs;
+}
+
 /** How long a swing's hit lasts: at least until the blade has finished its sweep. */
 export function getSwingActiveMs(plan: SwingPlan, activeMs: number | undefined) {
   return Math.max(activeMs ?? 0, plan.sweepMs);

@@ -12,7 +12,6 @@ import { legacyUpdateMemberRoom } from "../../party-adapter";
 import type { CommandContext } from "@/server/net/command-context";
 import { findNearbyNpc } from "@/server/net/nearby-keeper";
 import {
-  DODGE_SP_COST,
   KNOCKBACK_DISTANCE,
   LUNGE_DISTANCE,
   DODGE_DISTANCE,
@@ -149,15 +148,10 @@ export function dodge(ctx: CommandContext, { angle }: ParsedCommand<"dodge">) {
   const player = world.players[socketId];
   if (!isInRoom(player) || !Number.isFinite(angle)) return;
   const now = world.now();
-  const sp = player.stats?.sp ?? 0;
-  if (!canDodge({ state: player.state, sp, isStunned: player.hasBuff("stun"), now })) return;
-  player.modifyStat("sp", -DODGE_SP_COST);
-  world.io.to(player.roomName).emit("modifyPlayerStat", {
-    socketId,
-    type: "sp",
-    amount: -DODGE_SP_COST,
-  });
+  if (!canDodge({ state: player.state, isStunned: player.hasBuff("stun"), now })) return;
   player.state.lastDodge = now;
+  /* Rolling drops a held charge: the next swing starts from nothing */
+  if (player.state.chargeStartedAt !== undefined) player.state.chargeStartedAt = now;
   /* Backdated by how far behind they see others: they rolled against a windup that already lay
    * that far in the server's past */
   player.state.dodgeSeenAt = now - (player.viewLagMs ?? 0);
@@ -174,6 +168,10 @@ export function updateState(ctx: CommandContext, state: ParsedCommand<"updateSta
   /* Only the flags the client owns. The schema already drops anything else. */
   if (typeof state.isAiming === "boolean") player.state.isAiming = state.isAiming;
   if (typeof state.isHoldingAttack === "boolean") {
+    /* A fresh press starts the charge the release will be timed against */
+    if (state.isHoldingAttack && !player.state.isHoldingAttack) {
+      player.state.chargeStartedAt = world.now();
+    }
     player.state.isHoldingAttack = state.isHoldingAttack;
   }
   if (state.aimingBall !== undefined) {

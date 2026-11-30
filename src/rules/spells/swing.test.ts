@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { HAND_REACH, getAttackHandOffset } from "@/content";
 import { shapesOverlap } from "../movement";
-import { getSwingActiveMs, getSwingShape, planSwing, type SwingInput } from "./swing";
+import {
+  getSwingActiveMs,
+  getSwingShape,
+  getSwingVisibleMs,
+  planSwing,
+  type SwingInput,
+} from "./swing";
 
 const sword: SwingInput = {
   direction: "right",
@@ -93,5 +99,18 @@ describe("getSwingShape", () => {
     const left = planSwing({ ...sword, direction: "down", action: "attack_left" });
     const right = planSwing({ ...sword, direction: "down", action: "attack_right" });
     expect(left.turn).toBe(-right.turn);
+  });
+});
+
+describe("getSwingVisibleMs", () => {
+  const delays = (count: 1 | 2) => (count === 2 ? 300 : 500);
+
+  it("lasts the swinging hand's attack delay", () => {
+    expect(getSwingVisibleMs(200, "attack_right", delays)).toBe(500);
+    expect(getSwingVisibleMs(200, "attack_left", delays)).toBe(300);
+  });
+  it("falls back to the spell's own time without a delay", () => {
+    expect(getSwingVisibleMs(200, "attack_right", () => undefined)).toBe(200);
+    expect(getSwingVisibleMs(200, "attack_right", () => 0)).toBe(200);
   });
 });

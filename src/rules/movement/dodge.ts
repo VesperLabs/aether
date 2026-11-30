@@ -1,17 +1,15 @@
 /**
- * The dodge roll: a short burst of speed in an aimed direction, invulnerable through it and a moment
- * after. The
- * client moves its own hero through it (walls stop it like walking); the server checks the cost
- * and cooldown, grants the extra move budget and owns the invulnerable window.
+ * The dodge roll: a short burst of speed, invulnerable for the start of it. The client moves its own hero through it (walls stop it like walking); the server checks the
+ * cooldown, grants the extra move budget and owns the invulnerable window.
  */
 
-export const DODGE_SP_COST = 5;
-export const DODGE_COOLDOWN = 500;
+/** Ms between rolls. Rolling also drops a held charge, so it can't be kept ready while evading. */
+export const DODGE_COOLDOWN = 900;
 export const DODGE_DURATION = 180;
-/** How long, in ms from the start of a roll, hits miss: the roll and a moment after it. */
-export const DODGE_INVULNERABLE_MS = 400;
+/** How long, in ms from the start of a roll, hits miss. */
+export const DODGE_INVULNERABLE_MS = 150;
 /** Pixels covered by a full roll in open ground. */
-export const DODGE_DISTANCE = 32;
+export const DODGE_DISTANCE = 16;
 
 export interface DodgeState {
   isDead?: boolean;
@@ -26,14 +24,12 @@ export interface DodgeState {
 
 export interface DodgeInput {
   state: DodgeState;
-  sp: number;
   isStunned: boolean;
   now: number;
 }
 
-export function canDodge({ state, sp, isStunned, now }: DodgeInput) {
+export function canDodge({ state, isStunned, now }: DodgeInput) {
   if (state.isDead || isStunned) return false;
-  if (sp < DODGE_SP_COST) return false;
   return now - (state.lastDodge ?? 0) >= DODGE_COOLDOWN;
 }
 
@@ -58,7 +54,33 @@ export function getDodgeVelocity(angle: number) {
   return { x: Math.cos(angle) * speed, y: Math.sin(angle) * speed };
 }
 
-/** 0 right after a roll, 1 once the next one is ready. */
-export function getDodgeReadiness(state: DodgeState, now: number) {
-  return Math.min(1, Math.max(0, (now - (state.lastDodge ?? 0)) / DODGE_COOLDOWN));
+/**
+ * The most an NPC's hit on a player waits for that player's dodge to arrive, ms. Hits wait for
+ * the victim's view lag (see `getHitGraceMs`), never longer than this, so lag can't buy more.
+ */
+export const DODGE_GRACE_MAX_MS = 150;
+
+/** How long an NPC's hit on a player waits for a dodge still on its way from them, ms. */
+export function getHitGraceMs(viewLagMs: number) {
+  return Math.min(Math.max(viewLagMs, 0), DODGE_GRACE_MAX_MS);
+}
+
+export interface WindupSeenInput {
+  /** The windup on the server, ms. */
+  windupMs: number;
+  /** How long the server's message took to arrive, ms. */
+  oneWayMs: number;
+  /** How far behind the server the player sees the world: `oneWayMs` plus interpolation, ms. */
+  viewLagMs: number;
+}
+
+/**
+ * How long, from when a player hears of an NPC windup, until the last moment a dodge still beats
+ * it: when the hit lands as they see the world, held back no longer than the hit waits for their
+ * dodge (`getHitGraceMs`). Their windup bar fills over this, from empty, so it ends right then.
+ */
+export function getWindupSeenMs({ windupMs, oneWayMs, viewLagMs }: WindupSeenInput) {
+  const interpMs = Math.max(0, viewLagMs - oneWayMs);
+  const slack = Math.min(interpMs, getHitGraceMs(viewLagMs) - oneWayMs);
+  return Math.max(0, windupMs - oneWayMs + slack);
 }

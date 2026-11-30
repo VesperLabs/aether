@@ -1,6 +1,5 @@
 import Phaser from "phaser";
 import { getCastReadiness } from "@/rules/spells";
-import { DODGE_SP_COST, getDodgeReadiness } from "@/rules/movement";
 import type { Player } from "@/client/views/player";
 import { isAimShown } from "./tap-aim";
 
@@ -80,11 +79,6 @@ export class Crosshair extends Phaser.GameObjects.Container {
   private getProgress() {
     const { player } = this;
     const { aimingSpellName, lastCast } = player.state;
-    if (player.state.isAimingDodge) {
-      /* Faded while the roll is on cooldown or there isn't the sp to pay for it */
-      if ((player.stats?.sp ?? 0) < DODGE_SP_COST) return 0;
-      return getDodgeReadiness(player.state, Date.now());
-    }
     if (aimingSpellName) {
       return getCastReadiness({
         spellName: aimingSpellName,

@@ -74,9 +74,6 @@ export function applyHit(
     case "mp":
       player.modifyStat("mp", hit?.amount);
       break;
-    case "sp":
-      player.modifyStat("sp", hit?.amount);
-      break;
     case "exp":
       // we don't update EXP the same way
       break;

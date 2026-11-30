@@ -1,13 +1,12 @@
 import type { StatBag } from "@/rules/stats";
 
 /** A resource an attack can drain from its victim into the attacker. */
-export type DrainResource = "hp" | "mp" | "sp";
+export type DrainResource = "hp" | "mp";
 
 /** The stat that drains each resource, as a percentage of physical damage, and how it rounds. */
 const DRAIN_STATS: Record<DrainResource, { stat: string; round: (n: number) => number }> = {
   hp: { stat: "hpSteal", round: Math.round },
   mp: { stat: "mpSteal", round: Math.floor },
-  sp: { stat: "spSteal", round: Math.floor },
 };
 
 export interface Drain {
@@ -15,17 +14,18 @@ export interface Drain {
   amount: number;
 }
 
-/** What one attack drains: each resource with a steal stat gets its share of physical damage, at least 1. */
-export function calculateDrains(
-  physicalDamage: number,
-  stats: StatBag | null | undefined,
-): Drain[] {
+/**
+ * What one attack drains: each resource with a steal stat gets its share of the damage the hit
+ * actually dealt (all of it, elements too, but no overkill past the victim's hp). A hit too small
+ * for a whole point drains nothing, so quick weak hits don't out-drain charged ones.
+ */
+export function calculateDrains(damage: number, stats: StatBag | null | undefined): Drain[] {
   const drains: Drain[] = [];
   for (const [resource, { stat, round }] of Object.entries(DRAIN_STATS)) {
     const percent = Number(stats?.[stat]);
     if (!(percent > 0)) continue;
-    const amount = Math.max(round((physicalDamage * percent) / 100), 1);
-    drains.push({ resource: resource as DrainResource, amount });
+    const amount = round((damage * percent) / 100);
+    if (amount > 0) drains.push({ resource: resource as DrainResource, amount });
   }
   return drains;
 }

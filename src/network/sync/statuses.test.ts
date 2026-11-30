@@ -19,7 +19,7 @@ describe("takeChangedStatuses", () => {
     expect(takeChangedStatuses(world, "r1", sent)).toBeNull();
     world.npcs.n = character("n", "r1", 4);
     expect(takeChangedStatuses(world, "r1", sent)).toEqual({
-      n: [{ id: "n", state: expect.any(Object), v: [4, 10, 0, 0, 0, 0] }],
+      n: [{ id: "n", state: expect.any(Object), v: [4, 10, 0, 0] }],
     });
   });
 

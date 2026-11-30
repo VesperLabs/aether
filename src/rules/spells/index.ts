@@ -26,6 +26,7 @@ export {
   SWING_DEGREES,
   SWING_TRAIL_FRACTION,
   getSwingActiveMs,
+  getSwingVisibleMs,
   getSwingShape,
   isSwingClockwise,
   planSwing,

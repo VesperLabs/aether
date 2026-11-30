@@ -80,8 +80,6 @@ export interface ActorDefinition {
   readonly baseStats: { readonly level: number } & { readonly [K in StatName]?: number };
   readonly abilities?: MobAbilities;
   readonly equipment?: MobEquipment;
-  /** Warning, in ms, before its attacks and spells land. Unset means the default. */
-  readonly windupMs?: number;
   /**
    * `noWorldDrops` drops only its own `drops`, never random loot. `catchable: false` can't be caught
    * in a ball (keepers the game needs): it always breaks free. `noExp` is worth no experience.

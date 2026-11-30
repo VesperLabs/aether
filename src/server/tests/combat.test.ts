@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { decodeTickVitals } from "@/network/sync";
+import { BASE_CHARGE_TIME } from "@/rules/combat";
 import { applyAttackDamage, applySpellDamage } from "@/server/character-combat";
 import { once, startTestServer, type TestServer } from "./test-server";
 
@@ -62,8 +63,6 @@ describe("attacking", () => {
     expect(mob.stats.hp).toBe(0);
     expect(player.stats.exp).toBeGreaterThan(expBefore);
     expect(player.npcKills[mob.name]).toBeGreaterThan(0);
-    /* Attacking costs sp. */
-    expect(events.modifyPlayerStat.some((e) => e.type === "sp" && e.amount < 0)).toBe(true);
   });
 
   it("a mob that is hit locks onto the attacker's socket id", async () => {
@@ -84,23 +83,58 @@ describe("attacking", () => {
   });
 
   it("does not attack again before the attack delay has passed", async () => {
-    const { socket, player, events } = await login("warrior");
+    const { socket, player } = await login("warrior");
+    const swing = player.doAttack.bind(player);
+    let swings = 0;
+    player.doAttack = (request: Anything) => (swing(request) ? ++swings > 0 : false);
     socket.emit("attack", { count: 1, direction: "down", castAngle: 0 });
     socket.emit("attack", { count: 1, direction: "down", castAngle: 0 });
     await server.run(socket, 150);
     expect(player.state.isAttacking).toBe(true);
-    const spCosts = events.modifyPlayerStat.filter((e) => e.type === "sp");
-    expect(spCosts).toHaveLength(1);
+    expect(swings).toBe(1);
+  });
+});
+
+describe("charging", () => {
+  const release = (socket: Anything) => {
+    socket.emit("attack", { count: 1, direction: "down", castAngle: 0 });
+    socket.emit("updateState", { isHoldingAttack: false });
+  };
+
+  it("a tap swings with no charge, at the weapon's min damage", async () => {
+    const { socket, player } = await login("warrior");
+    release(socket);
+    await server.run(socket, 150);
+    expect(player.state.isAttacking).toBe(true);
+    expect(player.state.swingCharge).toBe(0);
   });
 
-  it("still attacks out of stamina, at the weapon's min damage", async () => {
+  it("holding fills the charge on the server's clock, full after the charge time", async () => {
     const { socket, player } = await login("warrior");
-    player.stats.sp = 0;
-    socket.emit("attack", { count: 1, direction: "down", castAngle: 0 });
-    await server.run(socket, 150);
-    expect(player.state.isAttacking).toBe(true);
-    expect(player.state.swingStamina).toBe(0);
-    expect(player.stats.sp).toBe(0);
+    socket.emit("updateState", { isHoldingAttack: true });
+    await server.run(socket, BASE_CHARGE_TIME / 2);
+    release(socket);
+    await server.run(socket, 50);
+    expect(player.state.swingCharge).toBeGreaterThan(0.4);
+    expect(player.state.swingCharge).toBeLessThan(0.6);
+
+    await server.run(socket, 2000);
+    socket.emit("updateState", { isHoldingAttack: true });
+    await server.run(socket, BASE_CHARGE_TIME + 100);
+    release(socket);
+    await server.run(socket, 50);
+    expect(player.state.swingCharge).toBe(1);
+  });
+
+  it("a dodge drops the held charge", async () => {
+    const { socket, player } = await login("warrior");
+    socket.emit("updateState", { isHoldingAttack: true });
+    await server.run(socket, BASE_CHARGE_TIME);
+    socket.emit("dodge", { angle: 0 });
+    await server.run(socket, 50);
+    release(socket);
+    await server.run(socket, 50);
+    expect(player.state.swingCharge).toBeLessThan(0.1);
   });
 });
 
@@ -212,33 +246,30 @@ describe("casting spells", () => {
 
   it("a cast refused for its cost does not start the spell's cooldown", async () => {
     const { socket, player } = await login("rogue");
-    player.stats.sp = 0;
+    player.stats.mp = 0;
     socket.emit("startCast", { abilitySlot: 1 });
     await server.run(socket, 100);
     expect(player.state.lastCast.stealth).toBeFalsy();
-    player.stats.sp = player.stats.maxSp;
+    player.stats.mp = player.stats.maxMp;
     socket.emit("startCast", { abilitySlot: 1 });
     await server.until(socket, () => player.hasBuff("stealth"), { maxMs: 3000 });
   });
 
-  it("statuses carry the server's hp, mp and sp, so the client's copy matches through costs and regen", async () => {
+  it("statuses carry the server's hp and mp, so the client's copy matches through costs", async () => {
     const { socket, player } = await login("rogue");
     /* Keep the latest status the way the client does: each one replaces the last */
     let mine: Anything = null;
     socket.on("statuses", ({ p = [] }: Anything) => {
       mine = p.find((s: Anything) => s.id === socket.id) ?? mine;
     });
-    const seenSp = () => decodeTickVitals(mine?.v)?.sp;
+    const seenMp = () => decodeTickVitals(mine?.v)?.mp;
 
-    /* One dodge pays its cost, then one regen tick refills a little: the client must match both */
-    const full = player.stats.sp;
-    socket.emit("dodge", { angle: 0 });
-    await server.until(socket, () => player.stats.sp < full, { maxMs: 2000 });
-    await server.until(socket, () => seenSp() === player.stats.sp, { maxMs: 2000 });
-    const spent = player.stats.sp;
-    await server.until(socket, () => player.stats.sp > spent, { maxMs: 15000 });
-    await server.until(socket, () => seenSp() === player.stats.sp, { maxMs: 2000 });
-  }, 20000);
+    /* Stealth pays its mana: the client must see the new total */
+    const full = player.stats.mp;
+    socket.emit("startCast", { abilitySlot: 1 });
+    await server.until(socket, () => player.stats.mp < full, { maxMs: 3000 });
+    await server.until(socket, () => seenMp() === player.stats.mp, { maxMs: 2000 });
+  });
 
   it("does not cast a spell the player cannot afford", async () => {
     const { socket, player, events } = await login("mage");

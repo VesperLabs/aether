@@ -1,14 +1,19 @@
 import Phaser from "phaser";
 import { resourceHex } from "@/ui/kit/resource-colors";
+import { getCharge, getChargeTime, getNextAttackCount } from "@/rules/combat";
 import { GAUGE_COLORS, bandLine, drawFrame, frameLine, gaugeResolution } from "./gauge-chrome";
 import type { Player } from "./player";
 
-/** Weapon attacks fill in stamina yellow, spells (lunges too) in mana blue. */
+/** Weapon attacks (windups and the hero's charge) fill in charge yellow, spells (lunges too) in mana blue. */
 const FILL_COLORS = {
-  attack: resourceHex("sp"),
+  attack: resourceHex("charge"),
   cast: resourceHex("mp"),
 };
 let nextTextureId = 0;
+/** A spent charge flashes white this long, ms, then drains. */
+const SPEND_FLASH_MS = 70;
+/** How long a spent charge takes to drain to empty, ms. */
+const SPEND_DRAIN_MS = 160;
 
 /**
  * A thin bar under the hp bar that fills while a fighting NPC winds up or a player casts, shown
@@ -18,6 +23,10 @@ let nextTextureId = 0;
 export class CastBar extends Phaser.GameObjects.Image {
   /** How far the owner's current windup is. */
   windup: { progress: number; kind: keyof typeof FILL_COLORS } = { progress: 0, kind: "attack" };
+  /** 0 to 1: how white the fill is drawn, while a spent charge flashes. */
+  flash = 0;
+  /** A spent charge draining away: when it was let go and how full it was. */
+  spend?: { at: number; from: number };
   /** Fills the bar over the windup. */
   tween?: Phaser.Tweens.Tween;
   declare canvas: Phaser.Textures.CanvasTexture;
@@ -57,7 +66,8 @@ export class CastBar extends Phaser.GameObjects.Image {
     if (!show || !this.canvas || !this.scene) return;
     const { progress, kind } = this.windup;
     const resolution = gaugeResolution(this.scene);
-    const state = `${resolution}-${kind}-${progress}`;
+    const { flash } = this;
+    const state = `${resolution}-${kind}-${progress}-${flash}`;
     if (state === this.drawn) return;
     this.drawn = state;
     /*
@@ -82,8 +92,15 @@ export class CastBar extends Phaser.GameObjects.Image {
     const inner = width - inset * 2;
     ctx.fillStyle = GAUGE_COLORS.track;
     ctx.fillRect(inset, inset, inner, full - inset * 2);
+    const fillWidth = Math.round(inner * Math.min(1, progress));
     ctx.fillStyle = FILL_COLORS[kind];
-    ctx.fillRect(inset, inset, Math.round(inner * Math.min(1, progress)), full - inset * 2);
+    ctx.fillRect(inset, inset, fillWidth, full - inset * 2);
+    if (flash > 0) {
+      ctx.globalAlpha = flash;
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(inset, inset, fillWidth, full - inset * 2);
+      ctx.globalAlpha = 1;
+    }
     ctx.restore();
     this.canvas.refresh();
   }
@@ -110,11 +127,58 @@ export function playCastBar(attacker: Player, windupMs: number, kind: "attack" |
       /* Never exactly 0 while filling, so the bar shows from the first frame */
       castBar.windup.progress = Math.max(0.001, tween.getValue() ?? 0);
     },
-    onComplete: () => {
-      castBar.windup.progress = 0;
-    },
+    /* The windup is done: it lands, spending the bar */
+    onComplete: () => releaseCastBar(attacker),
   });
   castBar.windup.progress = 0.001;
+}
+
+/**
+ * Lets go of what the bar holds: a charge released, a windup or cast landed. It flashes white,
+ * then drains to empty from where it was (see `stepCastBar`).
+ */
+export function releaseCastBar(character: Player, now = Date.now()) {
+  const { castBar } = character;
+  if (!castBar?.isFilling || castBar.spend) return;
+  castBar.tween?.stop();
+  castBar.spend = { at: now, from: castBar.windup.progress };
+}
+
+/** Every frame, for every character: drains a released bar. Empty, it hangs a moment, then fades. */
+export function stepCastBar(castBar: CastBar, now: number) {
+  if (!castBar.spend) return;
+  const { at, from } = castBar.spend;
+  const ms = now - at;
+  if (ms >= SPEND_FLASH_MS + SPEND_DRAIN_MS) {
+    castBar.spend = undefined;
+    castBar.flash = 0;
+    castBar.windup.progress = 0;
+    return;
+  }
+  const drained = Math.max(0, ms - SPEND_FLASH_MS) / SPEND_DRAIN_MS;
+  castBar.flash = 1 - ms / (SPEND_FLASH_MS + SPEND_DRAIN_MS);
+  /* Never exactly 0 while draining, so the bar stays shown until it's empty */
+  castBar.windup.progress = Math.max(0.001, from * (1 - Phaser.Math.Easing.Quadratic.In(drained)));
+}
+
+/** The hero's held attack fills its cast bar as it charges, unless a cast is filling it. */
+export function showCharge(hero: Player, now: number) {
+  const { castBar, state } = hero;
+  if (castBar.tween?.isPlaying() || hero.isCasting) return;
+  const isCharging = state.chargeStartedAt !== undefined && !state.isDead;
+  if (!isCharging) {
+    /* Let go: the charge is spent */
+    if (castBar.windup.kind === "attack") releaseCastBar(hero, now);
+    return;
+  }
+  /* A fresh press cuts a draining spend short */
+  castBar.spend = undefined;
+  castBar.flash = 0;
+  const count = getNextAttackCount(state.lastAttackCount, hero);
+  const chargeTime = getChargeTime((count === 2 && hero.offHandStats) || hero.stats);
+  /* Never exactly 0 while held, so the bar shows from the first frame */
+  const progress = Math.max(0.001, getCharge(state.chargeStartedAt, now, chargeTime));
+  castBar.windup = { progress, kind: "attack" };
 }
 
 /** Empties and hides a character's cast bar when its windup is called off. */
@@ -122,5 +186,7 @@ export function stopCastBar(attacker: Player) {
   const { castBar } = attacker;
   if (!castBar) return;
   castBar.tween?.stop();
+  castBar.spend = undefined;
+  castBar.flash = 0;
   castBar.windup.progress = 0;
 }

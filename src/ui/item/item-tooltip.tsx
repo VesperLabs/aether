@@ -25,7 +25,7 @@ import { GearSlotIcons } from "./gear-slot-icons";
 import { ArtIcon, DEFAULT_ASSET_USER } from "./art-icon";
 import { resolveAsset, type BuiltItem } from "@/content";
 
-const RESOURCE_ICONS = { mp: "mana", hp: "health", sp: "stamina" } as const;
+const RESOURCE_ICONS = { mp: "mana", hp: "health" } as const;
 
 /** A card's gear: the slot icons of everything its mod can go in. */
 const FitsSection = ({ fits }: { fits: NonNullable<ItemDescription["fits"]> }) => (
@@ -90,9 +90,6 @@ const ModSection = ({
   const { fixed, added, slots } = mods;
   const hasLines = (lines?: ModLines) =>
     !!lines && lines.stats.length + lines.triggers.length + (lines.global?.length ?? 0) > 0;
-  const hasGlobal = !!(fixed?.global?.length || added.global?.length);
-  const strikes = (lines?: ModLines) => !!lines && lines.stats.length + lines.triggers.length > 0;
-  const hasStrikes = strikes(fixed) || strikes(added);
   const filled = hasLines(fixed) || hasLines(added);
   if (!fixed && !filled && !slots.length) return null;
   return (
@@ -108,12 +105,9 @@ const ModSection = ({
       </SectionTitle>
       {filled && (
         <StatGrid>
-          {/* A weapon's global mods first, then a hairline, then what only its strikes get */}
+          {/* A weapon's global mods first, then what only its strikes get */}
           <StatRows lines={fixed?.global ?? []} color={UNIQUE_GOLD} />
           <StatRows lines={added.global ?? []} />
-          {hasGlobal && hasStrikes && (
-            <Box sx={{ height: "1px", bg: "rgba(255, 255, 255, 0.12)", my: "3px" }} />
-          )}
           {fixed && <ModRows lines={fixed} color={UNIQUE_GOLD} />}
           <ModRows lines={added} />
         </StatGrid>

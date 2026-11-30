@@ -11,7 +11,6 @@ import { ItemTooltip } from "@/ui";
 import { SkillButton } from "./skill-button";
 import type { ResourceCosts } from "./cost-badge";
 import { canAffordCosts, getAbilityCosts } from "@/rules/combat";
-import { useNextAttackSpCost } from "./use-next-attack-sp-cost";
 import { Box, Flex, Text } from "@/ui";
 import React, { memo, useEffect, useState } from "react";
 import { isThrowable } from "@/rules/capture";
@@ -46,7 +45,6 @@ const TintedIconLoader = ({
   const cooldown = isPotion ? "potion" : item?.base;
   const [tintedIcon, setTintedIcon] = useState("./assets/icons/blank.png");
   const [hovering, setHovering] = useState(false);
-  const attackSpCost = useNextAttackSpCost(hero);
   /* Not `abilities-…`: the abilities panel's slot for the same item uses that, and a tooltip
    * anchors to the first element with its id */
   const tooltipId = `ability-button-${item?.id}`;
@@ -80,15 +78,9 @@ const TintedIconLoader = ({
     return window.dispatchEvent(new CustomEvent("HERO_AIM_START", { detail: slotKey }));
   };
 
-  /* Attack-spells (flame slash) also pay the weapon's swing cost */
   /* Spells and balls carry their costs on them */
-  const abilityCosts: ResourceCosts =
-    isSpell || isThrowable(item?.base) ? getAbilityCosts(item.stats) : {};
-  /* Shown with the weapon's swing cost, but only the ability's own cost can block it */
   const costs: ResourceCosts =
-    isSpell && isSwing
-      ? { ...abilityCosts, sp: (abilityCosts.sp ?? 0) + attackSpCost }
-      : abilityCosts;
+    isSpell || isThrowable(item?.base) ? getAbilityCosts(item.stats) : {};
 
   return (
     <Box
@@ -112,7 +104,7 @@ const TintedIconLoader = ({
         onTouchEnd={handleTouchEnd}
         keyboardKey={boundKey}
         costs={costs}
-        disabled={!canAffordCosts(hero?.stats, abilityCosts)}
+        disabled={!canAffordCosts(hero?.stats, costs)}
         sx={{
           "& > .icon": {
             mt: "-6px",

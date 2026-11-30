@@ -75,7 +75,7 @@ export interface CanCastResult {
 
 /**
  * Can this ability be used now? Attacks (no slot) always can unless stunned or dead.
- * Spells need an unlocked slot, a ready cooldown and enough mp, sp and hp (hp must stay above 0).
+ * Spells need an unlocked slot, a ready cooldown and enough mp and hp (hp must stay above 0).
  */
 export function canCastSpell(input: CanCastInput): CanCastResult {
   const { abilitySlot, isStunned, isDead, kind, activeItemSlots, abilities, stats, lastCast } =
@@ -94,9 +94,8 @@ export function canCastSpell(input: CanCastInput): CanCastResult {
   }
   const mpCost = ability?.stats?.mpCost || 0;
   const hpCost = ability?.stats?.hpCost || 0;
-  const spCost = ability?.stats?.spCost || 0;
 
-  const allowed = stats?.mp >= mpCost && stats?.hp > hpCost && stats?.sp >= spCost;
+  const allowed = stats?.mp >= mpCost && stats?.hp > hpCost;
 
   /* Only a cast that goes ahead starts the cooldowns; one refused for its cost must not */
   let castTimes: LastCast | undefined;

@@ -1,4 +1,3 @@
-import { getAbilityCosts, hasStaminaFor } from "@/rules/combat";
 import { isThrowable } from "@/rules/capture";
 import { takeOneItemCommand } from "@/rules/inventory";
 import { checkCastReady, getSpell } from "@/rules/spells";
@@ -9,8 +8,8 @@ import { isInRoom } from "@/server/player-room";
 import { createSpell } from "@/server/spell-adapter";
 
 /**
- * Throws an item (a pokeball) along `angle`. Throwing is the item's own: it uses one up and some
- * stamina. Once thrown it is the spell of the same name, carrying the item's buffs: a ball puts
+ * Throws an item (a pokeball) along `angle`. Throwing is the item's own: it uses one up.
+ * Once thrown it is the spell of the same name, carrying the item's buffs: a ball puts
  * `capturing` on what it hits, and that debuff decides the catch when it runs out (`server/capture`).
  */
 export function throwItem(
@@ -30,15 +29,12 @@ export function throwItem(
     player,
     { location, item },
     (it) =>
-      isThrowable(it.base) &&
-      checkCastReady({ spellName: it.base, lastCast, castDelay: 0, now }) &&
-      hasStaminaFor(player.stats?.sp, getAbilityCosts(it.stats).sp),
+      isThrowable(it.base) && checkCastReady({ spellName: it.base, lastCast, castDelay: 0, now }),
   );
   if (!ball) return;
   const spellName = ball.base as string;
   lastCast[spellName] = now;
   player.state.lastAngle = angle;
-  player.modifyStatIfCostExists("sp", getAbilityCosts(ball.stats).sp ?? 0);
 
   const spell = createSpell(player.room, {
     caster: player,

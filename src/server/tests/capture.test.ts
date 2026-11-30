@@ -64,13 +64,11 @@ async function throwAndSettle(socket: Anything, ballId: string, crab: Anything, 
 }
 
 describe("pokeball", () => {
-  it("uses up a ball and stamina, and catches the NPC it hits when the roll succeeds", async () => {
+  it("uses up a ball, and catches the NPC it hits when the roll succeeds", async () => {
     const { socket, player, ball, crab } = await setUp(2);
-    const sp = player.stats.sp;
     await throwAndSettle(socket, ball.id, crab, 0);
 
     expect(player.inventory[0].amount).toBe(1);
-    expect(player.stats.sp).toBeLessThan(sp);
     expect(ownedBy(socket.id as string)[0].name).toBe(crab.name);
     expect(crab.state.isDead).toBe(true);
   });

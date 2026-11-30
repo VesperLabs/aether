@@ -16,6 +16,8 @@ import { LOGIN_FADE_MS } from "@/client/scenes/login-fade";
 import type { ServerToClientEvents } from "@/network";
 import { onRoomObserved, stopObserverTour } from "@/client/scenes/observer-tour";
 import { netInterp } from "@/client/net/scene-interpolation";
+import { getOneWayLatency } from "@/client/net/latency";
+import { getWindupSeenMs } from "@/rules/movement";
 import { recordPoseArrival } from "@/client/net/net-stats";
 import { idOfNetId } from "@/client/net/net-ids";
 import { correctHeroPosition } from "@/client/net/position-correction";
@@ -57,7 +59,7 @@ interface StatusHolder extends VitalsHolder {
 }
 
 /**
- * Takes the server's hp, mp and sp from a tick. Regen and hit effects still play from their own
+ * Takes the server's hp and mp from a tick. Regen and hit effects still play from their own
  * messages; this keeps the numbers right however many of those were missed or merged.
  */
 function applyTickVitals(character: VitalsHolder, v: unknown) {
@@ -302,7 +304,10 @@ export function bindSceneSocket(scene: SceneMain) {
 
   socket.on("npcWindup", ({ id, kind, windupMs }) => {
     const n = getNpc(scene, id);
-    if (n) playCastBar(n, windupMs, kind);
+    /* Fills from empty to end when the hit lands as we see it, the last moment a dodge beats it */
+    const oneWayMs = getOneWayLatency();
+    const viewLagMs = oneWayMs + netInterp.getDelay();
+    if (n) playCastBar(n, getWindupSeenMs({ windupMs, oneWayMs, viewLagMs }), kind);
   });
 
   socket.on("npcWindupCancelled", ({ id }) => {

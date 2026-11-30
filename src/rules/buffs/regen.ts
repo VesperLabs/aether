@@ -6,7 +6,6 @@ import type { ActiveBuff } from "./rules";
 const HP_REGEN_INTERVAL = 5000;
 const HP_BUFF_REGEN_INTERVAL = 5000;
 const MP_REGEN_INTERVAL = 1000;
-const SP_REGEN_INTERVAL = 600;
 const POISON_INTERVAL = DOT_TICK_MS.poisonDamage;
 const BLEED_INTERVAL = DOT_TICK_MS.bleedDamage;
 const BURN_INTERVAL = DOT_TICK_MS.burnDamage;
@@ -17,7 +16,6 @@ export interface RegenTimers {
   lastHpBuffRegen: number;
   lastHpRegen: number;
   lastMpRegen: number;
-  lastSpRegen: number;
   lastBuffPoison: number;
   lastBuffBleed: number;
   lastBuffBurn: number;
@@ -37,7 +35,6 @@ interface RegenFlags {
   doHpRegen: boolean;
   doHpBuffRegen: boolean;
   doMpRegen: boolean;
-  doSpRegen: boolean;
   doBuffPoison: boolean;
   doBuffBleed: boolean;
   doBuffBurn: boolean;
@@ -46,8 +43,8 @@ interface RegenFlags {
 export interface RegenResult {
   /** Which ticks happened (the client plays an effect for each). */
   flags: RegenFlags;
-  /** New `hp`, `mp` and `sp`, only the ones that changed. */
-  stats: { hp?: number; mp?: number; sp?: number };
+  /** New `hp` and `mp`, only the ones that changed. */
+  stats: { hp?: number; mp?: number };
   /** Timers to store, only the ones that ticked. */
   timers: Partial<RegenTimers>;
   /** Poison, bleed or burn ticked: the character counts as in combat now, so combat-dispelled buffs go. */
@@ -55,7 +52,7 @@ export interface RegenResult {
 }
 
 /**
- * One tick of regeneration. mp and sp regenerate on their own, hp regenerates with a
+ * One tick of regeneration. mp regenerates on its own, hp regenerates with a
  * regeneration buff or while resting (out of combat), and poison, bleed and burn take hp away.
  * Dead characters don't tick. Nothing is changed: the result says what to store.
  */
@@ -73,7 +70,6 @@ export function runRegen({
   const isHpBuffRegenReady = now - timers.lastHpBuffRegen > HP_BUFF_REGEN_INTERVAL;
   const isHpRegenReady = now - timers.lastHpRegen > HP_REGEN_INTERVAL;
   const isMpRegenReady = now - timers.lastMpRegen > MP_REGEN_INTERVAL;
-  const isSpRegenReady = now - timers.lastSpRegen > SP_REGEN_INTERVAL;
   const isBuffPoisonReady = now - timers.lastBuffPoison > POISON_INTERVAL;
   const bleedBuff = buffs?.find((b) => b?.name === "bleed");
   const isBuffBleedReady = now - timers.lastBuffBleed > BLEED_INTERVAL;
@@ -84,7 +80,6 @@ export function runRegen({
     doHpRegen: false,
     doHpBuffRegen: false,
     doMpRegen: false,
-    doSpRegen: false,
     doBuffPoison: false,
     doBuffBleed: false,
     doBuffBurn: false,
@@ -94,7 +89,7 @@ export function runRegen({
   if (isDead) return result;
 
   const work = { ...stats };
-  const change = (key: "hp" | "mp" | "sp", amount: unknown) => {
+  const change = (key: "hp" | "mp", amount: unknown) => {
     const value = modifyStat(work, key, amount);
     if (value !== undefined) work[key] = value;
   };
@@ -103,12 +98,6 @@ export function runRegen({
     flags.doMpRegen = true;
     changedTimers.lastMpRegen = now;
     change("mp", work.regenMp);
-  }
-
-  if (isSpRegenReady && work.sp < work.maxSp) {
-    flags.doSpRegen = true;
-    changedTimers.lastSpRegen = now;
-    change("sp", work.regenSp);
   }
 
   if (regenBuff && isHealing) {
@@ -150,7 +139,7 @@ export function runRegen({
     change("hp", -(burnBuff?.stats?.burnDamage || 0));
   }
 
-  for (const key of ["hp", "mp", "sp"] as const) {
+  for (const key of ["hp", "mp"] as const) {
     if (!Object.is(work[key], stats[key])) result.stats[key] = work[key];
   }
   return result;

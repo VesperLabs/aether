@@ -13,7 +13,6 @@ import {
   MAX_RESISTANCE,
   RESISTANCES,
   SPELL_POWER_PER_INTELLIGENCE,
-  SP_PER_VITALITY,
 } from "./scaling";
 
 /** An open-ended bag of stat name -> value. Also carries `triggers` once calculated. */
@@ -38,7 +37,7 @@ interface StatsBuff {
 /** Everything `calculateStats` reads. Plain data: a character's fields, not the character. */
 export interface StatsInput {
   baseStats: StatBag;
-  /** Current stats. Only hp, mp, sp and exp are carried over. */
+  /** Current stats. Only hp, mp and exp are carried over. */
   stats: StatBag;
   equipment?: Record<string, StatsItem | null | undefined>;
   abilities?: Record<string, StatsItem | null | undefined>;
@@ -122,10 +121,8 @@ export function getBaseStats({ level = 1, charClass }: { level?: number; charCla
     magicFind: 1,
     regenHp: 1,
     regenMp: 1,
-    regenSp: 1,
     maxHp: 30,
     maxMp: 10,
-    maxSp: 20,
     maxExp: PLAYER_BASE_EXP,
     ...(isWarrior ? { fireResistance: 10 } : {}),
   };
@@ -178,7 +175,7 @@ function calculateHandStats(
   const setList: Record<string, number> = {};
   const activeSets: string[] = [];
 
-  const current = Object.keys(player.stats).length ? player.stats : { hp: 0, mp: 0, sp: 0, exp: 0 };
+  const current = Object.keys(player.stats).length ? player.stats : { hp: 0, mp: 0, exp: 0 };
 
   if (!ns.triggers) {
     ns.triggers = [];
@@ -284,7 +281,6 @@ function calculateHandStats(
 
   ns.maxHp = ns.maxHp + ns.vitality * HP_PER_VITALITY;
   ns.maxMp = ns.maxMp + ns.intelligence * 3;
-  ns.maxSp = ns.maxSp + Math.floor(ns.vitality * SP_PER_VITALITY);
   ns.magicFind = ns.magicFind || 0;
   ns.maxExp = ns.maxExp || 0;
   ns.exp = current.exp || 0;
@@ -297,7 +293,7 @@ function calculateHandStats(
   ns.castDelay = ns.castDelay || 1000;
   ns.regenHp = (ns.regenHp || 1) + Math.floor(ns.vitality / 20);
   ns.regenMp = (ns.regenMp || 1) + Math.floor(ns.intelligence / 20);
-  ns.regenSp = ns.regenSp || 1;
+  ns.chargeSpeed = ns.chargeSpeed || 0;
   ns.armorPierce = ns.armorPierce || 0;
   ns.defense = ns.defense + Math.floor(ns.strength / 2);
   ns.critChance = ns.critChance + ns.dexterity * CRIT_PER_DEXTERITY;
@@ -305,7 +301,6 @@ function calculateHandStats(
   ns.dodgeChance = ns.dodgeChance + ns.dexterity * DODGE_PER_DEXTERITY;
   ns.hpSteal = ns.hpSteal || 0;
   ns.mpSteal = ns.mpSteal || 0;
-  ns.spSteal = ns.spSteal || 0;
 
   // Capped values
   if (ns.walkSpeed < 15) ns.walkSpeed = 15;
@@ -358,9 +353,6 @@ function calculateHandStats(
   if (current.mp <= 0) ns.mp = shouldHeal ? ns.maxMp : 0;
   else if (current.mp > ns.maxMp) ns.mp = ns.maxMp;
   else ns.mp = current.mp;
-  if (current.sp <= 0) ns.sp = shouldHeal ? ns.maxSp : 0;
-  else if (current.sp > ns.maxSp) ns.sp = ns.maxSp;
-  else ns.sp = current.sp;
 
   return { stats: ns, activeSets };
 }

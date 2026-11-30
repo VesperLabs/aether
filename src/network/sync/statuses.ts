@@ -9,7 +9,7 @@ import { encodeTickVitals, type TickVitals } from "./vitals";
 export interface CharacterStatus {
   id: string;
   state: Record<string, unknown>;
-  /** Current and max hp, mp and sp: see `encodeTickVitals`. */
+  /** Current and max hp and mp: see `encodeTickVitals`. */
   v: TickVitals;
 }
 

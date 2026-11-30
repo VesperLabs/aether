@@ -61,7 +61,6 @@ declare global {
     HERO_ATTACK_COUNT: CustomEvent<number>;
     HERO_ATTACK_START: CustomEvent<AbilitySlot | undefined>;
     /** Dodge button pressed (shows the aimer) and released (rolls). */
-    HERO_DODGE_START: Event;
     HERO_DODGE: Event;
     HERO_ABILITY: CustomEvent<AbilitySlot>;
     HERO_USE_ITEM: CustomEvent<ItemEventDetail>;

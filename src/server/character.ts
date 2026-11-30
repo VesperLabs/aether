@@ -80,8 +80,10 @@ export class ServerCharacter extends CharacterModel {
     abilitySlot?: AbilitySlot,
     hand?: Hand,
     ability?: AbilityDetails,
+    /** When the hit landed, if it was held back (see `npc-hits.ts`): dodges are judged then. */
+    hitAt?: number,
   ): Array<Hit> {
-    return applyDamage(this, victim, abilitySlot, hand, ability);
+    return applyDamage(this, victim, abilitySlot, hand, ability, hitAt);
   }
   /** `isHealing` false: damage over time still ticks, nothing heals. */
   doRegen(isHealing = true) {
@@ -94,7 +96,6 @@ export class ServerCharacter extends CharacterModel {
   fillHpMp(): void {
     this.stats.hp = this.stats.maxHp;
     this.stats.mp = this.stats.maxMp;
-    this.stats.sp = this.stats.maxSp;
   }
   assignExp(amount: number): boolean {
     if (!Number.isInteger(amount)) return false;

@@ -11,7 +11,6 @@ import {
   hasWeaponRight,
   isBareHanded,
   isDualWielding,
-  type HandEquipment,
   type WeaponHolder,
 } from "./weapons";
 
@@ -62,7 +61,7 @@ export function isOutOfCombat(lastCombat: number, now: number) {
 
 /**
  * Which swing comes next: dual-wielders and bare fists alternate the right hand (1) and the left
- * (2); everyone else, and bows, always swing 1. Feeds `getAttackSpCost` so costs shown match the next swing.
+ * (2); everyone else, and bows, always swing 1.
  */
 export function getNextAttackCount(lastAttackCount: number | undefined, character: WeaponHolder) {
   if (hasRangedWeapon(character)) return 1;
@@ -70,45 +69,17 @@ export function getNextAttackCount(lastAttackCount: number | undefined, characte
   return lastAttackCount === 1 ? 2 : 1;
 }
 
-/** SP an attack costs. Count 1 is the right hand (or the left if it has none), 2 is the left. */
-export function getAttackSpCost(visibleEquipment: HandEquipment | null | undefined, count: number) {
-  /* Count 1 swings the right hand, or the left when only the left holds something */
-  const weapon =
-    count === 1
-      ? (visibleEquipment?.handRight ?? visibleEquipment?.handLeft)
-      : count === 2
-        ? visibleEquipment?.handLeft
-        : undefined;
-  /* An empty hand is a fist, which costs the base stamina */
-  if (weapon) return weapon.stats?.spCost ?? 0;
-  return 1;
-}
-
 /** Whether a character has the resources for these costs. HP must stay above its cost, so paying can't kill. */
 export function canAffordCosts(
-  stats: { hp?: number; mp?: number; sp?: number } | null | undefined,
-  costs: { hp?: number; mp?: number; sp?: number },
+  stats: { hp?: number; mp?: number } | null | undefined,
+  costs: { hp?: number; mp?: number },
 ) {
-  return (
-    (stats?.mp ?? 0) >= (costs.mp ?? 0) &&
-    (stats?.hp ?? 0) > (costs.hp ?? 0) &&
-    hasStaminaFor(stats?.sp, costs.sp ?? 0)
-  );
+  return (stats?.mp ?? 0) >= (costs.mp ?? 0) && (stats?.hp ?? 0) > (costs.hp ?? 0);
 }
 
-/** Whether there's the SP to pay a cost. Only abilities are gated; swings just drain SP. */
-export function hasStaminaFor(sp: number | null | undefined, spCost: number) {
-  return (sp ?? 0) >= spCost;
-}
-
-/**
- * What an attack's ability costs on top of the weapon's SP cost (`getAttackSpCost`, charged
- * separately). Missing costs are 0.
- */
-export function getAbilityCosts(
-  stats: { mpCost?: number; hpCost?: number; spCost?: number } | null | undefined,
-) {
-  return { mp: stats?.mpCost || 0, hp: stats?.hpCost || 0, sp: stats?.spCost || 0 };
+/** What an attack's ability costs. Missing costs are 0. */
+export function getAbilityCosts(stats: { mpCost?: number; hpCost?: number } | null | undefined) {
+  return { mp: stats?.mpCost || 0, hp: stats?.hpCost || 0 };
 }
 
 export interface AttackActionInput {

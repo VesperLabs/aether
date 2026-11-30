@@ -29,7 +29,7 @@ interface SavedPlayer {
   direction?: string;
   gold?: unknown;
   npcKills?: unknown;
-  stats?: { hp?: number; mp?: number; sp?: number; exp?: number };
+  stats?: { hp?: number; mp?: number; exp?: number };
   equipment?: Record<string, Item | null | undefined>;
   inventory?: (Item | null)[];
   baseStats?: unknown;

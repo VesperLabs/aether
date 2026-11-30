@@ -15,6 +15,7 @@ import {
   getMeleeSwing,
   getSpellShape,
   getSwingActiveMs,
+  getSwingVisibleMs,
   getSwingShape,
   planSwing,
   usesLeftHand,
@@ -181,7 +182,9 @@ export class Spell implements EffectSource {
         isEmptyHand: !held,
         bodyPivotY: swing.y - caster.y,
         scale: caster.profile?.scale ?? 1,
-        visibleMs: shape.visibleMs,
+        visibleMs: getSwingVisibleMs(shape.visibleMs, this.action, (count) =>
+          caster.getFullAttackDelay(count),
+        ),
       });
       this.maxActiveTime = getSwingActiveMs(this.swing, this.maxActiveTime);
     }

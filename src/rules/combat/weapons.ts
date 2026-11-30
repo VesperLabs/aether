@@ -4,10 +4,10 @@ import { RANGE_MULTIPLIER, UNARMED_RANGE } from "./constants";
 /** What a hand is holding. Only the fields the weapon rules read. */
 interface HeldItem {
   type?: string;
-  stats?: { range?: number; spCost?: number } | null;
+  stats?: { range?: number } | null;
 }
 
-export interface HandEquipment {
+interface HandEquipment {
   handLeft?: HeldItem | null;
   handRight?: HeldItem | null;
 }

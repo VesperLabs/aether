@@ -1,17 +1,15 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { Box, GLASS_WASH_LAYER, Text, resourceToken } from "@/ui";
+import { Box, GLASS_WASH_LAYER, Text } from "@/ui";
 
 export interface ResourceCosts {
   hp?: number;
   mp?: number;
-  sp?: number;
 }
 
 /** Each cost is coloured like its bar in the hero HUD; mana a shade lighter, to read on the button. */
 const COST_COLORS = [
   ["hp", "red.500"],
   ["mp", "blue.400"],
-  ["sp", resourceToken("sp")],
 ] as const;
 
 /** Where the pills sit on the button's rim: centred on its top-right, in degrees up from the right. */

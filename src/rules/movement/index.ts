@@ -37,9 +37,9 @@ export {
 export {
   DODGE_COOLDOWN,
   DODGE_DURATION,
-  DODGE_SP_COST,
   canDodge,
-  getDodgeReadiness,
+  getHitGraceMs,
+  getWindupSeenMs,
   getDodgeVelocity,
   DODGE_DISTANCE,
   isDodgeInvulnerable,

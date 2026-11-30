@@ -1,11 +1,10 @@
 import { distanceTo } from "@/rules/world";
-import { getAbilityCosts, getCastAction, hasStaminaFor } from "@/rules/combat";
-import type { AbilitySlot } from "@/rules/spells";
+import { getCastAction } from "@/rules/combat";
 import { getSpinDirection } from "@/client/input/spin-direction";
 import type { Player } from "./player";
 import { Spell } from "./spell";
 import { playAttackLunge } from "./hit-impact";
-import { playCastBar, stopCastBar } from "./cast-bar";
+import { playCastBar, releaseCastBar, stopCastBar } from "./cast-bar";
 import type { LootItem } from "./loot-item";
 
 const PLAYER_GRAB_RANGE = 32;
@@ -22,12 +21,6 @@ export interface AttackArgs extends CastArgs {
   direction?: string;
 }
 
-/** Whether the hero has the SP for this attack's ability. The weapon's cost never blocks a swing. */
-export function hasStaminaForAttack(player: Player, count: number, abilitySlot?: AbilitySlot) {
-  const { stats } = player.getAttackActionName({ count, abilitySlot });
-  return hasStaminaFor(player.stats?.sp, getAbilityCosts(stats).sp);
-}
-
 export function doAttack(player: Player, { count, castAngle, direction, abilitySlot }: AttackArgs) {
   const { state, isHero } = player;
   const { isDead, isAttacking, isHoldingAttack } = state ?? {};
@@ -36,7 +29,6 @@ export function doAttack(player: Player, { count, castAngle, direction, abilityS
   if (isHero) {
     if (!player.canAttack() || isDead || isAttacking || !isHoldingAttack) return;
     if (!player.canCastSpell(abilitySlot)) return;
-    if (!hasStaminaForAttack(player, count, abilitySlot)) return;
   }
 
   const { action, spellName } = player.getAttackActionName({ count, abilitySlot });
@@ -76,16 +68,17 @@ export function beginCast(player: Player, castMs: number) {
   playCastBar(player, castMs, "cast");
 }
 
-/** The timed spell stopped, by landing or being cancelled. */
-export function endCast(player: Player) {
+/** The timed spell stopped: landed, its bar is spent; called off, it empties at once. */
+export function endCast(player: Player, isLanded = false) {
   player.isCasting = false;
   player.castPose = undefined;
-  stopCastBar(player);
+  if (isLanded) releaseCastBar(player);
+  else stopCastBar(player);
 }
 
 /** A timed spell fired. The server has charged for it, so this only draws it. */
 export function landCast(player: Player, { abilitySlot, castAngle }: CastArgs) {
-  endCast(player);
+  endCast(player, true);
   /* Only now, briefly, as it goes off */
   holdCastPose(player, CAST_POSE_MS);
   const ability = player.getAbilityDetails(abilitySlot);

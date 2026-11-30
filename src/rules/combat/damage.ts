@@ -16,12 +16,21 @@ export interface ElementalResult {
   elements: string[];
 }
 
-/** Rolls each element's damage range and applies the victim's resistances (a percentage). */
+/**
+ * Each element's damage from its range, then the victim's resistances (a percentage). With
+ * `charge` (a charged swing, 0 to 1) it slides from min to max as weapon damage does; without
+ * (spells, NPCs) it's rolled.
+ */
 export function calculateElementalDamage(
   eleDamages: ElementalDamages,
   victimStats: StatBag,
   rng: Rng,
+  charge?: number,
 ): ElementalResult {
+  const inRange = (min: number, max: number) =>
+    charge === undefined
+      ? randomInt(rng, min, max)
+      : Math.round(min + (Math.max(min, max) - min) * Math.min(1, Math.max(0, charge)));
   const {
     minFireDamage = 0,
     maxFireDamage = 0,
@@ -37,13 +46,11 @@ export function calculateElementalDamage(
     waterDamagePercent = 0,
   } = eleDamages;
 
-  const fireDamageRoll =
-    randomInt(rng, minFireDamage, maxFireDamage) * (1 + fireDamagePercent / 100);
-  const lightDamageRoll = randomInt(rng, minLightDamage, maxLightDamage);
-  const waterDamageRoll =
-    randomInt(rng, minWaterDamage, maxWaterDamage) * (1 + waterDamagePercent / 100);
-  const earthDamageRoll = randomInt(rng, minEarthDamage, maxEarthDamage);
-  const holyDamageRoll = randomInt(rng, minHolyDamage, maxHolyDamage);
+  const fireDamageRoll = inRange(minFireDamage, maxFireDamage) * (1 + fireDamagePercent / 100);
+  const lightDamageRoll = inRange(minLightDamage, maxLightDamage);
+  const waterDamageRoll = inRange(minWaterDamage, maxWaterDamage) * (1 + waterDamagePercent / 100);
+  const earthDamageRoll = inRange(minEarthDamage, maxEarthDamage);
+  const holyDamageRoll = inRange(minHolyDamage, maxHolyDamage);
 
   const fireResistance = (victimStats.fireResistance || 0) / 100;
   const lightResistance = (victimStats.lightResistance || 0) / 100;
@@ -82,18 +89,15 @@ export function calculateElementalDamage(
 }
 
 /**
- * Weapon damage between min and max. With `staminaRatio` (a player's swing: sp / maxSp when it
- * swung) it is set by stamina, min on an empty bar and max on a full one, on an ease-out curve so
- * a half-full bar still hits for 75% of the way to max and only a nearly empty one drops off hard.
- * Without it (NPCs) it's rolled.
+ * Weapon damage between min and max. With `charge` (a player's swing, 0 to 1: see `getCharge`)
+ * it slides from min on a tap to max on a full charge. Without it (NPCs) it's rolled.
  */
-export function calculateWeaponDamage(attacker: StatBag, rng: Rng, staminaRatio?: number): number {
+export function calculateWeaponDamage(attacker: StatBag, rng: Rng, charge?: number): number {
   const min = attacker.minDamage || 0;
   const max = Math.max(min, attacker.maxDamage || 0);
-  if (staminaRatio === undefined) return randomInt(rng, min, max);
-  const ratio = Math.min(1, Math.max(0, staminaRatio));
-  const eased = 1 - (1 - ratio) ** 2;
-  return Math.round(min + (max - min) * eased);
+  if (charge === undefined) return randomInt(rng, min, max);
+  const ratio = Math.min(1, Math.max(0, charge));
+  return Math.round(min + (max - min) * ratio);
 }
 
 export type AttackRoll =
@@ -115,14 +119,14 @@ export type AttackRoll =
  * Resolves one weapon attack: dodge, block, crit, then damage. Rolls dodge, block and crit
  * in that order whatever happens, then the elemental rolls only if the attack lands.
  * `effects` are extra stats from an attack-spell (like flame-slash) added to the attacker's.
- * `staminaRatio` sets a player's weapon damage (see `calculateWeaponDamage`).
+ * `charge` sets a player's weapon damage (see `calculateWeaponDamage`).
  */
 export function rollAttack(
   attacker: StatBag,
   victim: StatBag,
   effects: StatBag | undefined,
   rng: Rng,
-  staminaRatio?: number,
+  charge?: number,
 ): AttackRoll {
   const mergedStats = mergeAndAddValues(attacker, effects);
 
@@ -130,7 +134,7 @@ export function rollAttack(
   const blockRoll = randomInt(rng, 1, 100);
   const critRoll = randomInt(rng, 1, 100);
 
-  const damage = calculateWeaponDamage(attacker, rng, staminaRatio);
+  const damage = calculateWeaponDamage(attacker, rng, charge);
 
   /* Armor pierce ignores that much of the victim's defense; what is left has diminishing returns */
   const effectiveDefense = Math.max(0, (victim.defense || 0) - (attacker.armorPierce || 0));
@@ -147,7 +151,7 @@ export function rollAttack(
   }
 
   /* Holy ignores resistances */
-  const elemental = calculateElementalDamage(mergedStats, victim, rng);
+  const elemental = calculateElementalDamage(mergedStats, victim, rng, charge);
   const { elements } = elemental;
   const eleDamage = elemental.eleDamage + elemental.holyDamage;
   if (elemental.holyDamage > 0) elements.push("holy");

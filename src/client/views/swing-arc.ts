@@ -10,7 +10,14 @@ export type SwingHand = "handLeft" | "handRight";
 /** The swing each character is in the middle of, so their weapon can follow the blade. */
 const activeSwings = new WeakMap<
   object,
-  { arc: SwingArc; hand: SwingHand; artDegrees: number; endAngle?: number; endedAt?: number }
+  {
+    arc: SwingArc;
+    hand: SwingHand;
+    artDegrees: number;
+    clockwise: boolean;
+    endAngle?: number;
+    endedAt?: number;
+  }
 >();
 /** Once the attack pose ends, how long the weapon takes to turn back to its idle pose, in ms. */
 const RETURN_MS = 50;
@@ -18,7 +25,7 @@ const RETURN_MS = 50;
 /**
  * The rotation (degrees) a swinging weapon is drawn at, keeping its pose's flips so it never
  * flips mid-swing. It follows the blade, holds where the swing ended for the rest of the attack
- * (`isAttacking`), then turns back to the idle pose's rotation. Undefined when `hand` is not
+ * (`isAttacking`), then turns back to the idle pose's rotation the way it came. Undefined when `hand` is not
  * swinging. The weapon stays in the hand: its art's handle is the sprite's centre.
  */
 export function getSwingWeaponAngle(
@@ -40,7 +47,10 @@ export function getSwingWeaponAngle(
     return undefined;
   }
   const swung = swing.endAngle - artAngle;
-  const turn = Phaser.Math.Angle.ShortestBetween(swung, pose.rotation ?? 0);
+  /* Unwinds back along the swing, never on around in the same direction */
+  const swingTurn = swing.clockwise ? 1 : -1;
+  let turn = Phaser.Math.Angle.ShortestBetween(swung, pose.rotation ?? 0);
+  if (turn * swingTurn > 0) turn -= 360 * swingTurn;
   return swung + turn * Phaser.Math.Easing.Sine.Out(t);
 }
 
@@ -90,7 +100,7 @@ export class SwingArc extends Phaser.GameObjects.Graphics {
     this.setBlendMode(Phaser.BlendModes.ADD);
     if (options.wielder) {
       const { character, hand, artDegrees } = options.wielder;
-      activeSwings.set(character, { arc: this, hand, artDegrees });
+      activeSwings.set(character, { arc: this, hand, artDegrees, clockwise: options.clockwise });
     }
     this.tween = scene.tweens.add({
       targets: this,

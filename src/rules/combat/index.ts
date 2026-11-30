@@ -6,13 +6,12 @@ export {
   getAttackActionName,
   getShownAction,
   getCastAction,
-  getAttackSpCost,
   getNextAttackCount,
-  hasStaminaFor,
   getCooldown,
   getSwingDelay,
   isOutOfCombat,
 } from "./attack";
+export { BASE_CHARGE_TIME, getCharge, getChargeTime } from "./charge";
 export { calculateElementalDamage, calculateWeaponDamage, rollAttack } from "./damage";
 export type { ElementalDamages, ElementalResult } from "./damage";
 export { calculateDrains, mergeDrainHits } from "./drain";

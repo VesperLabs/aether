@@ -59,7 +59,6 @@ export class Damage extends Container {
         this.dt.setTint(0xd8b4fe); // purple.300
         break;
       case "mp":
-      case "sp":
         /* Only drains show a number; regen and costs stay quiet */
         if (!hit.isDrain) {
           this.setVisible(false);
