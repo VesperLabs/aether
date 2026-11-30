@@ -36,3 +36,33 @@ describe("findSpellHits", () => {
     expect(findSpellHits({ ...melee, direction: "right" })).toEqual(["a"]);
   });
 });
+
+describe("a swing at a foe pressed against the swinger's feet", () => {
+  /* A dagger's wedge, facing down from the hand above the feet: too short to reach a small foe below */
+  const dagger: SpellHitInput = {
+    shape: { kind: "sector", x: -5, y: -5, radius: 16, from: 15, span: 150 },
+    victims: [
+      { id: "bee", x: 0, y: 16, isDead: false, bodySize: 4, hitBoxSize: { width: 8, height: 8 } },
+    ],
+    hitIds: [],
+    allowedTargets: ["enemy"],
+    caster: { id: "c", x: 0, y: 0, isPlayer: true, bodySize: 8 },
+    direction: "down",
+    isMeleeAttack: true,
+  };
+
+  it("always hits it, however short the weapon", () => {
+    expect(findSpellHits(dagger)).toEqual(["bee"]);
+  });
+  it("only in front, and only touching", () => {
+    const behind = { ...dagger.victims[0], y: -16 };
+    const away = { ...dagger.victims[0], y: 40 };
+    expect(findSpellHits({ ...dagger, victims: [behind] })).toEqual([]);
+    expect(findSpellHits({ ...dagger, victims: [away] })).toEqual([]);
+  });
+  it("needs the swinger's feet to know what touches them", () => {
+    expect(findSpellHits({ ...dagger, caster: { ...dagger.caster, bodySize: undefined } })).toEqual(
+      [],
+    );
+  });
+});

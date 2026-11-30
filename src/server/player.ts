@@ -15,6 +15,7 @@ import { canHitNpc, canHitPlayer } from "@/rules/spells";
 import type { Npc } from "./npc";
 import { isAlly } from "./allegiance-adapter";
 import { createSpell } from "./spell-adapter";
+import { rollShotPierce } from "./shot-pierce";
 import { vanish } from "./stealth";
 import { updateCast, type PlayerCast } from "./player-cast";
 import { PLAYER_DEFAULT_SPAWN } from "./auth/character-defaults";
@@ -103,18 +104,18 @@ export class Player extends ServerCharacter {
   }
   /** The timed spell being cast, if any. */
   pendingCast?: PlayerCast;
-  /** Swings if the attack is ready and affordable. Returns whether it swung. */
-  doAttack({ count, direction, castAngle, abilitySlot }: PlayerAttackRequest): boolean {
+  /** Swings if the attack is ready and affordable: how it went (a shot's pierce), or undefined. */
+  doAttack({ count, direction, castAngle, abilitySlot }: PlayerAttackRequest) {
     const { room } = this ?? {};
 
-    if (this?.hasBuff("stun")) return false;
-    if (this?.state?.isDead) return false;
+    if (this?.hasBuff("stun")) return undefined;
+    if (this?.state?.isDead) return undefined;
     const { roomName } = this;
-    if (!roomName) return false;
+    if (!roomName) return undefined;
 
     /* Serverside attack may not actually be ready. */
     const { percentageRemaining } = this.checkAttackReady();
-    if (percentageRemaining > 5) return false;
+    if (percentageRemaining > 5) return undefined;
 
     const { stats, ...spellDetails } = this.getAttackActionName({ count, abilitySlot });
     const costs = getAbilityCosts(stats);
@@ -142,15 +143,9 @@ export class Player extends ServerCharacter {
 
     this.dispelBuffsByProperty("dispelBeforeAttack");
 
-    if (room)
-      createSpell(room, {
-        caster: this,
-        //target: targetPlayer,
-        castAngle,
-        abilitySlot,
-        ...spellDetails,
-      });
-    return true;
+    const pierce = rollShotPierce(this, swingStats);
+    if (room) createSpell(room, { caster: this, castAngle, abilitySlot, pierce, ...spellDetails });
+    return { pierces: pierce.count };
   }
   modifyStatIfCostExists(statType: string, cost: number) {
     if (cost > 0) {

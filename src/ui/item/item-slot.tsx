@@ -1,7 +1,7 @@
 import { useState, useEffect, useEffectEvent, useRef, memo } from "react";
 import { useDoubleTap } from "use-double-tap";
 import type { ThemeUIStyleObject } from "theme-ui";
-import { itemEffects, resolveAsset, type BuiltItem } from "@/content";
+import { weaponEffects, resolveAsset, type BuiltItem } from "@/content";
 import type { FullCharacterWire } from "@/network";
 import { Box, Icon, isMobile, Portal, RomanNumeral, theme, useAssetArt } from "@/ui/kit";
 import { SLOT_SIZE, STYLE_NON_EMPTY, STYLE_SLOT_EMPTY } from "./slot-style";
@@ -150,7 +150,7 @@ export const ItemSlot = memo(
         : null,
     );
 
-    const elements = item?.type === "weapon" ? itemEffects(item) : [];
+    const elements = weaponEffects(item);
     const asset =
       elements.length > 0 && item
         ? resolveAsset(item, profile ? { profile } : DEFAULT_ASSET_USER)

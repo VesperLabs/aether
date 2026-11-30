@@ -35,11 +35,11 @@ export type ItemEffect = "fire" | "water" | "light" | "earth" | "holy";
 const WEAPONS = ["weapon", "ranged"] as const;
 
 /**
- * Every trigger mod fires on 15% of hits (of a medium-speed swing; see `TriggerDefinition`), so it
- * shows up every fight. A "when you hit" mod goes on weapons; a "when you're hurt" one on anything
- * but.
+ * Every trigger mod fires on 20% of fully charged hits, less on quicker ones (see
+ * `getProcScale`), so five copies (an intrinsic and four slotted) reach 100%. A "when you hit" mod
+ * goes on weapons; a "when you're hurt" one on anything but.
  */
-const PERCENT = 15;
+const PERCENT = 20;
 
 const onHit = (type: "buff" | "debuff", name: TriggerDefinition["name"], level = 1) =>
   [{ event: "onAttackHit", type, name, level, percent: PERCENT }] as TriggerDefinition[];
@@ -235,6 +235,15 @@ const MODS = {
     triggers: onHit("debuff", "stun"),
     types: ["weapon"],
   },
+  skewering: {
+    label: "Skewering",
+    power: "major",
+    /* A shot's arrow goes on through everyone it meets, instead of sticking in the first */
+    triggers: [
+      { event: "onShoot", type: "pierce", name: "pierce", level: 1, percent: PERCENT },
+    ] as TriggerDefinition[],
+    types: ["ranged"],
+  },
   slowing: {
     label: "Slowing",
     power: "major",
@@ -352,6 +361,13 @@ export function itemEffects(
     (name) => name && (MODS as Record<string, ModDefinition>)[name]?.effect,
   );
   return [...new Set(effects.filter((effect): effect is ItemEffect => !!effect))];
+}
+
+/** The elements a weapon, melee or ranged, shows: none for any other item. */
+export function weaponEffects(
+  item: { type?: string; fixedMod?: string; mods?: readonly (string | null)[] } | null | undefined,
+): ItemEffect[] {
+  return item?.type === "weapon" || item?.type === "ranged" ? itemEffects(item) : [];
 }
 
 /** The gear `name` can go on. */

@@ -5,6 +5,7 @@ import type { Player } from "./player";
 import { Spell } from "./spell";
 import { playAttackLunge } from "./hit-impact";
 import { playCastBar, releaseCastBar, stopCastBar } from "./cast-bar";
+import { trackShot } from "./shot-pierce";
 import type { LootItem } from "./loot-item";
 
 const PLAYER_GRAB_RANGE = 32;
@@ -19,9 +20,14 @@ export interface CastArgs {
 export interface AttackArgs extends CastArgs {
   count: number;
   direction?: string;
+  /** How many foes another player's shot pierces (the hero's own is told after, see `shot-pierce`). */
+  pierces?: number;
 }
 
-export function doAttack(player: Player, { count, castAngle, direction, abilitySlot }: AttackArgs) {
+export function doAttack(
+  player: Player,
+  { count, castAngle, direction, abilitySlot, pierces }: AttackArgs,
+) {
   const { state, isHero } = player;
   const { isDead, isAttacking, isHoldingAttack } = state ?? {};
 
@@ -52,9 +58,9 @@ export function doAttack(player: Player, { count, castAngle, direction, abilityS
 
   playAttackLunge(player, player.direction);
   // draw our physical animation.
-  player.scene.add.existing(
-    new Spell(player.scene, { id: null, caster: player, spellName, castAngle, action }),
-  );
+  const shot = new Spell(player.scene, { id: null, caster: player, spellName, castAngle, action });
+  player.scene.add.existing(shot);
+  trackShot(player, shot, pierces);
 }
 
 function holdCastPose(player: Player, ms: number) {

@@ -3,7 +3,7 @@ import {
   getBody,
   getCatalogItem,
   ITEM_CATALOG,
-  itemEffects,
+  weaponEffects,
   resolveAsset,
   type AnyItemRef,
   type AssetDefinition,
@@ -188,7 +188,7 @@ const ITEM_CARDS: FeaturedCard[] = Object.values(ITEM_CATALOG).flatMap((item) =>
           asset={asset}
           tint={item.tint}
           size={ITEM_SIZE}
-          elements={item.type === "weapon" ? itemEffects(item) : []}
+          elements={weaponEffects(item)}
         />
       ),
     },

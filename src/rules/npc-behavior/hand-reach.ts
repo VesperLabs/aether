@@ -76,6 +76,7 @@ function swingHits(at: Body, target: Body, swing: NpcNextSwing, direction: Cardi
     isPunching: false,
     isUppercut: swing.isUppercut,
     bodyPivotY: dy,
+    bodyCenterY: swing.bodyCenterY,
     visibleMs: 0,
     scale: swing.scale,
   });

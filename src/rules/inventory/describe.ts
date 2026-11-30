@@ -15,6 +15,7 @@ import {
   type BuffName,
   type TriggerDefinition,
 } from "@/content";
+import { getPierceKeep, getProcChance, getProcScale } from "@/rules/combat";
 import { formatStats, isSwingStat, type FormattedStat } from "@/rules/stats";
 import { CONSUMABLES_BASES } from "./constants";
 import { itemHasRequiredStats } from "./requirements";
@@ -65,7 +66,9 @@ export interface TriggerLine {
   name: string;
   level: number;
   chancePercent: number;
-  when: "hit" | "hurt";
+  /** Its chance on a tap and on a full charge (of the hit that sets it off). */
+  chanceRange?: [tap: number, full: number];
+  when: "hit" | "hurt" | "shot";
   /** A card's mod: the buff's level is the tier of the gear it goes in. */
   perTier?: boolean;
   /** What the buff or debuff does at that level: its duration and stats. */
@@ -199,15 +202,41 @@ function without(total: Record<string, StatValue> = {}, part: Record<string, num
 }
 
 /** One line per trigger, copies of the same one merged: their chances added, as they roll. */
+/** A trigger's chance on a tap and on a full charge, to a tenth of a percent. */
+function chanceRange(percent: number): [number, number] {
+  const at = (charge: number) => Math.round(getProcChance(percent, getProcScale(charge)) * 10) / 10;
+  return [at(0), at(1)];
+}
+
+/** Each trigger says how likely it is, from a tap to a full charge. */
+/**
+ * What a pierce does at `level`: how much of its damage an arrow loses from one foe to the next.
+ * On a card (`perTier`), how much less each tier loses.
+ */
+function pierceLines(level: number, perTier: boolean): StatLine[] {
+  const percent = (share: number) => `${Math.round(share * 100)}%`;
+  const step = getPierceKeep(1) - getPierceKeep(0);
+  return [
+    {
+      label: "falloff",
+      value: `-${percent(1 - getPierceKeep(level))}`,
+      ...(perTier && { note: `(-${percent(step)}/tier)` }),
+    },
+  ];
+}
+
 function triggerLines(triggers: readonly TriggerDefinition[] = [], perTier = false): TriggerLine[] {
   return mergeTriggers(triggers).map((t) => ({
-    /* Only a buff that grows with its level grows with the gear's tier */
-    ...(perTier && growsWithLevel(buffList[t.name as BuffName]) && { perTier }),
+    /* Only a buff that grows with its level grows with the gear's tier (a pierce always does) */
+    ...(perTier &&
+      (t.type === "pierce" || growsWithLevel(buffList[t.name as BuffName])) && { perTier }),
     name: t.name,
     level: t.level,
     chancePercent: Math.round(t.percent * 10) / 10,
-    when: t.event === "onAttackHit" ? "hit" : "hurt",
-    stats: buffLines(t.name, t.level, perTier),
+    chanceRange: chanceRange(t.percent),
+    when: t.event === "onAttackHit" ? "hit" : t.event === "onShoot" ? "shot" : "hurt",
+    stats:
+      t.type === "pierce" ? pierceLines(t.level, perTier) : buffLines(t.name, t.level, perTier),
   }));
 }
 

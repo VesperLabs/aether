@@ -1,6 +1,8 @@
 import { areAllies } from "@/rules/allegiance";
 import { findSpellHits, getSpell, piercesThrough, takeHits, toSpellVictims } from "@/rules/spells";
 import { isBallSpell } from "./ball-sheet";
+import { piercesFoe } from "./shot-pierce";
+import { stickArrow } from "./stuck-arrow";
 import type { Player } from "./player";
 
 /** What a flying spell on screen needs to know whether it has stopped on someone. */
@@ -12,6 +14,8 @@ interface FlyingSpell {
   bodySize: number;
   spellName: string;
   caster: Player;
+  /** The attack that loosed it: which hand's bow it came from. */
+  action: string;
   /** What it's drawn as: a thrown ball's frame carries on as the ball its target struggles in. */
   spell: Phaser.GameObjects.Sprite;
 }
@@ -53,7 +57,8 @@ function stoppedOn(spell: FlyingSpell): Player | undefined {
     const victim = characters.find((c) => c.id === id);
     if (!victim) return false;
     const isOnSide = areAllies(sideOf(caster), sideOf(victim));
-    return definition.targets.includes(isOnSide ? "ally" : "enemy");
+    /* A shot whose pierce went off goes on through as many foes as the server rolled */
+    return definition.targets.includes(isOnSide ? "ally" : "enemy") && !piercesFoe(spell, id);
   };
   const [stopper] = takeHits(overlapped, { pierces: false, mayTouch }).hits;
   return characters.find((c) => c.id === stopper);
@@ -61,10 +66,12 @@ function stoppedOn(spell: FlyingSpell): Player | undefined {
 
 /**
  * Whether a spell that doesn't pierce has stopped on someone (see `stoppedOn`). A thrown ball that
- * did is handed to them, so it stays on screen until the capture it starts shows.
+ * did is handed to them, so it stays on screen until the capture it starts shows; an arrow sticks.
  */
 export function hasStoppedOnSomeone(spell: FlyingSpell) {
   const stopper = stoppedOn(spell);
   if (stopper && isBallSpell(spell.spellName)) stopper.captureBall?.catchThrown(spell.spell);
+  /* An arrow sticks in them a moment */
+  if (stopper && spell.spellName === "attack-ranged") stickArrow(stopper, spell);
   return !!stopper;
 }

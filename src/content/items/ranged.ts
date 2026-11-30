@@ -4,7 +4,7 @@ export const rangedFamilies = {
   shortBow: {
     type: "ranged",
     texture: "ranged-shortBow",
-    stats: { range: 4.5, attackDelay: 700, chargeTime: 900, minDamage: 0.8, maxDamage: 2.2 },
+    stats: { range: 4.5, attackDelay: 700, chargeTime: 900, minDamage: 1.2, maxDamage: 3 },
     requirements: { dexterity: 3 },
     tiers: [
       {
@@ -22,7 +22,7 @@ export const rangedFamilies = {
   longBow: {
     type: "ranged",
     texture: "ranged-longBow",
-    stats: { range: 7, attackDelay: 900, chargeTime: 1200, minDamage: 0.8, maxDamage: 2.6 },
+    stats: { range: 7, attackDelay: 900, chargeTime: 1200, minDamage: 1.6, maxDamage: 4 },
     requirements: { dexterity: 3 },
     tiers: [
       { key: "longBow", name: "Long Bow", flavor: "A tall bow with a long reach." },
@@ -47,6 +47,14 @@ export const rangedUniques = {
     flavor: "Its arrows hook in and don't come out clean.",
     tint: "0x99EE66",
     mod: "venomous",
+  },
+  heartseeker: {
+    family: "longBow",
+    tier: 2,
+    name: "Heartseeker",
+    flavor: "Its arrows don't stop at the first heart they find.",
+    tint: "0xEE6677",
+    mod: "skewering",
   },
   stickyWicket: {
     family: "shortBow",

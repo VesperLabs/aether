@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { decodeTickVitals } from "@/network/sync";
-import { BASE_CHARGE_TIME } from "@/rules/combat";
+import { getChargeTime } from "@/rules/combat";
 import { applyAttackDamage, applySpellDamage } from "@/server/character-combat";
 import { once, startTestServer, type TestServer } from "./test-server";
 
@@ -111,8 +111,9 @@ describe("charging", () => {
 
   it("holding fills the charge on the server's clock, full after the charge time", async () => {
     const { socket, player } = await login("warrior");
+    const chargeTime = getChargeTime(player.stats);
     socket.emit("updateState", { isHoldingAttack: true });
-    await server.run(socket, BASE_CHARGE_TIME / 2);
+    await server.run(socket, chargeTime / 2);
     release(socket);
     await server.run(socket, 50);
     expect(player.state.swingCharge).toBeGreaterThan(0.4);
@@ -120,7 +121,7 @@ describe("charging", () => {
 
     await server.run(socket, 2000);
     socket.emit("updateState", { isHoldingAttack: true });
-    await server.run(socket, BASE_CHARGE_TIME + 100);
+    await server.run(socket, chargeTime + 100);
     release(socket);
     await server.run(socket, 50);
     expect(player.state.swingCharge).toBe(1);
@@ -129,7 +130,7 @@ describe("charging", () => {
   it("a dodge drops the held charge", async () => {
     const { socket, player } = await login("warrior");
     socket.emit("updateState", { isHoldingAttack: true });
-    await server.run(socket, BASE_CHARGE_TIME);
+    await server.run(socket, getChargeTime(player.stats));
     socket.emit("dodge", { angle: 0 });
     await server.run(socket, 50);
     release(socket);

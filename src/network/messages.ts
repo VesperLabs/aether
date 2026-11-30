@@ -184,7 +184,11 @@ export interface ServerToClientEvents {
     direction?: string | null;
     castAngle?: number | null;
     abilitySlot?: number | string | null;
+    /** A shot whose pierce went off: how many foes it goes on through before it sticks. */
+    pierces?: number;
   }) => void;
+  /** This player's last shot pierces (its bow's proc went off): through `count` foes. */
+  shotPierces: (payload: { count: number }) => void;
   /** Another player started a dodge roll along `angle` (radians). */
   playerDodge: (payload: { socketId: string; angle: number }) => void;
   playerCastSpell: (payload: {

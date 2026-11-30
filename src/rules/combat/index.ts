@@ -11,7 +11,7 @@ export {
   getSwingDelay,
   isOutOfCombat,
 } from "./attack";
-export { BASE_CHARGE_TIME, getCharge, getChargeTime } from "./charge";
+export { getCharge, getChargeTime } from "./charge";
 export { calculateElementalDamage, calculateWeaponDamage, rollAttack } from "./damage";
 export type { ElementalDamages, ElementalResult } from "./damage";
 export { calculateDrains, mergeDrainHits } from "./drain";
@@ -20,7 +20,14 @@ export { expAfterDeath, isRespawnDue } from "./death";
 export { modifyStat } from "./resources";
 export { calculateStealthVisibilityPercent, isInStealthGrace } from "./stealth";
 export { mobKilledEvents } from "./kills";
-export { rollTriggers } from "./triggers";
+export {
+  getPierceKeep,
+  getProcChance,
+  getProcScale,
+  rollPierce,
+  rollTriggers,
+  type ShotPierce,
+} from "./triggers";
 export {
   canAttack,
   getFreeHand,

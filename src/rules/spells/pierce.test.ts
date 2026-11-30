@@ -30,3 +30,16 @@ describe("takeHits", () => {
     expect(takeHits(["ally"], { pierces: false, mayTouch })).toEqual({ hits: [], stops: false });
   });
 });
+
+describe("takeHits with passes", () => {
+  const mayTouch = (id: string) => id !== "ally";
+  it("goes on through that many foes it may touch, then stops at the next", () => {
+    expect(
+      takeHits(["foe1", "ally", "foe2", "foe3"], { pierces: false, mayTouch, passes: 1 }),
+    ).toEqual({ hits: ["foe1", "foe2"], stops: true });
+    expect(takeHits(["foe1"], { pierces: false, mayTouch, passes: 2 })).toEqual({
+      hits: ["foe1"],
+      stops: false,
+    });
+  });
+});

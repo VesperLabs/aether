@@ -31,7 +31,8 @@ import {
 } from "@/rules/spells";
 import { findSpell } from "@/content";
 import { aimPounce } from "@/rules/npc-behavior";
-import { hasWeapon } from "@/rules/combat";
+import { hasWeapon, type ShotPierce } from "@/rules/combat";
+import { landPierced } from "./shot-pierce";
 import { isAlly } from "./allegiance-adapter";
 import { ServerCharacter } from "./character";
 import type { EffectSource, SpellEffectWire } from "@/network";
@@ -60,6 +61,8 @@ export interface SpellArgs {
   rank?: number;
   /** What it carries (effects, buffs, costs), when not read from `abilitySlot`: a thrown item. */
   ability?: AbilityDetails;
+  /** A shot whose pierce went off: how many foes it goes on through, and the damage it keeps. */
+  pierce?: ShotPierce;
 }
 
 /** A spell or attack in flight. Plain data: where it is, how it moves and what it can hit. */
@@ -88,6 +91,11 @@ export class Spell implements EffectSource {
   private hitIds: Array<string> = [];
   private direction: string;
   private isMeleeAttack: boolean;
+  /** How many more foes it goes on through though its spell stops (see `SpellArgs.pierce`). */
+  private piercesLeft: number;
+  /** The damage it keeps from one foe to the next while piercing, and how many it has passed. */
+  private pierceKeep: number;
+  private pierced = 0;
   private abilitySlot?: AbilitySlot;
   /** What it carries when not read from its slot: a thrown item, used up before it lands. */
   private ability?: AbilityDetails;
@@ -121,6 +129,7 @@ export class Spell implements EffectSource {
       castAngle = 0,
       rank = 1,
       ability,
+      pierce = { count: 0, keep: 1 },
     }: SpellArgs,
   ) {
     this.spawnPoint = { x: caster.x, y: caster.y + caster.bodyCenterY };
@@ -139,6 +148,8 @@ export class Spell implements EffectSource {
     this.action = action ?? "attack_right";
     this.castAngle = castAngle;
     this.rank = rank;
+    this.piercesLeft = pierce.count;
+    this.pierceKeep = pierce.keep;
 
     if (!findSpell(spellName)) console.warn(`Unknown spell "${spellName}", swinging instead`);
     const spell = getSpell(spellName);
@@ -181,6 +192,7 @@ export class Spell implements EffectSource {
         isUppercut: held?.base === "fist",
         isEmptyHand: !held,
         bodyPivotY: swing.y - caster.y,
+        bodyCenterY: caster.bodyCenterY,
         scale: caster.profile?.scale ?? 1,
         visibleMs: getSwingVisibleMs(shape.visibleMs, this.action, (count) =>
           caster.getFullAttackDelay(count),
@@ -312,7 +324,13 @@ export class Spell implements EffectSource {
       victims: victimShapes,
       hitIds: this.hitIds,
       allowedTargets: this.targets,
-      caster: { id: caster?.id, x: caster.x, y: caster.y, isPlayer: caster?.kind === "player" },
+      caster: {
+        id: caster?.id,
+        x: caster.x,
+        y: caster.y,
+        isPlayer: caster?.kind === "player",
+        bodySize: caster.bodySize,
+      },
       targetId: target?.id,
       direction: this.direction,
       isMeleeAttack: this.isMeleeAttack,
@@ -322,18 +340,23 @@ export class Spell implements EffectSource {
     this.hitIds = [...new Set([...this.hitIds, ...overlapped])];
     const { hits, stops } = takeHits(overlapped, {
       pierces: piercesThrough(getSpell(this.spellName)),
+      passes: this.piercesLeft,
       mayTouch: (id) => this.mayTouch(victims.find((v) => v.id === id)),
     });
     if (stops) this.hasLanded = true;
     if (hits.length === 0) return;
-    /* Everyone hit this tick lands together, so their drains add up into one total. Without an
-     * ability slot it is an attack, made with the hand that swung. */
-    this.caster.doHit(
-      hits,
-      this.abilitySlot,
-      this.action === "attack_left" ? "handLeft" : "handRight",
-      this.ability,
-    );
+    /* Without an ability slot it is an attack, made with the hand that swung */
+    const hand = this.action === "attack_left" ? "handLeft" : "handRight";
+    if (this.piercesLeft || this.pierced) {
+      const passed = { keep: this.pierceKeep, passed: this.pierced };
+      this.pierced = landPierced(this.caster, hits, passed, (ids) =>
+        this.caster.doHit(ids, this.abilitySlot, hand, this.ability),
+      );
+      this.piercesLeft -= hits.length - (stops ? 1 : 0);
+    } else {
+      /* Everyone hit this tick lands together, so their drains add up into one total */
+      this.caster.doHit(hits, this.abilitySlot, hand, this.ability);
+    }
     for (const id of hits) {
       const victim = victimShapes.find((v) => v.id === id);
       if (DEBUG_HITS && shape && victim) {

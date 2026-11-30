@@ -9,17 +9,20 @@ type BuffNameOfType<T extends "buff" | "debuff"> = {
     : never;
 }[keyof BuffList];
 
-/** A buff (lands on the wearer) or debuff (lands on the foe) that an item or set applies when something happens. */
+/**
+ * A buff (lands on the wearer) or debuff (lands on the foe) that an item or set applies when
+ * something happens, or a shot's arrow piercing (`onShoot`): going on through everyone it meets.
+ */
 export type TriggerDefinition = {
-  readonly event: "onAttackHit" | "onHurt";
+  readonly event: "onAttackHit" | "onHurt" | "onShoot";
   readonly level: number;
   /**
-   * The chance it fires on each event, 0 to 100. On a hit it's for a swing of
-   * `TRIGGER_REFERENCE_SWING_MS`: slower weapons get more per hit and faster ones less, so every
-   * weapon procs about as often per minute.
+   * The chance it fires on each event, 0 to 100, on a fully charged hit. Quicker hits, either way,
+   * set it off less (see `getProcScale`).
    */
   readonly percent: number;
 } & (
   | { readonly type: "buff"; readonly name: BuffNameOfType<"buff"> }
   | { readonly type: "debuff"; readonly name: BuffNameOfType<"debuff"> }
+  | { readonly type: "pierce"; readonly name: "pierce" }
 );

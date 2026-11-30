@@ -17,6 +17,8 @@ import type { ServerToClientEvents } from "@/network";
 import { onRoomObserved, stopObserverTour } from "@/client/scenes/observer-tour";
 import { netInterp } from "@/client/net/scene-interpolation";
 import { getOneWayLatency } from "@/client/net/latency";
+import { markLastShotPiercing } from "@/client/views/shot-pierce";
+import { confirmStuckArrow } from "@/client/views/stuck-arrow";
 import { getWindupSeenMs } from "@/rules/movement";
 import { recordPoseArrival } from "@/client/net/net-stats";
 import { idOfNetId } from "@/client/net/net-ids";
@@ -237,14 +239,19 @@ export function bindSceneSocket(scene: SceneMain) {
     player?.updateData(userData as FullCharacterWire);
   });
 
-  socket.on("playerAttack", ({ socketId, count, castAngle, direction, abilitySlot }) => {
+  socket.on("playerAttack", ({ socketId, count, castAngle, direction, abilitySlot, pierces }) => {
     const p = getPlayer(scene, socketId);
     p?.doAttack({
       count: count as number,
       castAngle: castAngle ?? undefined,
       direction: direction ?? undefined,
       abilitySlot: abilitySlot ?? undefined,
+      pierces: pierces ?? undefined,
     });
+  });
+
+  socket.on("shotPierces", ({ count }) => {
+    if (scene.hero) markLastShotPiercing(scene.hero, count);
   });
 
   socket.on("knockedBack", ({ angle }) => {
@@ -333,6 +340,8 @@ export function bindSceneSocket(scene: SceneMain) {
       const victim = getNpc(scene, hit?.to) ?? getPlayer(scene, hit?.to);
       const attacker = getNpc(scene, hit?.from) ?? getPlayer(scene, hit?.from);
       playHitImpact(victim, attacker, hit);
+      if (hit?.type === "hp" || hit?.type === "death") confirmStuckArrow(victim, attacker, true);
+      if (hit?.type === "miss" || hit?.type === "block") confirmStuckArrow(victim, attacker, false);
       playCritShake(victim, attacker, hit, !!scene.userSettings.screenShake);
       /* A drain pulses a ring on the one who drank it (`to`) */
       if (hit?.isDrain) playDrainRing(victim, hit.type as DrainResource);
