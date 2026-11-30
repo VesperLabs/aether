@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.76.0](https://github.com/VesperLabs/aether/compare/v0.75.0...v0.76.0) (2026-11-30)
+
+
+### Features
+
+* scale spell damage with charge and spell power ([#449](https://github.com/VesperLabs/aether/issues/449)) ([1c003d7](https://github.com/VesperLabs/aether/commit/1c003d7f19125ff32aed1fcc1ed916d33440b251))
+
 ## [0.75.0](https://github.com/VesperLabs/aether/compare/v0.74.0...v0.75.0) (2026-11-30)
 
 
