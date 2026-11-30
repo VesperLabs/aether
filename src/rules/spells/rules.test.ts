@@ -50,7 +50,7 @@ describe("canCastSpell", () => {
     isDead: false,
     kind: "player",
     activeItemSlots: ["1"],
-    abilities: { 1: { base: "fireball", stats: { mpCost: 10 } } },
+    abilities: { 1: { base: "fireball", cast: { mpCost: 10 } } },
     stats: { mp: 10, hp: 5, sp: 0, castDelay: 100 },
     lastCast: { global: 0 },
     now: 1000,
@@ -88,7 +88,7 @@ describe("canCastSpell", () => {
     expect(canCastSpell({ ...base, abilitySlot: undefined })).toEqual({ allowed: true });
   });
   it("needs hp to stay above the hp cost", () => {
-    const abilities = { 1: { base: "fireball", stats: { hpCost: 5 } } };
+    const abilities = { 1: { base: "fireball", cast: { hpCost: 5 } } };
     expect(canCastSpell({ ...base, abilities }).allowed).toBe(false);
     expect(canCastSpell({ ...base, abilities, stats: { ...base.stats, hp: 6 } }).allowed).toBe(
       true,
@@ -199,16 +199,14 @@ describe("targeting", () => {
 });
 
 describe("spell damage", () => {
-  it("adds half the spell power to each elemental range", () => {
-    const result = rollSpellDamage(
-      { minFireDamage: 4, maxFireDamage: 4 },
-      { spellPower: 10, minFireDamage: 2 },
-      {},
-      () => 0,
-    );
-    // min is 4 + 2 (stat) + 5 (half the spell power), max is 4 + 5; an empty range gives the min
-    expect(result.eleDamage).toBe(11);
-    expect(result.elements).toEqual(["fire"]);
+  it("scales the whole elemental range by spell power, a percent per point", () => {
+    const caster = { spellPower: 50, minFireDamage: 2 };
+    const roll = (charge: number) =>
+      rollSpellDamage({ minFireDamage: 4, maxFireDamage: 8 }, caster, {}, () => 0, charge);
+    // min is (4 + 2 from the caster) × 1.5, max 8 × 1.5
+    expect(roll(0).eleDamage).toBe(9);
+    expect(roll(1).eleDamage).toBe(12);
+    expect(roll(1).elements).toEqual(["fire"]);
   });
   it("a crit leaves a damage the spell lacks at 0", () => {
     expect(

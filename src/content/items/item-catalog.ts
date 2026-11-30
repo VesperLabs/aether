@@ -38,6 +38,8 @@ export interface CatalogItem {
   texture: string;
   tint?: string;
   stats: Loose;
+  /** Spells only: what casting it takes (see `CastBlock`). */
+  cast?: Loose;
   percentStats?: Loose;
   effects?: Loose;
   requirements: Loose;
@@ -56,7 +58,7 @@ export interface CatalogItem {
   exclusive?: boolean;
 }
 
-/** These stats are the same at every tier: speeds, reach, costs and chances. */
+/** These stats are the same at every tier: speeds, reach, cast times and chances. Costs grow. */
 const STATIC_STATS = new Set([
   "walkSpeed",
   "attackDelay",
@@ -209,6 +211,7 @@ function* tabled(type: string, table: Partial<Record<ItemRarity, Loose>>): Gener
         texture: own.texture ?? first.texture,
         stats: { ...scale(first.stats, tier), ...own.stats },
         effects: { ...scale(first.effects, tier), ...own.effects },
+        cast: { ...scale(first.cast, tier), ...own.cast },
         buffs: own.buffs ?? scale(first.buffs, tier),
         buffChance: own.buffChance ?? first.buffChance,
         requirements: {

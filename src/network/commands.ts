@@ -66,10 +66,15 @@ export const commands = {
     })
     .optional(),
   castSpell: z.object({ abilitySlot: spellSlot, castAngle: z.number().nullish() }).optional(),
-  /** Begins a spell with a cast time; the server fires it at the player's aim when it lands. */
+  /**
+   * Begins a spell with a cast time. A charged one (it does damage) fills until `releaseCast`; any
+   * other fires at the player's aim when its time is up.
+   */
   startCast: z.object({ abilitySlot: z.union([z.number(), z.string()]) }),
   /* The payload is ignored: it calls off whatever the player is casting. */
   cancelCast: z.unknown(),
+  /** Lets go of a charged spell: it fires at `castAngle`, as full as the server timed it. */
+  releaseCast: z.object({ castAngle: z.number().optional() }),
   /** Roll along `angle` (radians). */
   dodge: z.object({ angle: z.number() }),
 

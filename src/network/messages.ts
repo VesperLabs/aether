@@ -201,7 +201,7 @@ export interface ServerToClientEvents {
     castAngle?: number | null;
   }) => void;
   /** A player began a timed spell; it lands in `castMs` unless cancelled. */
-  playerCastStarted: (payload: { socketId: string; castMs: number }) => void;
+  playerCastStarted: (payload: { socketId: string; castMs: number; isCharged?: boolean }) => void;
   playerCastCancelled: (payload: { socketId: string }) => void;
   /** A timed spell finished casting and fired. */
   playerCastLanded: (payload: {

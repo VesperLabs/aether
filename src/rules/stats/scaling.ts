@@ -4,6 +4,11 @@
 export const HP_PER_VITALITY = 7;
 /** Spell power each point of intelligence adds. */
 export const SPELL_POWER_PER_INTELLIGENCE = 0.5;
+/**
+ * Percent more spell damage per point of spell power: it multiplies a spell's whole range, as
+ * strength does a weapon's, so a charged cast still spans its spell's min to max.
+ */
+export const SPELL_DAMAGE_PER_SPELL_POWER = 1;
 /** Crit and dodge chance (percent) each point of dexterity adds. */
 export const CRIT_PER_DEXTERITY = 0.2;
 export const DODGE_PER_DEXTERITY = 0.15;

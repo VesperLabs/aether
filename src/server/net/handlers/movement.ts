@@ -20,11 +20,13 @@ import {
   clampRewind,
   doorArrival,
   grantMoveBudget,
+  isDodging,
   isWithinDoorRange,
   startMoveTrack,
   type MoveTrack,
 } from "@/rules/movement";
 import { isInRoom } from "@/server/player-room";
+import { dropHeldCharge } from "@/server/player-cast";
 import { faceCastAim } from "@/server/player-cast";
 import { isCastRooted } from "@/rules/combat";
 import type { GameEventBus } from "@/rules/world";
@@ -50,7 +52,8 @@ export function playerInput(ctx: CommandContext, input: ParsedCommand<"playerInp
   const effectiveRoom = roomName ?? player.roomName;
   if (player.roomName !== effectiveRoom) return; // player is changing room
   /* Rooted mid-cast: a step sent now is put back where the server holds the caster */
-  if (isCastRooted(player.pendingCast) && (x !== player.x || y !== player.y)) {
+  const isRolling = isDodging(player.state, world.now());
+  if (isCastRooted(player.pendingCast, isRolling) && (x !== player.x || y !== player.y)) {
     player.vx = 0;
     player.vy = 0;
     ctx.actor.emit("positionCorrection", { x: player.x, y: player.y });
@@ -150,8 +153,7 @@ export function dodge(ctx: CommandContext, { angle }: ParsedCommand<"dodge">) {
   const now = world.now();
   if (!canDodge({ state: player.state, isStunned: player.hasBuff("stun"), now })) return;
   player.state.lastDodge = now;
-  /* Rolling drops a held charge: the next swing starts from nothing */
-  if (player.state.chargeStartedAt !== undefined) player.state.chargeStartedAt = now;
+  dropHeldCharge(player, now);
   /* Backdated by how far behind they see others: they rolled against a windup that already lay
    * that far in the server's past */
   player.state.dodgeSeenAt = now - (player.viewLagMs ?? 0);

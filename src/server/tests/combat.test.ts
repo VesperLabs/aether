@@ -115,25 +115,28 @@ describe("charging", () => {
 describe("casting spells", () => {
   it("casts a spell, pays its mana, and respects the cast delay", async () => {
     const { socket, player, events } = await login("mage");
-    const mpCost = player.abilities[1].stats.mpCost;
+    const mpCost = player.abilities[1].cast.mpCost;
 
     socket.emit("startCast", { abilitySlot: 1 });
     socket.emit("startCast", { abilitySlot: 1 });
-    await server.run(socket, 600);
+    await server.run(socket, 300);
+    socket.emit("releaseCast", { castAngle: 0 });
+    await server.run(socket, 300);
 
     const mpPayments = events.modifyPlayerStat.filter((e) => e.type === "mp");
     expect(mpPayments).toEqual([expect.objectContaining({ amount: -mpCost })]);
     expect(player.state.lastCast.fireball).toBeGreaterThan(0);
   });
 
-  it("a timed spell pays nothing until it lands, and only fires through startCast", async () => {
+  it("a charged spell pays nothing until let go, and only fires through startCast", async () => {
     const { socket, player, events } = await login("mage");
     socket.emit("castSpell", { abilitySlot: 1, castAngle: 0 });
     socket.emit("startCast", { abilitySlot: 1 });
-    /* Fireball casts in 250ms */
-    await server.run(socket, 150);
+    /* Fireball fills in 250ms, then holds full until it is let go */
+    await server.run(socket, 600);
     expect(events.modifyPlayerStat.filter((e) => e.type === "mp")).toHaveLength(0);
-    await server.run(socket, 200);
+    socket.emit("releaseCast", { castAngle: 0 });
+    await server.run(socket, 50);
     expect(events.modifyPlayerStat.filter((e) => e.type === "mp")).toHaveLength(1);
     expect(player.pendingCast).toBeUndefined();
   });
@@ -149,8 +152,19 @@ describe("casting spells", () => {
     socket.emit("startCast", { abilitySlot: 1 });
     await server.run(socket, 100);
     player.vx = 50;
-    await server.run(socket, 500);
+    socket.emit("releaseCast", {});
+    await server.run(socket, 100);
     expect(events.modifyPlayerStat.filter((e) => e.type === "mp")).toHaveLength(1);
+  });
+
+  it("a roll mid-cast starts the charge over, still held, like a drawn bow", async () => {
+    const { socket, player } = await login("mage");
+    socket.emit("startCast", { abilitySlot: 1 });
+    await server.run(socket, 500);
+    const startedAt = player.pendingCast?.startedAt ?? 0;
+    socket.emit("dodge", { angle: 0 });
+    await server.run(socket, 50);
+    expect(player.pendingCast?.startedAt).toBeGreaterThan(startedAt);
   });
 
   it("roots the caster: a step sent mid-cast is put back", async () => {
@@ -173,7 +187,8 @@ describe("casting spells", () => {
     socket.emit("changeDirection", { direction: "up", lastAngle: Math.PI / 2 });
     await server.run(socket, 50);
     expect(player.direction).toBe("down");
-    await server.run(socket, 600);
+    socket.emit("releaseCast", {});
+    await server.run(socket, 100);
     socket.emit("changeDirection", { direction: "up" });
     await server.run(socket, 50);
     expect(player.direction).toBe("up");
@@ -263,6 +278,7 @@ describe("casting spells", () => {
         place();
         player.stats.mp = player.stats.maxMp;
         socket.emit("startCast", { abilitySlot: 1 });
+        socket.emit("releaseCast", {});
       },
       everyMs: 150,
     });
@@ -270,6 +286,28 @@ describe("casting spells", () => {
     expect(
       events.assignDamage.flat().some((hit) => hit.type === "death" && hit.to === mob.id),
     ).toBe(true);
+  });
+
+  it("a charged spell hits harder the longer it was held", async () => {
+    const { socket, world, player, events } = await login("mage");
+    const { mob, place } = weakMobNear(world, player, { x: 40, y: 0 });
+    mob.stats.hp = mob.stats.maxHp = 100000;
+    player.stats.critChance = 0;
+    player.state.lastAngle = 0;
+    const hitFor = async (holdMs: number) => {
+      const before = mob.stats.hp;
+      player.state.lastCast = {};
+      player.stats.mp = player.stats.maxMp;
+      socket.emit("startCast", { abilitySlot: 1 });
+      await server.run(socket, holdMs);
+      socket.emit("releaseCast", { castAngle: 0 });
+      await server.until(socket, () => mob.stats.hp < before, { step: place, everyMs: 50 });
+      return before - mob.stats.hp;
+    };
+    const tap = await hitFor(0);
+    const full = await hitFor(400);
+    expect(full).toBeGreaterThan(tap);
+    expect(events.assignDamage.length).toBeGreaterThan(0);
   });
 });
 

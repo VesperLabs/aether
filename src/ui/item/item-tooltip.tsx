@@ -180,13 +180,14 @@ export const ItemTooltip = ({ item, player, tooltipId, show }: ItemTooltipProps)
             </Text>
           </Flex>
         </Flex>
-        {/* What a spell casts reads as part of its stats */}
-        {(d.stats.length > 0 || d.buffs.length > 0) && (
+        <StatSection title="Cast" lines={d.cast} />
+        {/* What it does where it lands: a spell's damage, then the buffs it puts on */}
+        {(d.effects.length > 0 || d.buffs.length > 0) && (
           <>
-            <SectionTitle>Stats</SectionTitle>
-            {d.stats.length > 0 && (
+            <SectionTitle>Effects</SectionTitle>
+            {d.effects.length > 0 && (
               <StatGrid>
-                <StatRows lines={d.stats} />
+                <StatRows lines={d.effects} />
               </StatGrid>
             )}
             {d.buffs.map((buff) =>
@@ -215,10 +216,10 @@ export const ItemTooltip = ({ item, player, tooltipId, show }: ItemTooltipProps)
             )}
           </>
         )}
+        <StatSection title="Stats" lines={d.stats} />
         {/* A card carries one mod, the one it sockets */}
         <ModSection mods={d.mods} title={d.fits ? "Mod" : "Mods"} />
         {d.fits && <FitsSection fits={d.fits} />}
-        <StatSection title="Effects" lines={d.effects} />
         {d.requirements.length > 0 && (
           <>
             <SectionTitle>Requires</SectionTitle>

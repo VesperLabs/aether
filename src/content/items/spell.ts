@@ -9,10 +9,10 @@ export const spellItems = {
       base: "fireball",
       slot: "spell",
       texture: "scroll-red",
-      effects: { minFireDamage: 1, maxFireDamage: 3 },
+      effects: { minFireDamage: 3, maxFireDamage: 7 },
       buffs: { burn: 1 },
       buffChance: 25,
-      stats: { mpCost: 4, castTime: 250 },
+      cast: { mpCost: 4, castTime: 800 },
       requirements: { charClass: "mage" },
     },
     quake: {
@@ -22,9 +22,9 @@ export const spellItems = {
       base: "quake",
       slot: "spell",
       texture: "scroll-green",
-      effects: { minEarthDamage: 4, maxEarthDamage: 6 },
+      effects: { minEarthDamage: 4, maxEarthDamage: 11 },
       buffs: { stun: 1 },
-      stats: { mpCost: 6, castTime: 250 },
+      cast: { mpCost: 6, castTime: 800 },
       requirements: { charClass: "mage" },
     },
     waterball: {
@@ -34,9 +34,9 @@ export const spellItems = {
       base: "waterball",
       slot: "spell",
       texture: "scroll-blue",
-      effects: { minWaterDamage: 3, maxWaterDamage: 6 },
+      effects: { minWaterDamage: 4, maxWaterDamage: 10 },
       buffs: { slow: 1 },
-      stats: { mpCost: 4, castTime: 250 },
+      cast: { mpCost: 4, castTime: 800 },
       requirements: { charClass: "mage" },
     },
     waterSpit: {
@@ -47,7 +47,7 @@ export const spellItems = {
       slot: "spell",
       texture: "scroll-blue",
       effects: { minWaterDamage: 1, maxWaterDamage: 1 },
-      stats: { castTime: 250 },
+      cast: { castTime: 250 },
       exclusive: true,
     },
     lightball: {
@@ -57,8 +57,8 @@ export const spellItems = {
       base: "lightball",
       slot: "spell",
       texture: "scroll-yellow",
-      effects: { minLightDamage: 1, maxLightDamage: 7 },
-      stats: { mpCost: 4, castTime: 250 },
+      effects: { minLightDamage: 2, maxLightDamage: 12 },
+      cast: { mpCost: 4, castTime: 800 },
       requirements: { charClass: "cleric" },
     },
     holyball: {
@@ -68,8 +68,8 @@ export const spellItems = {
       base: "holyball",
       slot: "spell",
       texture: "scroll-gray",
-      effects: { minHolyDamage: 4, maxHolyDamage: 6 },
-      stats: { mpCost: 4, castTime: 250 },
+      effects: { minHolyDamage: 4, maxHolyDamage: 11 },
+      cast: { mpCost: 4, castTime: 800 },
       requirements: { charClass: "cleric" },
     },
     evasion: {
@@ -81,7 +81,7 @@ export const spellItems = {
       texture: "scroll-green",
       buffs: { evasion: 1 },
       requirements: { charClass: "rogue" },
-      stats: { mpCost: 10, castTime: 500 },
+      cast: { mpCost: 10, castTime: 150 },
     },
     haste: {
       tier: 1,
@@ -92,7 +92,7 @@ export const spellItems = {
       texture: "scroll-green",
       buffs: { haste: 1 },
       requirements: { charClass: "cleric" },
-      stats: { mpCost: 4, castTime: 500 },
+      cast: { mpCost: 4, castTime: 150 },
     },
     brute: {
       tier: 1,
@@ -103,7 +103,7 @@ export const spellItems = {
       texture: "scroll-red",
       buffs: { brute: 1 },
       requirements: { charClass: "warrior" },
-      stats: { mpCost: 4, castTime: 500 },
+      cast: { mpCost: 4, castTime: 150 },
     },
     guard: {
       tier: 1,
@@ -114,7 +114,7 @@ export const spellItems = {
       texture: "scroll-red",
       buffs: { guard: 1 },
       requirements: { charClass: "warrior" },
-      stats: { mpCost: 4, castTime: 500 },
+      cast: { mpCost: 4, castTime: 150 },
     },
     genius: {
       tier: 1,
@@ -125,7 +125,7 @@ export const spellItems = {
       texture: "scroll-blue",
       buffs: { genius: 1 },
       requirements: { charClass: "mage" },
-      stats: { mpCost: 4, castTime: 500 },
+      cast: { mpCost: 4, castTime: 150 },
     },
     endurance: {
       tier: 1,
@@ -136,7 +136,7 @@ export const spellItems = {
       texture: "scroll-yellow",
       buffs: { endurance: 1 },
       requirements: { charClass: "cleric" },
-      stats: { mpCost: 4, castTime: 500 },
+      cast: { mpCost: 4, castTime: 150 },
     },
     regeneration: {
       tier: 1,
@@ -147,7 +147,7 @@ export const spellItems = {
       texture: "scroll-gray",
       buffs: { regeneration: 1 },
       requirements: { charClass: "cleric" },
-      stats: { mpCost: 10, castTime: 500 },
+      cast: { mpCost: 10, castTime: 150 },
     },
     stealth: {
       tier: 1,
@@ -158,7 +158,7 @@ export const spellItems = {
       texture: "scroll-gray",
       buffs: { stealth: 1 },
       requirements: { charClass: "rogue" },
-      stats: { mpCost: 5, castTime: 500 },
+      cast: { mpCost: 5, castTime: 150 },
     },
     tackle: {
       tier: 1,
@@ -167,7 +167,7 @@ export const spellItems = {
       base: "tackle",
       slot: "spell",
       texture: "scroll-red",
-      stats: { mpCost: 6, castTime: 300 },
+      cast: { mpCost: 6, castTime: 300 },
       buffs: { stun: 1 },
       requirements: { charClass: "warrior", weaponType: "melee" },
       exclusive: true,
@@ -179,7 +179,7 @@ export const spellItems = {
       base: "pounce",
       slot: "spell",
       texture: "scroll-red",
-      stats: { mpCost: 6, castTime: 300 },
+      cast: { mpCost: 6, castTime: 300 },
       // A mob's ability: never a random drop
       exclusive: true,
     },
@@ -193,7 +193,8 @@ export const spellItems = {
       effects: { minFireDamage: 1, maxFireDamage: 3 },
       buffs: { burn: 1 },
       buffChance: 30,
-      stats: { mpCost: 4, castTime: 300 },
+      /* A swing: it charges at the weapon's pace, this only marks it as charged */
+      cast: { mpCost: 4, castTime: 300 },
       requirements: { charClass: "warrior", weaponType: "melee" },
     },
     fireball2: { tier: 2, base: "fireball" },

@@ -215,6 +215,12 @@ const MODS = {
   /* Percent (and Hasty, Casting): they grow with you already, so they gain only half a step per tier */
   sanguine: { label: "Sanguine", power: "normal", percentStats: { maxHp: 12 }, types: ["amulet"] },
   lunar: { label: "Lunar", power: "normal", percentStats: { maxMp: 12 }, types: ["ring"] },
+  mystic: {
+    label: "Mystic",
+    power: "normal",
+    percentStats: { spellPower: 10 },
+    types: ["amulet", "ring"],
+  },
 
   /* Major, when you hit: weapons only */
   venomous: {

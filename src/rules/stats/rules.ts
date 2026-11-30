@@ -288,7 +288,11 @@ function calculateHandStats(
   ns.lightResistance = ns.lightResistance || 0;
   ns.waterResistance = ns.waterResistance || 0;
   ns.earthResistance = ns.earthResistance || 0;
-  ns.spellPower = Math.floor((ns.spellPower || 0) + ns.intelligence * SPELL_POWER_PER_INTELLIGENCE);
+  /* Flat spell power (gear, intelligence), then more of it by percent, as hp is */
+  ns.spellPower = Math.floor(
+    ((ns.spellPower || 0) + ns.intelligence * SPELL_POWER_PER_INTELLIGENCE) *
+      (1 + (totalPercentStats.spellPower ?? 0) / 100),
+  );
   ns.attackDelay = ns.attackDelay || 0;
   ns.castDelay = ns.castDelay || 1000;
   ns.regenHp = (ns.regenHp || 1) + Math.floor(ns.vitality / 20);

@@ -1,7 +1,7 @@
 import type { BuffName } from "../buffs/buff-list";
 import type { TriggerDefinition } from "../buffs/trigger-types";
 import type { SpellName } from "../spells/spell-details";
-import type { CharClass, EffectBlock, PercentStatBlock, StatBlock } from "../stats";
+import type { CastBlock, CharClass, EffectBlock, PercentStatBlock, StatBlock } from "../stats";
 
 export const ITEM_RARITIES = ["common", "magic", "rare", "unique", "set"] as const;
 
@@ -51,6 +51,8 @@ export interface ItemDefinition {
   readonly percentStats?: PercentStatBlock;
   readonly requirements?: RequirementBlock;
   readonly effects?: EffectBlock;
+  /** Spells only: what casting it takes (see `CastBlock`). */
+  readonly cast?: CastBlock;
   readonly buffs?: { readonly [K in BuffName]?: number };
   /** Spells only: the percent chance each of its `buffs` lands on a hit. Always, when missing. */
   readonly buffChance?: number;
@@ -97,6 +99,8 @@ export interface BuiltItem {
   requirements?: Record<string, number | string>;
   cost?: number;
   effects?: Record<string, number>;
+  /** Spells only: what casting it takes. */
+  cast?: { mpCost?: number; hpCost?: number; castTime?: number };
   buffs?: Record<string, number>;
   buffChance?: number;
   triggers?: TriggerDefinition[];

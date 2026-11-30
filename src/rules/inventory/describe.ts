@@ -35,6 +35,7 @@ export interface DescribableItem {
   stats?: Record<string, StatValue>;
   percentStats?: Record<string, StatValue>;
   effects?: Record<string, StatValue>;
+  cast?: Record<string, StatValue>;
   requirements?: Record<string, number | string>;
   buffs?: Record<string, number>;
   buffChance?: number;
@@ -84,7 +85,11 @@ export interface ItemDescription {
   amount?: number;
   rarity?: string;
   kind: string;
+  /** Bonuses to whoever holds it. */
   stats: StatLine[];
+  /** Spells only: what casting it takes (cast time, cooldown). */
+  cast: StatLine[];
+  /** What it does where it lands: a spell's damage, a potion's heal. Its `buffs` go with these. */
   effects: StatLine[];
   /** A spell's: how often it lands on a hit, 100 when always. */
   buffs: { name: string; level: number; chancePercent?: number; stats: StatLine[] }[];
@@ -314,8 +319,8 @@ export function describeItem(
     stats: [
       ...statLines(without(item.stats, mods.stats)),
       ...percentLines(without(item.percentStats, mods.percentStats)),
-      ...(cooldown > 0 ? statLines({ cooldown }) : []),
     ],
+    cast: [...statLines(item.cast), ...(cooldown > 0 ? statLines({ cooldown }) : [])],
     /* A spell that casts itself (Haste) does what its buff does, as a damage spell's damage */
     effects: [
       ...statLines(item.effects),

@@ -112,8 +112,16 @@ export class CastBar extends Phaser.GameObjects.Image {
   }
 }
 
-/** Fills a character's cast bar over its windup, full the moment it lands, then hides it. */
-export function playCastBar(attacker: Player, windupMs: number, kind: "attack" | "cast") {
+/**
+ * Fills a character's cast bar over its windup, full the moment it lands, then hides it. One that
+ * `holdsFull` (a charged spell) stays full until `releaseCastBar` lets it go.
+ */
+export function playCastBar(
+  attacker: Player,
+  windupMs: number,
+  kind: "attack" | "cast",
+  holdsFull = false,
+) {
   const { scene, castBar } = attacker;
   if (!scene || !castBar) return;
   castBar.windup = { progress: 0, kind };
@@ -128,7 +136,9 @@ export function playCastBar(attacker: Player, windupMs: number, kind: "attack" |
       castBar.windup.progress = Math.max(0.001, tween.getValue() ?? 0);
     },
     /* The windup is done: it lands, spending the bar */
-    onComplete: () => releaseCastBar(attacker),
+    onComplete: () => {
+      if (!holdsFull) releaseCastBar(attacker);
+    },
   });
   castBar.windup.progress = 0.001;
 }

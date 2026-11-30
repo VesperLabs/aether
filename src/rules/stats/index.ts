@@ -2,6 +2,7 @@ export { addValuesToExistingKeys, calculateStats, getBaseStats, mergeAndAddValue
 export { calculateExpValue, calculateNextMaxExp } from "./exp";
 export type { StatBag, StatsInput } from "./rules";
 export { classAttributes } from "./class-attributes";
+export { SPELL_DAMAGE_PER_SPELL_POWER } from "./scaling";
 export { npcBaseStats, npcStats } from "./npc";
 export { defenseReduction } from "./power";
 export { isSwingStat } from "./swing-stats";

@@ -72,15 +72,21 @@ export function applySpellDamage(
     return [{ type: "miss", amount: 0, from: attacker.id, to: victim.id }];
   }
   const hits: Array<Hit> = [];
-  const { effects = {}, buffs, buffChance } = abilityDetails ?? ({} as Partial<AbilityDetails>);
+  const {
+    effects = {},
+    buffs,
+    buffChance,
+    charge,
+  } = abilityDetails ?? ({} as Partial<AbilityDetails>);
 
-  const rolled = rollSpellDamage(effects, attacker?.stats, victim.stats, victim.world.rng);
+  /* A charged cast hits and procs as hard as it was held */
+  const rolled = rollSpellDamage(effects, attacker?.stats, victim.stats, victim.world.rng, charge);
   const elements = rolled.elements as Elements[];
   let { eleDamage, holyDamage } = rolled;
 
   /* The spell's buffs land with it, unless it killed: the dead take no debuffs */
   const addSpellBuffs = () => {
-    if (!rollSpellBuff(buffChance, victim.world.rng)) return;
+    if (!rollSpellBuff(buffChance, victim.world.rng, charge)) return;
     for (const [name, level] of Object.entries((buffs ?? {}) as Record<string, number>)) {
       hits.push({ type: "buff", from: attacker.id, buffName: name, elements, to: victim.id });
       victim.addBuff({ name, level, caster: attacker });
@@ -161,8 +167,8 @@ export function applyAttackDamage(
 
   /* A dual-wielder's left-hand swing uses that weapon's stats, never both weapons' */
   const swingStats = (hand === "handLeft" && attacker.offHandStats) || attacker.stats;
-  /* Players and NPCs alike hit as hard as they charged */
-  const charge = attacker.state.swingCharge;
+  /* Players and NPCs alike hit as hard as they charged: a charged cast (flame slash) by its hold */
+  const charge = abilityDetails?.charge ?? attacker.state.swingCharge;
   const roll = rollAttack(
     swingStats,
     victim.stats,
@@ -193,7 +199,8 @@ export function applyAttackDamage(
   const isKilled = victim.stats.hp <= 0;
 
   /* Buffs the attack-spell casts (tackle's stun) land with the hit, as a spell's do */
-  const landsBuffs = !isKilled && rollSpellBuff(abilityDetails?.buffChance, victim.world.rng);
+  const landsBuffs =
+    !isKilled && rollSpellBuff(abilityDetails?.buffChance, victim.world.rng, charge);
   for (const [name, level] of Object.entries(
     (landsBuffs ? (abilityDetails?.buffs ?? {}) : {}) as Record<string, number>,
   )) {

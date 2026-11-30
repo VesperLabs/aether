@@ -21,6 +21,7 @@ describe("shot impacts", () => {
     /* Aimed straight at it: a timed spell flies along the player's last aim */
     player.state.lastAngle = 0;
     socket.emit("startCast", { abilitySlot: 1 });
+    socket.emit("releaseCast", {});
     await server.until(socket, () => mob.stats.hp < 100000, { step: place, everyMs: 50 });
     const hit = events.assignDamage.flat().find((h) => h.to === mob.id);
     expect(hit.shot).toEqual({

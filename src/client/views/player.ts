@@ -80,10 +80,12 @@ export class Player extends Character {
   declare talkMenu: Sprite;
   /** The attack frame a cast holds, and until when. A pose only: it locks nothing, unlike a swing. */
   declare castPose?: { action: string; until: number };
-  /** The hero let go of a timed spell, which starts as soon as it has stopped moving. */
+  /** A timed spell to start as soon as the hero has stopped: let go of, or a charged one pressed. */
   declare queuedCastSlot?: AbilitySlot;
   /** When `queuedCastSlot` was set, so a cast that never starts can be dropped. */
   declare queuedCastAt?: number;
+  /** A charged spell let go before its cast could start: it fires the moment it starts. */
+  declare isQueuedCastReleased?: boolean;
   /** The ability key whose press was taken; only letting go of that key uses it. */
   declare pressedAbilitySlot?: AbilitySlot;
   /** A timed spell is counting down. */
