@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.72.0](https://github.com/VesperLabs/aether/compare/v0.71.1...v0.72.0) (2026-11-30)
+
+
+### Features
+
+* small fix ([#441](https://github.com/VesperLabs/aether/issues/441)) ([2405f4c](https://github.com/VesperLabs/aether/commit/2405f4c3945eb3590edc7c9d8866899127fabeae))
+
 ## [0.71.1](https://github.com/VesperLabs/aether/compare/v0.71.0...v0.71.1) (2026-11-28)
 
 
