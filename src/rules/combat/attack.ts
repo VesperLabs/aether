@@ -78,8 +78,8 @@ export function canAffordCosts(
 }
 
 /** What an attack's ability costs. Missing costs are 0. */
-export function getAbilityCosts(stats: { mpCost?: number; hpCost?: number } | null | undefined) {
-  return { mp: stats?.mpCost || 0, hp: stats?.hpCost || 0 };
+export function getAbilityCosts(cast: { mpCost?: number; hpCost?: number } | null | undefined) {
+  return { mp: cast?.mpCost || 0, hp: cast?.hpCost || 0 };
 }
 
 export interface AttackActionInput {

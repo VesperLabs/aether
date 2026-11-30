@@ -307,6 +307,7 @@ function startQueuedCast(scene: SceneHud, hero: Player) {
   /* Never stuck waiting: a cast that can't start soon is dropped, and the hero freed */
   if (Date.now() - (hero.queuedCastAt ?? 0) > QUEUED_CAST_WAIT_MS) {
     hero.queuedCastSlot = undefined;
+    hero.isQueuedCastReleased = false;
     window.dispatchEvent(new CustomEvent("HERO_CAST_ENDED", { detail: null }));
     return;
   }
@@ -315,4 +316,9 @@ function startQueuedCast(scene: SceneHud, hero: Player) {
   /* Rooted from here: the server's reply ends this if it refuses the cast */
   hero.isCasting = true;
   scene.socket.emit("startCast", { abilitySlot });
+  /* A charged spell let go while it waited: a tap, fired at once at its least */
+  if (hero.isQueuedCastReleased) {
+    hero.isQueuedCastReleased = false;
+    scene.socket.emit("releaseCast", { castAngle: hero.state.lastAngle });
+  }
 }

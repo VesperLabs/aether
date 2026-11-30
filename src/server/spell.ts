@@ -64,6 +64,8 @@ export interface SpellArgs {
   ability?: AbilityDetails;
   /** A shot whose pierce went off: how many foes it goes on through, and the damage it keeps. */
   pierce?: ShotPierce;
+  /** A charged cast: how full it was let go, 0 to 1, carried to every hit (see `getCastCharge`). */
+  charge?: number;
 }
 
 /** A spell or attack in flight. Plain data: where it is, how it moves and what it can hit. */
@@ -131,6 +133,7 @@ export class Spell implements EffectSource {
       rank = 1,
       ability,
       pierce = { count: 0, keep: 1 },
+      charge,
     }: SpellArgs,
   ) {
     this.spawnPoint = { x: caster.x, y: caster.y + caster.bodyCenterY };
@@ -145,7 +148,10 @@ export class Spell implements EffectSource {
     this.direction = direction ?? caster?.direction;
     this.state = { spawnTime: this.world.now(), isExpired: false };
     this.abilitySlot = abilitySlot;
-    this.ability = ability;
+    this.ability =
+      charge === undefined
+        ? ability
+        : { ...(ability ?? caster.getAbilityDetails(abilitySlot)), charge };
     this.action = action ?? "attack_right";
     this.castAngle = castAngle;
     this.rank = rank;

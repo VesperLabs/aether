@@ -1,13 +1,22 @@
 import { findSpell } from "@/content";
 import { hasBuff, type ActiveBuff } from "@/rules/buffs";
-import { checkCastReady, type LastCast } from "@/rules/spells";
-import { NPC_BUFF_CAST_PROBABILITY } from "./constants";
+import { checkCastReady, isChargedAbility, type LastCast } from "@/rules/spells";
+import { NPC_BUFF_CAST_PROBABILITY, NPC_CHARGED_CAST_TIME } from "./constants";
 import type { Body } from "./range";
 import { getSpellBand, isInBand, type ShotBand } from "./reach";
 
 export interface NpcAbility {
   base?: string;
-  stats?: { castTime?: number } | null;
+  cast?: { castTime?: number } | null;
+}
+
+/**
+ * How long an NPC takes to cast this, before its extra beat to dodge: 0 for an instant one. A
+ * charged spell keeps `NPC_CHARGED_CAST_TIME`, as NPCs don't charge.
+ */
+export function getNpcCastTime(ability: NpcAbility) {
+  const castTime = ability.cast?.castTime ?? 0;
+  return castTime && isChargedAbility(ability) ? NPC_CHARGED_CAST_TIME : castTime;
 }
 
 export interface AbilityChoiceInput {

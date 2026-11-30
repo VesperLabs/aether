@@ -8,6 +8,7 @@ import {
   forgetLoginToken,
   getLoginToken,
   getRememberMe,
+  readLoginTokenEmail,
   rememberLoginToken,
   setRememberMe,
 } from "./remembered-login";
@@ -59,8 +60,9 @@ export const LoginForm = ({
   const [isLoading, setIsLoading] = useState(false);
   const [remember, setRemember] = useState(getRememberMe);
   const [token, setToken] = useState(getLoginToken);
-  /* A remembered login stands in for the password until the user types one or another email */
-  const isRemembered = !!token && remember && !password && email === defaultEmail;
+  /* A remembered login stands in for the password until the user types one or another email. It
+   * must be this email's: a token kept from another account would log into that account instead */
+  const isRemembered = !!token && remember && !password && readLoginTokenEmail(token) === email;
   const character = useCharacterLookup(email, isActive);
   const saveLogin = useSavedLogin((saved) => {
     /* Don't swap a just-registered email for an older saved one */

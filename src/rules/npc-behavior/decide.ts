@@ -6,6 +6,7 @@ import {
   findSuitableAbility,
   getLongestSpellBand,
   getNextSpellBand,
+  getNpcCastTime,
   type NpcAbility,
 } from "./abilities";
 import { decideAggro, isNpcAttackReady, type NpcPlayerView, type NpcSelfView } from "./aggro";
@@ -342,7 +343,7 @@ export function decideNpcAction(input: NpcBehaviorInput, rng: Rng): NpcDecision 
         ability,
         /* A spell's cast time plus a beat to dodge; spells without one wind up on the NPC's stats */
         windupMs:
-          (ability.stats?.castTime && ability.stats.castTime + NPC_EXTRA_CAST_TIME) ||
+          (getNpcCastTime(ability) && getNpcCastTime(ability) + NPC_EXTRA_CAST_TIME) ||
           warningMs +
             (isLungeSpell(ability.base)
               ? attackDelay + NPC_LUNGE_EXTRA_WINDUP

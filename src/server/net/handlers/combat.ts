@@ -6,6 +6,7 @@ import {
   cancelCast,
   emitCastRefused,
   hasCastTime,
+  releaseCast,
   startCast as beginCast,
 } from "@/server/player-cast";
 import { grantLungeMove } from "./movement";
@@ -71,4 +72,14 @@ export function cancelCastCommand(ctx: CommandContext) {
   /* A client that thinks it is casting when the server has nothing pending still needs freeing */
   if (isInRoom(player) && player.pendingCast) cancelCast(player);
   else emitCastRefused(player);
+}
+
+/** Lets go of a charged spell: it fires at the aim sent, as full as the server timed it. */
+export function releaseCastCommand(
+  ctx: CommandContext,
+  { castAngle }: ParsedCommand<"releaseCast">,
+) {
+  const player = ctx.world.players[ctx.socketId];
+  if (!isInRoom(player)) return;
+  releaseCast(player, castAngle);
 }

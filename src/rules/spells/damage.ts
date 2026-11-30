@@ -1,33 +1,37 @@
-import { calculateElementalDamage, type ElementalResult } from "@/rules/combat";
+import {
+  calculateElementalDamage,
+  getProcChance,
+  getProcScale,
+  type ElementalResult,
+} from "@/rules/combat";
 import { randomInt, type Rng } from "@/rules/loot";
-import { addValuesToExistingKeys, type StatBag } from "@/rules/stats";
-
-/** Part of spell power applied to elemental spell min/max (full power was melting warriors in PvP). */
-const SPELL_POWER_ELEMENTAL_FACTOR = 0.5;
+import { addValuesToExistingKeys, SPELL_DAMAGE_PER_SPELL_POWER, type StatBag } from "@/rules/stats";
 
 /**
- * Rolls a spell's elemental damage: its `effects` plus the caster's matching stats, with part of
- * the caster's spell power added to each range, less the victim's resistances.
+ * Rolls a spell's elemental damage: its `effects` plus the caster's matching stats, the whole range
+ * scaled up by the caster's spell power (`SPELL_DAMAGE_PER_SPELL_POWER`), less the victim's
+ * resistances. With `charge` (a
+ * charged cast, 0 to 1) it slides from min on a tap to max on a full charge, as a weapon's does;
+ * without it (NPCs) it's rolled.
  */
 export function rollSpellDamage(
   effects: Record<string, number>,
   casterStats: StatBag,
   victimStats: StatBag,
   rng: Rng,
+  charge?: number,
 ): ElementalResult {
   const baseElementalDamages = addValuesToExistingKeys(effects, casterStats);
 
-  /* Spell power was added at full value to min/max — mages could 2-shot warriors in PvP.
-   * Only part of spell power should scale elemental rolls (rest still helps heals / other uses). */
-  const spellPowerBonus = Math.floor(
-    Number(casterStats?.spellPower || 0) * SPELL_POWER_ELEMENTAL_FACTOR,
-  );
-  const dmgWithSpellPower = Object.entries(baseElementalDamages).reduce<Record<string, number>>(
-    (acc, [key, value]) => {
-      acc[key] = Number(value) + spellPowerBonus;
-      return acc;
-    },
-    {},
+  /* A multiplier, never a flat add: a flat one squeezes min and max together, and a tap would
+   * hit nearly as hard as a full charge */
+  const scale =
+    1 + (Math.max(0, Number(casterStats?.spellPower || 0)) * SPELL_DAMAGE_PER_SPELL_POWER) / 100;
+  const dmgWithSpellPower = Object.fromEntries(
+    Object.entries(baseElementalDamages).map(([key, value]) => [
+      key,
+      Math.floor(Number(value) * scale),
+    ]),
   );
 
   return calculateElementalDamage(
@@ -38,6 +42,7 @@ export function rollSpellDamage(
     },
     victimStats,
     rng,
+    charge,
   );
 }
 
@@ -66,8 +71,11 @@ export function rollSpellCrit(
   return { isCritical: false, eleDamage, holyDamage };
 }
 
-/** Whether a spell's buffs land on this hit: `chance` percent of the time, always without one. */
-export function rollSpellBuff(chance: number | undefined, rng: Rng): boolean {
+/**
+ * Whether a spell's buffs land on this hit: `chance` percent of the time, always without one. A
+ * charged cast scales the chance as a charged swing scales its procs (`getProcScale`).
+ */
+export function rollSpellBuff(chance: number | undefined, rng: Rng, charge?: number): boolean {
   if (chance === undefined) return true;
-  return randomInt(rng, 1, 100) <= chance;
+  return randomInt(rng, 1, 100) <= getProcChance(chance, getProcScale(charge));
 }

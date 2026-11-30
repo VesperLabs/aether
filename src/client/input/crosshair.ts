@@ -13,6 +13,9 @@ const RETICLE_CENTER_X = 27.5 / 32;
 /** How far the reticle's center sits past the frame's, along the aim. */
 const RETICLE_OFFSET = 27.5 - 16;
 
+/** Over every body, prop and piece of loot, as the overhead bars are: nothing standing hides the aim. */
+const CROSSHAIR_DEPTH = 1_000_000;
+
 export class Crosshair extends Phaser.GameObjects.Container {
   declare center: Phaser.Math.Vector2;
   declare distance: number;
@@ -47,15 +50,20 @@ export class Crosshair extends Phaser.GameObjects.Container {
       .setOrigin(RETICLE_CENTER_X, 0.5)
       .setCrop(RETICLE_LEFT, 0, 32 - RETICLE_LEFT, 32);
     this.add([this.sprite, this.reticle]);
+    this.setDepth(CROSSHAIR_DEPTH);
 
-    scene.events.on("update", this.update, this);
+    /* A layer of its own that follows the body after every update, so it never trails a frame */
+    scene.events.on(Phaser.Scenes.Events.POST_UPDATE, this.update, this);
     scene.events.once("shutdown", this.destroy, this);
+    player.once(Phaser.GameObjects.Events.DESTROY, () => this.destroy());
   }
 
   update() {
     if (!this?.player?.state) return;
-    const state = this.player.state;
-    this.setVisible(isAimShown(state, Date.now()));
+    const { state, isHero } = this.player;
+    /* Only the hero's aim is drawn */
+    this.setVisible(!!isHero && this.player.visible && isAimShown(state, Date.now()));
+    if (!this.visible) return;
     const angle = state.lastAngle ?? 0;
     const alpha = this.getReadiness();
 
@@ -64,8 +72,8 @@ export class Crosshair extends Phaser.GameObjects.Container {
     this.reticle
       .setPosition(Math.cos(angle) * RETICLE_OFFSET, Math.sin(angle) * RETICLE_OFFSET)
       .setAlpha(alpha);
-    this.x = this.center.x + Math.cos(angle) * this.distance;
-    this.y = this.center.y + Math.sin(angle) * this.distance;
+    this.x = this.player.x + this.center.x + Math.cos(angle) * this.distance;
+    this.y = this.player.y + this.center.y + Math.sin(angle) * this.distance;
   }
 
   /** Full opacity when the aimed spell or next attack is ready, faded while it is on cooldown. */
@@ -93,7 +101,7 @@ export class Crosshair extends Phaser.GameObjects.Container {
   }
 
   destroy() {
-    if (this.scene) this.scene.events.off("update", this.update, this);
+    if (this.scene) this.scene.events.off(Phaser.Scenes.Events.POST_UPDATE, this.update, this);
     super.destroy();
   }
 }

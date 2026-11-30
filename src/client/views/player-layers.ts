@@ -114,10 +114,6 @@ export function createSpriteLayers(player: Player) {
   player.add(player.corpse);
   player.add(player.rig);
   player.add(player.talkMenu);
-
-  if (player.isHero) {
-    player.add(player.crosshair);
-  }
 }
 
 /** Tints and shows or hides the layers to match the character profile and visible equipment. */

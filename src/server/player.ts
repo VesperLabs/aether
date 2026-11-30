@@ -69,6 +69,7 @@ export interface PlayerAttackRequest {
 export interface PlayerCastRequest {
   abilitySlot: AbilitySlot;
   castAngle?: number;
+  charge?: number;
 }
 
 export class Player extends ServerCharacter {
@@ -118,8 +119,8 @@ export class Player extends ServerCharacter {
     const { percentageRemaining } = this.checkAttackReady();
     if (percentageRemaining > 5) return undefined;
 
-    const { stats, ...spellDetails } = this.getAttackActionName({ count, abilitySlot });
-    const costs = getAbilityCosts(stats);
+    const { stats: _, cast, ...spellDetails } = this.getAttackActionName({ count, abilitySlot });
+    const costs = getAbilityCosts(cast);
     /* The charge is timed on the server's clock, from the press it saw to this release */
     const now = this.world.now();
     /* A dual-wielder's left-hand swing charges at that weapon's pace */
@@ -162,13 +163,12 @@ export class Player extends ServerCharacter {
     }
   }
   /** Casts if the spell is ready and affordable. Returns whether it cast. */
-  doCast({ abilitySlot, castAngle }: PlayerCastRequest): boolean {
-    const { spellName, spell, rank, stats } = this.getAbilityDetails(abilitySlot);
+  doCast({ abilitySlot, castAngle, charge }: PlayerCastRequest): boolean {
+    const { spellName, spell, rank, cast } = this.getAbilityDetails(abilitySlot);
     if (!rank || !spellName) return false;
     if (!this.canCastSpell(abilitySlot)) return false;
-    // Modify stats if there's a cost
-    this.modifyStatIfCostExists("mp", stats?.mpCost || 0);
-    this.modifyStatIfCostExists("hp", stats?.hpCost || 0);
+    this.modifyStatIfCostExists("mp", cast?.mpCost || 0);
+    this.modifyStatIfCostExists("hp", cast?.hpCost || 0);
 
     this.dispelBuffsByProperty("dispelBeforeAttack");
     if (spell.vanishes) vanish(this);
@@ -176,11 +176,11 @@ export class Player extends ServerCharacter {
     if (this.room)
       createSpell(this.room, {
         caster: this,
-        //target: targetPlayer,
         spellName,
         castAngle,
         rank,
         abilitySlot,
+        charge,
       });
     return true;
   }

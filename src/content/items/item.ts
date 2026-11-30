@@ -23,6 +23,8 @@ export class Item implements BuiltItem {
   requirements?: Record<string, number | string>;
   cost?: number;
   effects?: Record<string, number>;
+  /** Spells only: what casting it takes, its costs and cast time. */
+  cast?: { mpCost?: number; hpCost?: number; castTime?: number };
   buffs?: Record<string, number>;
   /** Spells only: the percent chance its buffs land on a hit. */
   buffChance?: number;
@@ -56,6 +58,7 @@ export class Item implements BuiltItem {
     this.requirements = item?.requirements;
     this.cost = item?.cost;
     this.effects = item?.effects;
+    this.cast = item?.cast;
     this.triggers = item?.triggers;
     this.buffs = item?.buffs;
     this.buffChance = item?.buffChance;

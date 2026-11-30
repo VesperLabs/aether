@@ -16,6 +16,7 @@ import type { ReactNode } from "react";
 import { CARD_COLORS, SpriteFace } from "./card-pool";
 import { itemSources } from "./item-sources";
 import { Divider, PAPER, PAPER_STYLE, PaperFrame } from "./paper";
+import { Section } from "./card-section";
 import { ICON, NATIVE_ICON, Row } from "./card-row";
 
 /** A buff's icon slot and the gap after it: how far its details are indented. */
@@ -78,6 +79,7 @@ export const ItemCard = ({ item }: { item: WikiItem }) => {
 
   const hasStats =
     described.stats.length > 0 ||
+    described.cast.length > 0 ||
     described.effects.length > 0 ||
     described.buffs.length > 0 ||
     hasMods ||
@@ -170,19 +172,16 @@ export const ItemCard = ({ item }: { item: WikiItem }) => {
         </Column>
       ) : (
         hasStats && (
-          /* With no plain stats (a spell), its first section's own heading starts the column */
-          <Column
-            tall
-            label={described.stats.length > 0 || described.buffs.length > 0 ? "Stats" : undefined}
-          >
-            <Lines lines={described.stats} />
-            {/* What a spell casts reads as part of its stats */}
-            {described.buffs.map((buff) => (
-              <Buff key={buff.name} name={buff.name} level={buff.level} lines={buff.stats} />
-            ))}
-            {described.effects.length > 0 && (
+          <Column tall>
+            <LineSection title="Cast" lines={described.cast} />
+            <LineSection title="Stats" lines={described.stats} />
+            {/* What it does where it lands: a spell's damage, then the buffs it puts on */}
+            {(described.effects.length > 0 || described.buffs.length > 0) && (
               <Section title="Effects">
                 <Lines lines={described.effects} />
+                {described.buffs.map((buff) => (
+                  <Buff key={buff.name} name={buff.name} level={buff.level} lines={buff.stats} />
+                ))}
               </Section>
             )}
             {hasMods && (
@@ -359,23 +358,13 @@ const Small = ({ children }: { children: ReactNode }) => (
   <Text sx={{ fontSize: 0, fontWeight: 400, color: PAPER.muted, mx: 1 }}>{children}</Text>
 );
 
-/** A part of the stats under a divider like a keeper card's, its rows flush with the rest. */
-const Section = ({
-  title,
-  note,
-  color = PAPER.muted,
-  children,
-}: {
-  title: string;
-  note?: string;
-  color?: string;
-  children: ReactNode;
-}) => (
-  <>
-    <Divider label={note ? `${title} · ${note}` : title} color={color} spacing={2} />
-    {children}
-  </>
-);
+/** A section of plain lines, left out when there are none. */
+const LineSection = ({ title, lines }: { title: string; lines: StatLine[] }) =>
+  lines.length > 0 && (
+    <Section title={title}>
+      <Lines lines={lines} />
+    </Section>
+  );
 
 /** Buffs and debuffs an item or set can trigger: the buff, then its chance and what it does. */
 const Triggers = ({ triggers, color }: { triggers: TriggerLine[]; color?: string }) => (

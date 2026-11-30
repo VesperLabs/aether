@@ -1,6 +1,7 @@
 import { findSpell, type SpellDefinition } from "@/content";
 import type { StatBag } from "@/rules/stats";
-import { getSpell } from "./shape";
+import { getChargeTime } from "@/rules/combat";
+import { getSpell, strikesWithWeapon } from "./shape";
 
 /** When each spell was last cast, plus `global` for the shared cast delay. */
 export type LastCast = Record<string, number>;
@@ -45,10 +46,33 @@ export function getCastReadiness({ spellName, lastCast, castDelay, now }: CastRe
  */
 export type AbilitySlot = number | string;
 
+/**
+ * Whether an ability charges: held to fill, let go to fire, its damage and procs growing with
+ * the hold (see `getCastCharge`). Only spells that do damage do; buffs and dashes go off on their
+ * own short `castTime`.
+ */
+export function isChargedAbility(ability: Record<string, any> | undefined) {
+  return !!ability?.cast?.castTime && Object.keys(ability?.effects ?? {}).length > 0;
+}
+
+/**
+ * Ms a timed ability takes: to fully charge, for a charged one. A spell that strikes with the weapon
+ * (flame slash) is a swing, so it charges at the weapon's pace (`getChargeTime`), `chargeSpeed` and
+ * all; any other uses its own `castTime`.
+ */
+export function getCastTime(
+  ability: Record<string, any> | undefined,
+  swingStats: { chargeTime?: number; chargeSpeed?: number },
+) {
+  const castTime = ability?.cast?.castTime;
+  if (!castTime || !isChargedAbility(ability) || !ability?.spell) return castTime;
+  return strikesWithWeapon(ability.spell) ? getChargeTime(swingStats) : castTime;
+}
+
 /** The part of an ability item the cast rules read. */
 interface CastAbility {
   base?: string;
-  stats?: { mpCost?: number; hpCost?: number; spCost?: number } | null;
+  cast?: { mpCost?: number; hpCost?: number } | null;
 }
 
 export interface CanCastInput {
@@ -92,8 +116,8 @@ export function canCastSpell(input: CanCastInput): CanCastResult {
   if (!checkCastReady({ spellName, lastCast, castDelay: stats?.castDelay, now: input.now })) {
     return { allowed: false };
   }
-  const mpCost = ability?.stats?.mpCost || 0;
-  const hpCost = ability?.stats?.hpCost || 0;
+  const mpCost = ability?.cast?.mpCost || 0;
+  const hpCost = ability?.cast?.hpCost || 0;
 
   const allowed = stats?.mp >= mpCost && stats?.hp > hpCost;
 

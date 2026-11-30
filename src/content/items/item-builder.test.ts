@@ -136,7 +136,7 @@ describe("sets", () => {
 describe("spells", () => {
   it("all take time to cast", () => {
     const spells = Object.values(ITEM_CATALOG).filter((item) => item.type === "spell");
-    expect(spells.filter((spell) => !spell.stats.castTime).map((spell) => spell.key)).toEqual([]);
+    expect(spells.filter((spell) => !spell.cast?.castTime).map((spell) => spell.key)).toEqual([]);
   });
 });
 

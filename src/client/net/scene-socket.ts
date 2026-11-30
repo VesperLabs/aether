@@ -273,9 +273,9 @@ export function bindSceneSocket(scene: SceneMain) {
     });
   });
 
-  socket.on("playerCastStarted", ({ socketId, castMs }) => {
+  socket.on("playerCastStarted", ({ socketId, castMs, isCharged }) => {
     const p = getPlayer(scene, socketId);
-    if (p) beginCast(p, castMs);
+    if (p) beginCast(p, castMs, isCharged);
   });
 
   socket.on("playerCastCancelled", ({ socketId }) => {

@@ -10,7 +10,6 @@ export type StatName =
   | "chargeSpeed"
   | "chargeTime"
   | "castDelay"
-  | "castTime"
   | "critChance"
   | "critMultiplier"
   | "defense"
@@ -19,7 +18,6 @@ export type StatName =
   | "earthResistance"
   | "fireDamagePercent"
   | "fireResistance"
-  | "hpCost"
   | "hpSteal"
   | "intelligence"
   | "lightResistance"
@@ -38,7 +36,6 @@ export type StatName =
   | "minHolyDamage"
   | "minLightDamage"
   | "minWaterDamage"
-  | "mpCost"
   | "mpSteal"
   | "poisonDamage"
   | "bleedDamage"
@@ -63,6 +60,7 @@ export type PercentStatName =
   | "intelligence"
   | "maxHp"
   | "maxMp"
+  | "spellPower"
   | "strength"
   | "vitality"
   | "walkSpeed";
@@ -88,3 +86,13 @@ type StatValue = number | StatRange;
 export type StatBlock = { readonly [K in StatName]?: StatValue };
 export type PercentStatBlock = { readonly [K in PercentStatName]?: StatValue };
 export type EffectBlock = { readonly [K in EffectName]?: StatValue };
+
+/**
+ * What casting a spell takes: its costs and how long it takes (to fully charge, for one that does
+ * damage). Never a stat: a spell's `stats`, like gear's, would be bonuses to whoever holds it.
+ */
+export interface CastBlock {
+  readonly mpCost?: number;
+  readonly hpCost?: number;
+  readonly castTime?: number;
+}

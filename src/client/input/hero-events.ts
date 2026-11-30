@@ -6,7 +6,8 @@ import { getSpinDirection } from "@/client/input/spin-direction";
 import { CONSUMABLES_BASES, POTION_BASES } from "@/rules/inventory";
 import { isThrowable } from "@/rules/capture";
 import { getNextAttackCount } from "@/rules/combat";
-import { getSpellCooldown, isAimed } from "@/rules/spells";
+import { getSpellCooldown, isAimed, isChargedAbility, type AbilitySlot } from "@/rules/spells";
+import type { Player } from "@/client/views/player";
 import {
   updateAttackCooldown,
   updatePotionCooldown,
@@ -76,6 +77,13 @@ export function addGlobalEventListeners(scene: SceneHud) {
       gameElement.style.cursor = "none";
       scene.socket.emit("updateState", { isAiming: true, aimingBall: base });
       return;
+    }
+    /* A charged spell or a buff starts filling on the press, rooting the hero: letting go fires
+     * the charged one, the buff lands on its own */
+    if (startsOnPress(hero, slot) && hero.canCastSpell(slot, false)) {
+      hero.queuedCastSlot = slot;
+      hero.queuedCastAt = Date.now();
+      hero.isQueuedCastReleased = false;
     }
     if (!isAimed(spell)) {
       hero.pressedAbilitySlot = e?.detail;
@@ -201,14 +209,23 @@ export function addGlobalEventListeners(scene: SceneHud) {
     /* Only the release of a press that was taken: not one made mid-cast, nor one an attack called off */
     if (!hero || hero.pressedAbilitySlot !== abilitySlot) return;
     hero.pressedAbilitySlot = undefined;
-    const { type, spell, stats, base, id } = hero.getAbilityDetails(abilitySlot);
+    const { type, spell, cast, base, id } = hero.getAbilityDetails(abilitySlot);
+    /* A charged spell fires now, as full as the server timed it; one still starting fires as it starts */
+    if (isChargedAbility(hero.getAbilityDetails(abilitySlot))) {
+      if (hero.isCasting) scene.socket.emit("releaseCast", { castAngle: hero.state.lastAngle });
+      else if (hero.queuedCastSlot === abilitySlot) hero.isQueuedCastReleased = true;
+      else stopAiming(hero);
+      return;
+    }
+    /* A buff started on the press and lands on its own: letting go must not cast it again */
+    if (startsOnPress(hero, abilitySlot)) return;
     if (hero.isCasting) return;
 
     if (isThrowable(base)) {
       return stopAiming(hero, throwBall(hero, { id, base }, "abilities"));
     }
 
-    if (type === "spell" && stats?.castTime) {
+    if (type === "spell" && cast?.castTime) {
       /*
        * Letting go starts the cast, once the hero has stopped (see hero-movement.ts), so a tap
        * still works while slowing down. Aiming stays on: the spell fires where you aim at the end.
@@ -297,4 +314,11 @@ export function addGlobalEventListeners(scene: SceneHud) {
       scene.socket.emit("changeDirection", { direction });
     }
   });
+}
+
+/** Whether a spell starts casting on the press: a charged one, or a timed one aimed at no one (a buff). */
+function startsOnPress(hero: Player, slot: AbilitySlot) {
+  const ability = hero.getAbilityDetails(slot);
+  if (isChargedAbility(ability)) return true;
+  return ability.type === "spell" && !!ability.cast?.castTime && !isAimed(ability.spell);
 }

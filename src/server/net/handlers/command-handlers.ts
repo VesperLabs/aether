@@ -1,6 +1,6 @@
 import { demoLogin, ticketLogin } from "../../auth/commands";
 import type { CommandHandlers } from "../dispatcher";
-import { attack, cancelCastCommand, castSpell, startCast } from "./combat";
+import { attack, cancelCastCommand, castSpell, releaseCastCommand, startCast } from "./combat";
 import { throwItem } from "./capture";
 import { movePet, releasePet, swapPet } from "./pets";
 import { consumeItem, dropItem, grabLoot } from "./inventory";
@@ -39,6 +39,7 @@ export const commandHandlers: CommandHandlers = {
   castSpell,
   startCast,
   cancelCast: cancelCastCommand,
+  releaseCast: releaseCastCommand,
   playerInput,
   changeDirection,
   dodge,

@@ -72,10 +72,13 @@ function holdCastPose(player: Player, ms: number) {
   if (action) player.castPose = { action, until: Date.now() + ms };
 }
 
-/** A timed spell began: the ring fills until it lands. The pose waits for the spell to go off. */
-export function beginCast(player: Player, castMs: number) {
+/**
+ * A timed spell began: the bar fills until it lands, or for a charged one, fills and holds full
+ * until it is let go. The pose waits for the spell to go off.
+ */
+export function beginCast(player: Player, castMs: number, isCharged = false) {
   player.isCasting = true;
-  playCastBar(player, castMs, "cast");
+  playCastBar(player, castMs, "cast", isCharged);
 }
 
 /** The timed spell stopped: landed, its bar is spent; called off, it empties at once. */
