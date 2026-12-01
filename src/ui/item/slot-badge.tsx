@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { Flex, Icon, SLOT_SIZE, Text, Tooltip } from "@/ui";
+import { Flex, Icon, Text, Tooltip } from "@/ui/kit";
+import { SLOT_SIZE } from "./slot-style";
 
 /** The space between two badges stacked beside a slot, px. */
 export const BADGE_GAP = 4;
@@ -7,10 +8,10 @@ export const BADGE_GAP = 4;
 const BADGE_HEIGHT = (SLOT_SIZE - BADGE_GAP) / 2;
 
 /**
- * A dark badge set beside a keeper's slots, like their speech box: an icon and a short value (the
- * shop's restock time, the forge's price). Hovering it explains what it means.
+ * A dark badge set beside slots: an icon and a short value (the hero's gold, a shop's restock
+ * time, a forge's price). Hovering it explains what it means.
  */
-export const KeeperBadge = ({
+export const SlotBadge = ({
   icon,
   iconSrc,
   tooltipId,

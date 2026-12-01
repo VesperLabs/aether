@@ -1,6 +1,6 @@
+import { SlotBadge } from "@/ui";
 import { useEffect, useState } from "react";
 import { useAppContext } from "@/client/hud/app/context";
-import { KeeperBadge } from "./keeper-badge";
 
 const TOOLTIP_ID = "restock-timer";
 
@@ -36,12 +36,12 @@ export const RestockTimer = ({ restockAt }: { restockAt: number }) => {
   }, [isDue, tabKeeper, keeper?.id, socket]);
 
   return (
-    <KeeperBadge
+    <SlotBadge
       icon="clock"
       tooltipId={TOOLTIP_ID}
       tooltip={`Restocks in ${formatRestockIn(left)}, when a new day starts.`}
     >
       {formatRestockIn(left)}
-    </KeeperBadge>
+    </SlotBadge>
   );
 };

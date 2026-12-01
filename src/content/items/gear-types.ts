@@ -45,7 +45,7 @@ interface Requirements {
  * A kind of crafting resource, each item of it at a tier: ore (smelted), the ingots and bars
  * smelted from it, gems (one tier: every kind drops anywhere), and wood, cloth and leather.
  */
-export type ResourceLine = "ore" | "ingot" | "bar" | "gem" | "wood" | "cloth" | "leather";
+export type ResourceLine = "ore" | "ingot" | "bar" | "gem" | "wood" | "cloth" | "hide";
 
 /** The lines gear is made of, and breaks back down into: ingots for arms and armour, bars for jewellery. */
 type MaterialKind = Exclude<ResourceLine, "ore" | "gem">;

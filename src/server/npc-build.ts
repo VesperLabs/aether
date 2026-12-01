@@ -14,6 +14,8 @@ export interface ShopEntry {
   item: ItemRecipe;
   /** How many a stackable line sells per day. Anything else sells one a day. */
   stock?: number;
+  /** The odds, 0 to 1, it's on the shelves on a given day; unset, always. */
+  chance?: number;
   [property: string]: unknown;
 }
 
@@ -28,10 +30,12 @@ export const buildEquipment = (dice: Dice, equipment: Record<string, ItemRecipe 
 
 /**
  * Today's shelves. Gear rolls its mod slots at world drop odds unless the content sets them, and
- * sells once; stackables sell up to their daily `stock`.
+ * sells once; stackables sell up to their daily `stock`. A line with a `chance` is only there on
+ * the days it rolls under it.
  */
 export const buildShop = (dice: Dice, shop: Array<ShopEntry> | undefined) => {
   return shop?.reduce<Array<ShopSlot>>((acc, entry) => {
+    if (entry.chance !== undefined && dice.random() >= entry.chance) return acc;
     const id = dice.newId();
     const { key, slots } = readRef(entry.item);
     const item = ItemBuilder.buildItem(dice, { key, slots: slots ?? rollSlots(dice) });

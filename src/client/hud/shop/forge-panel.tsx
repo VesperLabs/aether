@@ -10,8 +10,7 @@ import {
 import { dropPick, dropResult, findOwned, type MoveTo } from "./owned-item";
 import { setKeeperPicks } from "./keeper-picks";
 import { useAppContext } from "@/client/hud/app/context";
-import { Box, Flex, ItemSlot, Text, type SlotEvents } from "@/ui";
-import { BADGE_GAP, KeeperBadge } from "./keeper-badge";
+import { BADGE_GAP, Box, Flex, ItemSlot, SlotBadge, Text, type SlotEvents } from "@/ui";
 
 /** Nobody's carried items, before the hero has loaded. */
 const NO_ONE = { inventory: [], abilities: {} };
@@ -25,7 +24,8 @@ const CYCLE_MS = 3000;
  * the slot only points at the hero's piece, which never leaves where it is.
  */
 export const ForgePanel = () => {
-  const { hero, socket } = useAppContext();
+  const { hero, socket, keeper } = useAppContext();
+  const craft = keeper?.services?.forge || "smith";
   const [pick, setPick] = useState<string | null>(null);
 
   useEffect(() => {
@@ -41,7 +41,7 @@ export const ForgePanel = () => {
   /* A pick that is no longer owned (sold, dropped) empties the slot */
   const item = findOwned(hero, pick);
   /* What it may become: one piece, or from pristine any of several, shown in turn */
-  const outcomes = forgeOutcomes(item) as BuiltItem[];
+  const outcomes = forgeOutcomes(item, craft) as BuiltItem[];
   const [shown, setShown] = useState(0);
   /* It keeps turning, hovered or not: its tooltip turns with it */
   useEffect(() => {
@@ -112,7 +112,7 @@ export const ForgePanel = () => {
       {cost !== undefined && (
         /* Stacked as one column: both badges as wide as the wider, icons and numbers in line */
         <Flex sx={{ flexDirection: "column", alignItems: "stretch", gap: `${BADGE_GAP}px` }}>
-          <KeeperBadge
+          <SlotBadge
             icon="gold"
             tooltipId="forge-cost"
             tooltip={
@@ -121,15 +121,15 @@ export const ForgePanel = () => {
             color={hasGold ? "text" : "danger"}
           >
             {cost}
-          </KeeperBadge>
+          </SlotBadge>
           {breakPercent > 0 && (
-            <KeeperBadge
+            <SlotBadge
               icon="skull"
               tooltipId="forge-break"
               tooltip={`A ${breakPercent}% chance it breaks and is lost, cards and all. The gold and materials are spent either way.`}
             >
               {breakPercent}%
-            </KeeperBadge>
+            </SlotBadge>
           )}
         </Flex>
       )}

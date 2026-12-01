@@ -164,7 +164,7 @@ interface NpcServices {
   shop?: any;
   home?: Coordinate;
   spellcraft?: boolean;
-  forge?: boolean;
+  forge?: import("@/content").ForgeCraft;
   smelt?: boolean;
   jewelcraft?: boolean;
 }

@@ -10,7 +10,43 @@
  "tileheight":32,
  "tiles":[
         {
+         "id":61,
+         "properties":[
+                {
+                 "name":"base",
+                 "type":"bool",
+                 "value":true
+                }]
+        }, 
+        {
+         "id":62,
+         "properties":[
+                {
+                 "name":"base",
+                 "type":"bool",
+                 "value":true
+                }]
+        }, 
+        {
+         "id":63,
+         "properties":[
+                {
+                 "name":"base",
+                 "type":"bool",
+                 "value":true
+                }]
+        }, 
+        {
          "id":73,
+         "properties":[
+                {
+                 "name":"base",
+                 "type":"bool",
+                 "value":true
+                }]
+        }, 
+        {
+         "id":90,
          "properties":[
                 {
                  "name":"base",

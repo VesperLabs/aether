@@ -1,5 +1,6 @@
 import {
   coreMaterial,
+  forgeCraftOf,
   getCatalogItem,
   ITEM_CATALOG,
   ItemBuilder,
@@ -7,6 +8,7 @@ import {
   salvageMaterial,
   takesSlots,
   type CatalogItem,
+  type ForgeCraft,
 } from "@/content";
 import { addInventoryItem, updateBagItemAtId, updateInventoryItemAtId } from "./edit";
 import { findBagItemById, findEquipmentById, findInventoryItemById } from "./lookup";
@@ -41,11 +43,15 @@ function specialVersions(base: CatalogItem): CatalogItem[] {
 /**
  * Everything `item` may become one rarity up, its cards kept and its id the same: one more blank
  * slot, or from pristine any of the unique or set pieces of its family and tier. Empty for
- * anything the forge can't raise: not gear that takes slots, or pristine with no such piece.
+ * anything the forge can't raise: not gear that takes slots, not of `craft` (a smith's or a
+ * tailor's), or pristine with no such piece.
  */
-export function forgeOutcomes(item: InventoryItem | null | undefined): InventoryItem[] {
+export function forgeOutcomes(
+  item: InventoryItem | null | undefined,
+  craft: ForgeCraft = "smith",
+): InventoryItem[] {
   const base = item?.key ? getCatalogItem(item.key) : undefined;
-  if (!item || !base || !takesSlots(base)) return [];
+  if (!item || !base || !takesSlots(base) || forgeCraftOf(base) !== craft) return [];
   const mods: (string | null)[] = item.mods ?? [];
   const finish = (built: InventoryItem | null, next: (string | null)[]) => {
     if (!built) return [];
@@ -65,8 +71,9 @@ export function forgeOutcomes(item: InventoryItem | null | undefined): Inventory
 export function upgradedItem(
   item: InventoryItem | null | undefined,
   pick = 0,
+  craft: ForgeCraft = "smith",
 ): InventoryItem | null {
-  const outcomes = forgeOutcomes(item);
+  const outcomes = forgeOutcomes(item, craft);
   if (!outcomes.length) return null;
   return outcomes[Math.min(outcomes.length - 1, Math.floor(pick * outcomes.length))]!;
 }
@@ -108,6 +115,8 @@ export function breakChance(upgraded: InventoryItem) {
 /** What the player put in the forge, and where they dropped the forged piece. */
 export interface ForgeRequest {
   itemId: string;
+  /** The keeper's craft: a smith forges metal and wood, a tailor hide and cloth. */
+  craft?: ForgeCraft;
   to?: MoveEndpoint | null;
 }
 
@@ -140,7 +149,7 @@ export type UpgradeResult =
  */
 export function upgradeRarity(
   state: InventoryState,
-  { itemId: id, to }: ForgeRequest,
+  { itemId: id, to, craft = "smith" }: ForgeRequest,
   { roll, pick }: ForgeRolls,
   build: (key: string) => InventoryItem | null,
 ): UpgradeResult {
@@ -149,11 +158,16 @@ export function upgradeRarity(
   const worn = loose || inBag ? undefined : findEquipmentById(state.equipment, id);
   const item = loose ?? inBag ?? worn?.item;
   if (!item) return { upgraded: false, error: "You don't have that item." };
-  const upgraded = upgradedItem(item, pick);
+  const upgraded = upgradedItem(item, pick, craft);
   if (!upgraded) {
-    const error = item.mods?.length
-      ? `${item.name} is as fine as I can forge it.`
-      : `${item.name} can't be forged.`;
+    const base = getCatalogItem(item.key);
+    const other = craft === "smith" ? "tailor" : "smith";
+    const error =
+      base && takesSlots(base) && forgeCraftOf(base) !== craft
+        ? `${item.name} is a ${other}'s work, not mine.`
+        : item.mods?.length
+          ? `${item.name} is as fine as I can forge it.`
+          : `${item.name} can't be forged.`;
     return { upgraded: false, error };
   }
   const cost = upgradeCost(upgraded);

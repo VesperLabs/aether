@@ -1,10 +1,9 @@
 import type { ReactNode } from "react";
 import { memo } from "react";
-import type { ThemeUIStyleObject } from "theme-ui";
 import type { BuiltItem } from "@/content";
 import { ABILITY_SLOTS, BAG_SLOTS, EQUIPMENT_SLOTS, MAX_INVENTORY_ITEMS } from "@/rules/inventory";
-import { arePropsEqualWithKeys, Flex, Icon, Text } from "@/ui/kit";
-import { ItemSlot, SLOT_SIZE, sameRequirementInputs } from "@/ui/item";
+import { arePropsEqualWithKeys, Flex } from "@/ui/kit";
+import { ItemSlot, SLOT_SIZE, SlotBadge, sameRequirementInputs } from "@/ui/item";
 import type { CharacterMenuProps } from "./menu-props";
 import { SlotMenu, type MenuSlot } from "./slot-menu";
 
@@ -74,15 +73,15 @@ export const MenuAbilities = memo(
   ]),
 );
 
-const GoldDisplay = ({ gold, sx }: { gold?: number; sx?: ThemeUIStyleObject }) => (
-  <Flex sx={{ flex: 1, gap: 1, justifyContent: "end", alignItems: "center", ...sx }}>
-    <Icon icon="./assets/icons/gold.png" size={16} />
-    <Text>{gold || 0}</Text>
-  </Flex>
+/** The hero's gold, as a badge like the shops' prices beside their slots. */
+const GoldDisplay = ({ gold }: { gold?: number }) => (
+  <SlotBadge icon="gold" tooltipId="hero-gold" tooltip={`You have ${gold || 0} gold.`}>
+    {gold || 0}
+  </SlotBadge>
 );
 
 /**
- * The bag-only slots, half a slot each, beside the gold: inventory indexes after the main ones,
+ * The bag-only slots, half a slot each, after the gold: inventory indexes after the main ones,
  * so bags never take a slot items could use.
  */
 const BagSlots = ({ player, events }: Pick<CharacterMenuProps, "player" | "events">) => (
@@ -119,8 +118,8 @@ export const MenuInventory = memo(
       slots={listSlots(MAX_INVENTORY_ITEMS, player?.inventory, "./assets/icons/bag.png")}
     >
       <Flex sx={{ mt: 2, gap: 2, alignItems: "center" }}>
-        <BagSlots player={player} events={events} />
         <GoldDisplay gold={player?.gold} />
+        <BagSlots player={player} events={events} />
       </Flex>
     </SlotMenu>
   ),

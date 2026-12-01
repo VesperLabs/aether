@@ -6,6 +6,7 @@ import type { ActorBehaviors } from "./behaviors";
 import type { QuestId } from "../quests/quest-list";
 import type { CharClass, StatName } from "../stats";
 import type { Season } from "../maps/seasons";
+import type { ForgeCraft } from "../items/forge-craft";
 
 interface TexturedLook {
   readonly texture: string;
@@ -46,6 +47,8 @@ interface ShopEntry {
   readonly item: ItemRef;
   /** How many a stackable sells per game day. Gear always sells one a day, rolled fresh. */
   readonly stock: number;
+  /** The odds, 0 to 1, it's on the shelves on a given day; unset, always. */
+  readonly chance?: number;
 }
 
 /** What players see when they talk to an actor, by topic. */
@@ -115,8 +118,11 @@ export interface ActorDefinition {
   readonly home?: { readonly x: number; readonly y: number };
   /** Merges two copies of a spell into one of the next tier. */
   readonly spellcraft?: boolean;
-  /** Raises gear one rarity, a mod slot at a time, up to pristine, for gold. */
-  readonly forge?: boolean;
+  /**
+   * Raises gear of its craft one rarity, a mod slot at a time, up to pristine, for gold: a smith
+   * metal and wood, a tailor hide and cloth.
+   */
+  readonly forge?: ForgeCraft;
   /** Smelts ore into ingots, two to one, for gold. */
   readonly smelt?: boolean;
   /** Sets a gem in a bar: a ring or an amulet of the gem's family, for gold. */
