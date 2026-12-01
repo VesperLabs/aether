@@ -167,6 +167,8 @@ interface NpcServices {
   forge?: import("@/content").ForgeCraft;
   smelt?: boolean;
   jewelcraft?: boolean;
+  /** Plays instead of the map's music while a player is talking to it. */
+  music?: string;
 }
 
 /** Injected by Vite at build time: `package.json` version plus the short commit, e.g. "v1.2.0 (abc1234)". */

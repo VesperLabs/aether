@@ -51,6 +51,8 @@ interface KeeperChatData {
   forge?: ForgeCraft;
   smelt?: boolean;
   jewelcraft?: boolean;
+  /** Plays instead of the map's music while the chat is open. */
+  music?: string;
 }
 
 /** The keeper the hero is chatting with: its sprite's state plus the keeper data. */

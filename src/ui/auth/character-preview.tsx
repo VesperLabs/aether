@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { ThemeUIStyleObject } from "theme-ui";
 import { Box, Flex, Icon, Text } from "@/ui/kit";
-import { PlayerRender, type RenderablePlayer } from "@/ui/character";
+import { PlayerRender, PORTRAIT_RISE, type RenderablePlayer } from "@/ui/character";
 import { CLASS_ICON_MAP } from "@/content";
 import type { LoginCharacter } from "@/network";
 import { CHAR_CLASS_SELECT, TOP_SLOT_SX } from "./char-class-select";
@@ -13,6 +13,7 @@ const PORTRAIT_HEIGHT = 50;
 /** The sprite's canvas as drawn (100px at 2x). The masked box must cover all of it: a mask hides
  * everything outside its box, which cut off the tips of long weapons. */
 const SPRITE_SIZE = 200;
+
 /** Down the sprite's box: where the legs start to fade, gone just above the email input. */
 const LEG_FADE = "linear-gradient(to bottom, black 105px, transparent 130px)";
 
@@ -96,15 +97,13 @@ const RisingPortrait = ({ character }: { character: LoginCharacter }) => {
         sx={{
           ...SPRITE_LAYER_SX,
           opacity: isDrawn ? 1 : 0,
-          animation: isDrawn ? "portrait-rise .35s ease-out both" : "none",
-          "@keyframes portrait-rise": {
-            from: { opacity: 0, transform: "translateY(12px)" },
-          },
+          ...(isDrawn && PORTRAIT_RISE),
         }}
       >
         <PlayerRender
           player={{ ...character, equipment: { ...character.equipment, handLeft: null } }}
           onLoadComplete={setIsDrawn}
+          walking="down"
           sx={SPRITE_SX}
         />
       </Box>

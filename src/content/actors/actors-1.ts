@@ -80,7 +80,7 @@ export const actors1 = {
       handRight: "katar",
       helmet: null,
       accessory: null,
-      armor: "bronzePlate",
+      armor: "ironPlate",
       pants: "rawhidePants",
       boots: "leatherBoots",
     },

@@ -127,4 +127,6 @@ export interface ActorDefinition {
   readonly smelt?: boolean;
   /** Sets a gem in a bar: a ring or an amulet of the gem's family, for gold. */
   readonly jewelcraft?: boolean;
+  /** Plays instead of the map's music while a player is talking to it. */
+  readonly music?: string;
 }

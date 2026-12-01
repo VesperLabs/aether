@@ -59,7 +59,7 @@ export const actors2 = {
       accessory: null,
       gloves: "leatherBracers",
       pants: "leatherPants",
-      armor: "bronzeHeavyPlate",
+      armor: "ironHeavyPlate",
       boots: "leatherBoots",
     },
     dialogues: {
@@ -79,8 +79,8 @@ export const actors2 = {
       { item: "leatherPants", stock: 1 },
       { item: "leatherBracers", stock: 1 },
       { item: "leatherCoat", stock: 1 },
-      { item: "bronzePlate", stock: 1 },
-      { item: "bronzeHeavyPlate", stock: 1 },
+      { item: "ironPlate", stock: 1 },
+      { item: "ironHeavyPlate", stock: 1 },
       { item: "leatherBoots", stock: 1 },
       { item: "cudgel", stock: 1 },
     ],
@@ -90,6 +90,8 @@ export const actors2 = {
     flavor:
       "The town jeweller. She can tell a ruby from red glass by candlelight, and never lets you forget it.",
     charClass: "mage",
+    /* Keeps close to her counter, so players can always find her */
+    behaviors: { wander: { radius: 32 } },
     profile: {
       userName: "Rae",
       face: { texture: "face-1", tint: "0xFFFFFF" },
@@ -108,13 +110,13 @@ export const actors2 = {
       boots: "leatherBoots",
     },
     dialogues: {
-      greet:
-        "Welcome, welcome! I'm <strong>Rae</strong>. Mind the cases, they're worth more than you.",
-      ring: "Bring me a bar of silver, gold or platinum and I'll make you a ring. Add a gem and I'll set it in.",
+      greet: "Welcome, welcome, Codepiece Face! I'm <strong>Rae</strong>.",
+      ring: "Bring me a bar of silver, gold or platinum, Codepiece Face, and I'll make you a ring. Add a gem and I'll set it in.",
       amulet:
-        "Bring me a bar of silver, gold or platinum and I'll make you an amulet. Add a gem and I'll hang it on.",
+        "Right then, Codepiece Face: a bar of silver, gold or platinum and I'll make you an amulet. Add a gem and I'll hang it on.",
     },
     jewelcraft: true,
+    music: "./assets/music/aunt-rae-frollics.mp3",
   },
   siobhan: {
     state: { catchable: false },
@@ -234,8 +236,8 @@ export const actors2 = {
       { item: "orchidFlower", stock: 1, chance: 0.5 },
       { item: "ginseng", stock: 1, chance: 0.3 },
       { item: "copperOre", stock: 4, chance: 0.4 },
-      { item: "tinOre", stock: 4, chance: 0.4 },
-      { item: "ironOre", stock: 2, chance: 0.2 },
+      { item: "ironOre", stock: 4, chance: 0.4 },
+      { item: "cobaltOre", stock: 2, chance: 0.2 },
       { item: "silverOre", stock: 1, chance: 0.15 },
       { item: "topaz", stock: 1, chance: 0.1 },
       { item: "amethyst", stock: 1, chance: 0.1 },

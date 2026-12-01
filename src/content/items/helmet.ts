@@ -74,16 +74,16 @@ export const helmetFamilies = {
         tint: "0xCC9966",
       },
       {
-        key: "bronzeArmet",
-        name: "Bronze Armet",
-        flavor: "A bronze helmet hammered out at Steve's forge.",
-        tint: "0xFFEEAA",
-      },
-      {
         key: "ironArmet",
         name: "Iron Armet",
         flavor: "A full iron helm. Hot, heavy and very hard to dent.",
         tint: "0xEEDDDD",
+      },
+      {
+        key: "cobaltArmet",
+        name: "Cobalt Armet",
+        flavor: "A cobalt helm, blue-black and polished to a mirror.",
+        tint: "0x6E8CFF",
       },
       null,
       null,

@@ -14,7 +14,7 @@ export interface UserSettings {
 export const DEFAULT_USER_SETTINGS: UserSettings = {
   showMinimap: true,
   playMusic: true,
-  musicVolume: 0.2,
+  musicVolume: 0.5,
   playSfx: true,
   sfxVolume: 0.5,
   videoChat: false,

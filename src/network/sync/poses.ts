@@ -6,11 +6,23 @@ import { encodeWireDirection } from "./net-wire";
  * out only when it changes, see `statuses.ts`.
  *
  * On the wire a tick is binary: the server time, the player and npc counts, then per character its
- * net id (see `net-ids.ts`), x, y, vx, vy and facing.
+ * net id (see `net-ids.ts`), x, y, vx, vy, facing and whether it is dead.
  */
 
-/** One character's position on a tick: `[id, x, y, vx, vy, facing]`, facing as `encodeWireDirection`. */
-export type Pose = [id: string, x: number, y: number, vx: number, vy: number, d: number];
+/**
+ * One character's position on a tick: `[id, x, y, vx, vy, facing, isDead]`, facing as
+ * `encodeWireDirection`. Dead rides along so a client that missed a death, an away or a respawn
+ * puts it right on the next tick instead of showing a body the server doesn't have.
+ */
+export type Pose = [
+  id: string,
+  x: number,
+  y: number,
+  vx: number,
+  vy: number,
+  d: number,
+  isDead: boolean,
+];
 
 /** A room's poses on one tick, decoded. */
 export interface RoomPoses {
@@ -32,10 +44,11 @@ export interface PoseInput {
   vx?: number;
   vy?: number;
   direction?: string;
+  state?: { isDead?: boolean } | null;
 }
 
 const HEADER_BYTES = 12;
-const POSE_BYTES = 19;
+const POSE_BYTES = 20;
 
 function writePose(view: DataView, at: number, c: PoseInput) {
   view.setUint16(at, c.nid);
@@ -44,6 +57,7 @@ function writePose(view: DataView, at: number, c: PoseInput) {
   view.setFloat32(at + 10, c.vx ?? 0);
   view.setFloat32(at + 14, c.vy ?? 0);
   view.setUint8(at + 18, encodeWireDirection(c.direction));
+  view.setUint8(at + 19, c.state?.isDead ? 1 : 0);
 }
 
 /** Packs every character in a room into one tick. */
@@ -92,6 +106,7 @@ export function decodeRoomPoses(
         view.getFloat32(at + 10),
         view.getFloat32(at + 14),
         view.getUint8(at + 18),
+        view.getUint8(at + 19) === 1,
       ]);
     }
     return out;

@@ -956,6 +956,19 @@
                  "width":0,
                  "x":999.093564306577,
                  "y":737.234363984288
+                }, 
+                {
+                 "height":0,
+                 "id":41,
+                 "name":"rae",
+                 "opacity":1,
+                 "point":true,
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":0,
+                 "x":595.929344172117,
+                 "y":753.621416783815
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -1159,7 +1172,7 @@
          "y":0
         }],
  "nextlayerid":13,
- "nextobjectid":41,
+ "nextobjectid":42,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.12.2",

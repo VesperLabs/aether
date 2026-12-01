@@ -308,11 +308,11 @@ export const weaponUniques = {
     mod: "earthen",
     exclusive: true,
   },
-  rushsteelRazor: {
+  rushironRazor: {
     family: "dagger",
     tier: 2,
-    name: "Rushsteel Razor",
-    flavor: "Rushsteel takes an edge in seconds and never lets it go.",
+    name: "Rushiron Razor",
+    flavor: "Rushiron takes an edge in seconds and never lets it go.",
     texture: "weapon-cinquedea",
     tint: "0xFFFF55",
     mod: "adrenal",

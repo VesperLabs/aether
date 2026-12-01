@@ -13,6 +13,8 @@ export interface WalkPose {
 /** The game's walk animation plays its three frames there and back. */
 const WALK_STEPS = [0, 1, 2, 1];
 const STEP_MS = 125;
+/** An unhurried stroll for a portrait walking in place, where the game's pace looks frantic. */
+export const PORTRAIT_STEP_MS = 320;
 /** Turns every 750ms. */
 const STEPS_PER_TURN = 6;
 
@@ -41,24 +43,28 @@ export const getWalkFrameRect = (atlas: string | undefined, pose: WalkPose) => {
 export const getNextDirection = (current: WalkDirection) =>
   DIRECTIONS[(DIRECTIONS.indexOf(current) + DIRECTIONS.length - 1) % DIRECTIONS.length];
 
-/** The pose to draw while `walking`: starts facing the viewer, then keeps turning. */
-export function useWalkCycle(walking: boolean) {
+/**
+ * The pose to draw while `walking`: `true` starts facing the viewer, then keeps turning; a
+ * direction walks in place facing that way.
+ */
+export function useWalkCycle(walking: boolean | WalkDirection, stepMs = STEP_MS) {
   const [pose, setPose] = useState<WalkPose>();
   useEffect(() => {
     if (!walking) return;
     let tick = 0;
-    let direction: WalkDirection = "down";
+    const turns = walking === true;
+    let direction: WalkDirection = turns ? "down" : walking;
     const advance = () => {
-      if (tick > 0 && tick % STEPS_PER_TURN === 0) direction = getNextDirection(direction);
+      if (turns && tick > 0 && tick % STEPS_PER_TURN === 0) direction = getNextDirection(direction);
       setPose({ direction, step: WALK_STEPS[tick % WALK_STEPS.length] });
       tick += 1;
     };
     advance();
-    const timer = setInterval(advance, STEP_MS);
+    const timer = setInterval(advance, stepMs);
     return () => {
       clearInterval(timer);
       setPose(undefined);
     };
-  }, [walking]);
+  }, [walking, stepMs]);
   return pose;
 }

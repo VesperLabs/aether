@@ -30,7 +30,7 @@ import { beginCast, endCast, landCast } from "@/client/views/player-actions";
 import { playCastBar, stopCastBar } from "@/client/views/cast-bar";
 import { drawHitShapes } from "@/client/views/hit-shapes";
 import { playLeaveDissolve, playSpawnDissolve } from "@/client/views/dissolve";
-import { bindNpcSocket } from "./npc-socket";
+import { bindNpcSocket, settleNpcLives } from "./npc-socket";
 import { bindConnectionSocket } from "./connection-socket";
 import {
   addPlayer,
@@ -85,7 +85,9 @@ export function bindSceneSocket(scene: SceneMain) {
   socket.on("poses", (data) => {
     const now = performance.now();
     recordPoseArrival(now);
-    netInterp.add(decodeRoomPoses(data, idOfNetId), now);
+    const poses = decodeRoomPoses(data, idOfNetId);
+    settleNpcLives(scene, poses);
+    netInterp.add(poses, now);
   });
 
   socket.on("statuses", ({ p = [], n = [] }) => {

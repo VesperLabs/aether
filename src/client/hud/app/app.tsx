@@ -58,6 +58,7 @@ import { MenuGlobalKeys } from "./menu-global-keys";
 import { LoginBackdrop } from "./login-backdrop";
 import { useWorldReady, WORLD_REVEAL_MS } from "./use-world-ready";
 import { createPartyHandlers } from "./party-events";
+import { useKeeperMusic } from "@/client/hud/music/use-keeper-music";
 interface AppProps {
   socket: ClientGameSocket;
   peer: Peer;
@@ -232,6 +233,8 @@ export function App({ socket, peer, debug, game, hasTicket }: AppProps) {
   /* Handlers are bound once but read state, so the bound wrappers call this render's copies. */
   const socketHandlersRef = useRef(socketHandlers);
   const windowHandlersRef = useRef(windowHandlers);
+  useKeeperMusic(game, tabKeeper ? keeper?.services?.music : undefined);
+
   useEffect(() => {
     socketHandlersRef.current = socketHandlers;
     windowHandlersRef.current = windowHandlers;

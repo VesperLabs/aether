@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Pose } from "@/network/sync";
 import { createInterpolator } from "./interpolation";
 
-const tick = (t: number, x: number) => ({ t, p: [["a", x, 0, 0, 0, 1]] as Pose[], n: [] });
+const tick = (t: number, x: number) => ({ t, p: [["a", x, 0, 0, 0, 1, false]] as Pose[], n: [] });
 
 describe("createInterpolator", () => {
   it("blends between the two ticks around the render time", () => {

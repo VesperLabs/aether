@@ -123,10 +123,13 @@ const ART = [
   SWIRL,
 ].join("");
 
-const cornerImage = (degrees: number) => {
+/* The swirl and vines without the rail, for a box with no border for a rail to lie on. */
+const ORNAMENT = [onBothEdges(vineOutline), onBothEdges(vineGold), SWIRL].join("");
+
+const cornerImage = (degrees: number, art = ART) => {
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SIZE} ${SIZE}">` +
-    `<g transform="rotate(${degrees} ${CENTER} ${CENTER})">${ART}</g></svg>`;
+    `<g transform="rotate(${degrees} ${CENTER} ${CENTER})">${art}</g></svg>`;
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 };
 
@@ -179,4 +182,24 @@ export const GILDED_BOTTOM_CORNERS: ThemeUIStyleObject = {
   zIndex: -1,
   pointerEvents: "none",
   background: cornerLayers(CORNERS.slice(2)),
+};
+
+/**
+ * The top left corner's swirl and vines, without the rail, as an accent on a borderless box such
+ * as a speech bubble: the vines sit on its top and left edges. `isolation` makes the box its own stacking context, so the gold sits over its
+ * background but under its text.
+ */
+export const GILDED_TOP_LEFT_CORNER: ThemeUIStyleObject = {
+  position: "relative",
+  isolation: "isolate",
+  "&::after": {
+    content: '""',
+    position: "absolute",
+    inset: `${-OVERHANG}px auto auto ${-OVERHANG}px`,
+    width: SIZE,
+    height: SIZE,
+    zIndex: -1,
+    pointerEvents: "none",
+    background: `${cornerImage(0, ORNAMENT)} top left / ${SIZE}px ${SIZE}px no-repeat`,
+  },
 };
