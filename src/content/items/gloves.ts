@@ -32,7 +32,7 @@ export const glovesFamilies = {
   },
   bracers: {
     type: "gloves",
-    material: "leather",
+    material: "hide",
     texture: "gloves-bracers",
     stats: { defense: 3 },
     requirements: { dexterity: 2 },

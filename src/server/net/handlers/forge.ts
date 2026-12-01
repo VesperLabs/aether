@@ -12,7 +12,7 @@ import { broadcastPlayerUpdate } from "@/server/net/room-broadcast";
 import { isInRoom } from "@/server/player-room";
 import { itemLink, sendItemMessage } from "@/server/net/item-messages";
 
-/** Raises an item one rarity (a blank mod slot more) at a keeper who forges, for gold. */
+/** Raises an item one rarity (a blank mod slot more) at a keeper who forges its craft, for gold. */
 export function upgradeItem(ctx: CommandContext, request: ParsedCommand<"upgradeItem">) {
   const { world, actor, socketId } = ctx;
   const player = world?.players?.[socketId];
@@ -22,7 +22,7 @@ export function upgradeItem(ctx: CommandContext, request: ParsedCommand<"upgrade
 
   const result = upgradeRarityCommand(
     player,
-    request,
+    { ...request, craft: keeper.services.forge },
     { roll: world.dice.random(), pick: world.dice.random() },
     (key) => ItemBuilder.buildItem(world.dice, key) as unknown as InventoryItem | null,
   );

@@ -32,7 +32,7 @@ export const armorFamilies = {
   },
   coat: {
     type: "armor",
-    material: "leather",
+    material: "hide",
     texture: "armor-coat",
     stats: { defense: 4 },
     requirements: { dexterity: 2 },

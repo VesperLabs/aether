@@ -233,9 +233,9 @@ export const assetList3 = [
     previewRect: [0, 0, 32, 32],
   },
   {
-    /* The art every leather material is recoloured from (see `material.ts`) */
-    texture: "stackable-leather",
-    src: "./assets/atlas/stackable/stackable-leather.png",
+    /* The art every hide material is recoloured from (see `material.ts`) */
+    texture: "stackable-hide",
+    src: "./assets/atlas/stackable/stackable-hide.png",
     atlas: "./assets/atlas/32x32-stackable.json",
     previewRect: [0, 0, 32, 32],
   },

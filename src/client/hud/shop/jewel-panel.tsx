@@ -4,8 +4,7 @@ import { planJewel } from "@/rules/inventory";
 import { dropPick, dropResult, findOwned, type MoveTo } from "./owned-item";
 import { setKeeperPicks } from "./keeper-picks";
 import { useAppContext } from "@/client/hud/app/context";
-import { Box, Flex, ItemSlot, Text, type SlotEvents } from "@/ui";
-import { KeeperBadge } from "./keeper-badge";
+import { Box, Flex, ItemSlot, SlotBadge, Text, type SlotEvents } from "@/ui";
 
 type Picks = { bar: string | null; gem: string | null };
 
@@ -73,7 +72,7 @@ export const JewelPanel = ({ kind }: { kind: JewelKind }) => {
   return (
     <Flex data-pad-panel="" sx={{ gap: 2, alignItems: "center", justifyContent: "flex-end" }}>
       {plan && (
-        <KeeperBadge
+        <SlotBadge
           icon="gold"
           tooltipId="jewel-cost"
           tooltip={
@@ -82,7 +81,7 @@ export const JewelPanel = ({ kind }: { kind: JewelKind }) => {
           color={plan.hasGold ? "text" : "danger"}
         >
           {plan.cost}
-        </KeeperBadge>
+        </SlotBadge>
       )}
       <ItemSlot
         location="jewel-bar"

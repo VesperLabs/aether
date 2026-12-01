@@ -32,7 +32,7 @@ export const helmetFamilies = {
   },
   hood: {
     type: "helmet",
-    material: "leather",
+    material: "hide",
     texture: "helmet-hood",
     stats: { defense: 3 },
     requirements: { dexterity: 2 },

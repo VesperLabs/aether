@@ -4,8 +4,7 @@ import { planSmelt } from "@/rules/inventory";
 import { dropPick, dropResult, findOwned, type MoveTo } from "./owned-item";
 import { setKeeperPicks } from "./keeper-picks";
 import { useAppContext } from "@/client/hud/app/context";
-import { Box, Flex, ItemSlot, Text, type SlotEvents } from "@/ui";
-import { BADGE_GAP, KeeperBadge } from "./keeper-badge";
+import { BADGE_GAP, Box, Flex, ItemSlot, SlotBadge, Text, type SlotEvents } from "@/ui";
 
 /**
  * A keeper's smelter: ore dragged onto its slot asks how much goes in, then shows the ingots it
@@ -86,7 +85,7 @@ export const SmeltPanel = () => {
     <Flex data-pad-panel="" sx={{ gap: 2, alignItems: "center", justifyContent: "flex-end" }}>
       {plan && (
         <Flex sx={{ flexDirection: "column", alignItems: "stretch", gap: `${BADGE_GAP}px` }}>
-          <KeeperBadge
+          <SlotBadge
             icon="ingot"
             iconSrc={ingotArt}
             tooltipId="smelt-ratio"
@@ -98,8 +97,8 @@ export const SmeltPanel = () => {
             color={hasOre ? "text" : "danger"}
           >
             {ORE_PER_INGOT}:1
-          </KeeperBadge>
-          <KeeperBadge
+          </SlotBadge>
+          <SlotBadge
             icon="gold"
             tooltipId="smelt-cost"
             tooltip={
@@ -110,7 +109,7 @@ export const SmeltPanel = () => {
             color={hasGold ? "text" : "danger"}
           >
             {cost}
-          </KeeperBadge>
+          </SlotBadge>
         </Flex>
       )}
       <ItemSlot

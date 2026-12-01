@@ -1,7 +1,7 @@
 import Phaser from "phaser";
 import React, { createContext, useContext } from "react";
 import Peer from "peerjs";
-import type { BuiltItem, MobProfile, Quest } from "@/content";
+import type { BuiltItem, ForgeCraft, MobProfile, Quest } from "@/content";
 import type { ChatMessage, ClientGameSocket, FullCharacterWire, PartyMessage } from "@/network";
 import type { UserSettings } from "@/rules/world";
 import type { Player } from "@/client/views/player";
@@ -47,7 +47,8 @@ interface KeeperChatData {
   home?: { x: number; y: number };
   /** Merges two copies of a spell into the next tier. */
   spellcraft?: boolean;
-  forge?: boolean;
+  /** The craft it forges: a smith metal and wood, a tailor hide and cloth. */
+  forge?: ForgeCraft;
   smelt?: boolean;
   jewelcraft?: boolean;
 }

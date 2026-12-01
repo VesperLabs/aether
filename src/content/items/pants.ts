@@ -3,7 +3,7 @@ import type { Families, Uniques } from "./gear-types";
 export const pantsFamilies = {
   pants: {
     type: "pants",
-    material: "leather",
+    material: "hide",
     texture: "pants-cloth",
     stats: { defense: 2 },
     tiers: [

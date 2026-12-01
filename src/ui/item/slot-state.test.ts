@@ -32,4 +32,11 @@ describe("shouldReRenderSlot", () => {
     expect(shouldReRenderSlot(slot([null]), slot([null]))).toBe(true);
     expect(shouldReRenderSlot(slot([null]), slot(["sharp"]))).toBe(false);
   });
+
+  it("re-renders when a shelf sells one: same item, fewer left", () => {
+    const shelf = (stock: number) =>
+      ({ location: "shop", item: { id: "carrot1" }, stock }) as never;
+    expect(shouldReRenderSlot(shelf(3), shelf(3))).toBe(true);
+    expect(shouldReRenderSlot(shelf(3), shelf(2))).toBe(false);
+  });
 });

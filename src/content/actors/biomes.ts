@@ -7,9 +7,9 @@ import type { MaterialDrops } from "./material-drops";
  */
 export const BIOMES = {
   cave: { ore: 4, gem: 40 },
-  mountain: { leather: 12 },
-  forest: { wood: 4, leather: 15 },
-  plains: { leather: 6 },
+  mountain: { hide: 12 },
+  forest: { wood: 4, hide: 15 },
+  plains: { hide: 6 },
   graveyard: { cloth: 6 },
   waterway: { cloth: 8, ore: 10 },
 } as const satisfies Record<string, MaterialDrops>;

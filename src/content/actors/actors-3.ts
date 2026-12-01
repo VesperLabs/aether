@@ -193,7 +193,7 @@ export const actors3 = {
     behaviors: { fight: { starts: "onSight" } },
     baseStats: { level: 11, minFireDamage: 1, maxFireDamage: 2, fireResistance: 50 },
     biome: "waterway",
-    materials: { leather: 8 },
+    materials: { hide: 8 },
     abilities: { "1": "fireball3" },
     drops: [
       { item: "wyrmScale", chance: 4 },

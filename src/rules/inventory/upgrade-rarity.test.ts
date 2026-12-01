@@ -70,7 +70,7 @@ describe("forging up a rarity", () => {
     const worn = build("linenCap");
     const wornResult = upgradeRarity(
       state({ equipment: { helmet: worn } }),
-      { itemId: worn.id },
+      { itemId: worn.id, craft: "tailor" },
       SAFE_ROLLS,
       build,
     );
@@ -184,5 +184,23 @@ describe("forging up a rarity", () => {
       build,
     );
     expect(short).toMatchObject({ upgraded: false, error: "You need 3 Copper Ingot." });
+  });
+
+  it("leaves hide and cloth to a tailor, and metal to a smith", () => {
+    const coat = build("leatherCoat");
+    const sword = build("sword");
+    expect(forgeOutcomes(coat)).toEqual([]);
+    expect(forgeOutcomes(coat, "tailor")).toHaveLength(1);
+    expect(forgeOutcomes(sword, "tailor")).toEqual([]);
+    const refused = upgradeRarity(
+      state({ inventory: [sword] }),
+      { itemId: sword.id, craft: "tailor" },
+      SAFE_ROLLS,
+      build,
+    );
+    expect(refused).toMatchObject({
+      upgraded: false,
+      error: "Short Sword is a smith's work, not mine.",
+    });
   });
 });

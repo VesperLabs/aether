@@ -142,6 +142,10 @@ export const actors1 = {
       { item: "dagger", stock: 1 },
       /* For anyone who sold the dodge they started with */
       { item: "dodge", stock: 1 },
+      { item: "rawhide", stock: 4, chance: 0.4 },
+      { item: "leatherScrap", stock: 2, chance: 0.25 },
+      { item: "linenScrap", stock: 4, chance: 0.4 },
+      { item: "silkScrap", stock: 2, chance: 0.2 },
     ],
     home: { x: 253, y: 581 },
   },
