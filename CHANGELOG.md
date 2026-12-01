@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.80.0](https://github.com/VesperLabs/aether/compare/v0.79.0...v0.80.0) (2026-12-01)
+
+
+### Features
+
+* biome material drops, several drops per kill, and ore smelting ([#456](https://github.com/VesperLabs/aether/issues/456)) ([e441f17](https://github.com/VesperLabs/aether/commit/e441f17dcb9663ea88ba3fcec55b475e8e986998))
+
 ## [0.79.0](https://github.com/VesperLabs/aether/compare/v0.78.0...v0.79.0) (2026-12-01)
 
 
