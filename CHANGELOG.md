@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.79.0](https://github.com/VesperLabs/aether/compare/v0.78.0...v0.79.0) (2026-12-01)
+
+
+### Features
+
+* gray the windup bar until the swing is ready, and add Gale Striders ([#455](https://github.com/VesperLabs/aether/issues/455)) ([657236a](https://github.com/VesperLabs/aether/commit/657236a1e07a934c6b7ac0305a4658e1a09385f9))
+
 ## [0.78.0](https://github.com/VesperLabs/aether/compare/v0.77.0...v0.78.0) (2026-12-01)
 
 
