@@ -9,6 +9,7 @@ import { countKeeperQuestsToAct } from "@/client/hud/quests/quest-badges";
 import { MenuButton } from "@/client/hud/menu/menu-button";
 import { SpellcraftPanel } from "./spellcraft-panel";
 import { ForgePanel } from "./forge-panel";
+import { SmeltPanel } from "./smelt-panel";
 import { RestockTimer } from "./restock-timer";
 import { Flex, Text, MENU_MAX_WIDTH, Menu, MenuHeader, SELL_DROP_ATTR } from "@/ui";
 
@@ -21,13 +22,15 @@ const TAB_ICONS: Record<KeeperTab, string> = {
   quests: "quests",
   spellcraft: "book",
   forge: "axe",
+  smelt: "ingot",
   home: "pen",
 };
 
 export const MenuKeeper = () => {
   const { hero, keeper, tabKeeper, setTabKeeper, setHomeModal, keeperTab: tab } = useAppContext();
   const { setKeeperTab: setTab } = useAppContext();
-  const { dialogues, shop, quests, home, spellcraft, forge, restockAt } = keeper?.services ?? {};
+  const { dialogues, shop, quests, home, spellcraft, forge, smelt, restockAt } =
+    keeper?.services ?? {};
 
   const hasQuests = (quests?.length as number) > 0;
   const hasShop = (shop?.length as number) > 0;
@@ -35,6 +38,7 @@ export const MenuKeeper = () => {
   const hasHome = !!home;
   const hasSpellcraft = !!spellcraft;
   const hasForge = !!forge;
+  const hasSmelt = !!smelt;
 
   const tabShop = tab === "shop";
   const tabQuests = tab === "quests";
@@ -42,6 +46,7 @@ export const MenuKeeper = () => {
   const tabHome = tab === "home";
   const tabSpellcraft = tab === "spellcraft";
   const tabForge = tab === "forge";
+  const tabSmelt = tab === "smelt";
 
   /* Talking to them with a controller: the highlight starts on the chat button. Backing out of
    * a tab doesn't come here: it goes back to that tab's button */
@@ -51,7 +56,7 @@ export const MenuKeeper = () => {
     if (chat) focusNavOn(chat);
   }, [tabKeeper, keeper]);
 
-  const keeperButtons = (hasQuests || hasShop || hasSpellcraft || hasForge) && (
+  const keeperButtons = (hasQuests || hasShop || hasSpellcraft || hasForge || hasSmelt) && (
     <Flex
       sx={{
         gap: 2,
@@ -60,7 +65,7 @@ export const MenuKeeper = () => {
         justifyContent: "end",
       }}
     >
-      {hasGreet && (hasShop || hasQuests || hasSpellcraft || hasForge) && (
+      {hasGreet && (hasShop || hasQuests || hasSpellcraft || hasForge || hasSmelt) && (
         <MenuButton
           keyboardKey="G"
           springOpen
@@ -105,6 +110,15 @@ export const MenuKeeper = () => {
           iconName={TAB_ICONS.forge}
           isActive={tabForge}
           onClick={() => setTab("forge")}
+        />
+      )}
+      {hasSmelt && (
+        <MenuButton
+          keyboardKey="M"
+          springOpen
+          iconName={TAB_ICONS.smelt}
+          isActive={tabSmelt}
+          onClick={() => setTab("smelt")}
         />
       )}
       {hasHome && (
@@ -203,6 +217,7 @@ export const MenuKeeper = () => {
         </Flex>
         {tabKeeper && tabSpellcraft && <SpellcraftPanel />}
         {tabKeeper && tabForge && <ForgePanel />}
+        {tabKeeper && tabSmelt && <SmeltPanel />}
       </Flex>
     </Menu>
   );

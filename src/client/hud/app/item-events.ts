@@ -1,6 +1,6 @@
 import React from "react";
 import { CHAT_DROP_ATTR, linkItemToChat } from "@/client/hud/chat/chat-links";
-import { canSlotMod, type BuiltItem } from "@/content";
+import { canSlotMod, smeltsInto, type BuiltItem } from "@/content";
 import { SELL_DROP_ATTR } from "@/ui/item/sell-drop";
 import {
   CONSUMABLES_BASES,
@@ -88,6 +88,13 @@ export function createItemEventHandlers({
     if (dataset?.location === "forge") {
       if (["inventory", "bag", "equipment"].includes(location) && item?.mods?.length && item.id) {
         window.dispatchEvent(new CustomEvent("FORGE_PICK", { detail: { itemId: item.id } }));
+      }
+      return;
+    }
+    /* Carried ore -> Smelt slot: only picks it, it stays where it is until smelted */
+    if (dataset?.location === "smelt") {
+      if (["inventory", "bag"].includes(location) && smeltsInto(item?.key) && item.id) {
+        window.dispatchEvent(new CustomEvent("SMELT_PICK", { detail: { itemId: item.id } }));
       }
       return;
     }

@@ -7,7 +7,7 @@ import type { UserSettings } from "@/rules/world";
 import type { Player } from "@/client/views/player";
 import type { Sign } from "@/client/views/sign";
 
-export type KeeperTab = "greet" | "shop" | "quests" | "home" | "spellcraft" | "forge";
+export type KeeperTab = "greet" | "shop" | "quests" | "home" | "spellcraft" | "forge" | "smelt";
 
 /** A character in the HUD's lists: the party, the room's players. */
 export type HudCharacter = FullCharacterWire;
@@ -27,6 +27,7 @@ interface KeeperChatData {
     home?: string;
     spellcraft?: string;
     forge?: string;
+    smelt?: string;
   };
   quests?: Quest[];
   shop?: Array<{ item: BuiltItem; stock?: number }>;
@@ -36,6 +37,7 @@ interface KeeperChatData {
   /** Merges two copies of a spell into the next tier. */
   spellcraft?: boolean;
   forge?: boolean;
+  smelt?: boolean;
 }
 
 /** The keeper the hero is chatting with: its sprite's state plus the keeper data. */

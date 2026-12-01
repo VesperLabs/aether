@@ -92,3 +92,34 @@ describe("subscribeLoot", () => {
     expect(h.spawnLoot).not.toHaveBeenCalled();
   });
 });
+
+describe("subscribeLoot, several drops", () => {
+  it("drops the gear and the material side by side, stacks sized", () => {
+    const bus = createGameEventBus();
+    const h = hooks({
+      buildItem: (ref) => {
+        const key = typeof ref === "string" ? ref : ref.key;
+        return key === "sword"
+          ? { id: key, key, rarity: "common", type: "weapon" }
+          : { id: key, key, rarity: "common", type: "stackable", amount: 1 };
+      },
+      getMobDropInfo: () => ({ drops: [{ item: "copperOre", chance: 1, amount: [3, 3] }] }),
+    });
+    subscribeLoot(bus, h);
+    bus.emit("mobKilled", kill());
+    expect(h.spawnLoot).toHaveBeenCalledTimes(2);
+    expect(h.spawnLoot).toHaveBeenNthCalledWith(
+      1,
+      "grassland-1",
+      expect.objectContaining({ x: 10 }),
+    );
+    expect(h.spawnLoot).toHaveBeenNthCalledWith(
+      2,
+      "grassland-1",
+      expect.objectContaining({
+        x: -2,
+        item: expect.objectContaining({ key: "copperOre", amount: 3 }),
+      }),
+    );
+  });
+});

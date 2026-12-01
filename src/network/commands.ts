@@ -131,6 +131,8 @@ export const commands = {
     /** Where the forged piece was dropped; it stays where it was when unset or taken. */
     to: itemSlot.nullish(),
   }),
+  /** Smelts the carried ore of this key into ingots at the smelting keeper being talked to. */
+  smeltOre: z.object({ oreKey: z.string() }),
   /** Throws an item (a pokeball) along `angle`. */
   throwItem: z.object({ location: z.string(), item: itemRef, angle: z.number() }),
   consumeItem: z.object({ location: z.string().nullish(), item: itemRef.nullish() }).optional(),

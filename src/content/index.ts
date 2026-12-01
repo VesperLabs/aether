@@ -61,7 +61,8 @@ export { ITEM_KEYS, findItemKey, joinItemWords, type ItemLook } from "./items/it
 export { readRef, type AnyItemRef } from "./items/item-refs";
 export { getSetBonus } from "./items/item-sets";
 export { gearFamilies } from "./items/gear-data";
-export { coreMaterial } from "./items/core-material";
+export { coreMaterial, salvageMaterial } from "./items/core-material";
+export { ORE_PER_INGOT, smeltPrice, smeltsInto } from "./items/smelting";
 export { MAX_SLOTS, RANGED_TYPES, isRangedType, type GearType } from "./items/gear-types";
 export {
   canSlotMod,

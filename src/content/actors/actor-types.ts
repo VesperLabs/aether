@@ -1,3 +1,5 @@
+import type { BiomeId } from "./biomes";
+import type { MaterialDrops } from "./material-drops";
 import type { BodyData, BodyId } from "../bodies/bodies";
 import type { ItemDrop, ItemRef } from "../items/item-refs";
 import type { ActorBehaviors } from "./behaviors";
@@ -54,6 +56,7 @@ interface ActorDialogues {
   readonly home?: string;
   readonly spellcraft?: string;
   readonly forge?: string;
+  readonly smelt?: string;
 }
 
 /**
@@ -99,6 +102,10 @@ export interface ActorDefinition {
   readonly habitat?: BodyData["habitat"];
   /** Items it can drop when it dies. */
   readonly drops?: readonly ItemDrop[];
+  /** Where it lives: what crafting materials it drops (see `BIOMES`), at its level's grade. */
+  readonly biome?: BiomeId;
+  /** Its own odds for a material kind, over its biome's. */
+  readonly materials?: MaterialDrops;
   readonly dialogues?: ActorDialogues;
   readonly shop?: readonly ShopEntry[];
   readonly quests?: readonly QuestId[];
@@ -108,4 +115,6 @@ export interface ActorDefinition {
   readonly spellcraft?: boolean;
   /** Raises gear one rarity, a mod slot at a time, up to pristine, for gold. */
   readonly forge?: boolean;
+  /** Smelts ore into ingots, two to one, for gold. */
+  readonly smelt?: boolean;
 }

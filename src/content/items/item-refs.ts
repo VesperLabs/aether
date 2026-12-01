@@ -4,6 +4,8 @@ import type { cardItems } from "./card";
 import type { SetPieceKey } from "./item-sets";
 import type { spellItems } from "./spell";
 import type { stackableItems } from "./stackable";
+import type { materialItems } from "./material";
+import type { oreItems } from "./ore";
 
 type TableKey<T> = { [R in keyof T]: keyof T[R] }[keyof T];
 
@@ -13,6 +15,8 @@ type ItemKey =
   | UniqueKey
   | SetPieceKey
   | TableKey<typeof stackableItems>
+  | TableKey<typeof materialItems>
+  | TableKey<typeof oreItems>
   | TableKey<typeof cardItems>
   | TableKey<typeof spellItems>;
 
@@ -20,7 +24,12 @@ type ItemKey =
 export type ItemRef = ItemKey | { readonly key: TierKey; readonly slots: SlotCount };
 
 /** A mob drop: an item ref with a 1-in-`chance` roll. */
-export type ItemDrop = { readonly item: ItemRef; readonly chance: number };
+export type ItemDrop = {
+  readonly item: ItemRef;
+  readonly chance: number;
+  /** [min, max] stack size, for stackables. One when unset. */
+  readonly amount?: readonly [min: number, max: number];
+};
 
 /** A ref read from stored or network data, typed loosely: `ItemRef` is one. */
 export type AnyItemRef = string | { readonly key: string; readonly slots?: number };

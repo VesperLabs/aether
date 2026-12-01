@@ -69,8 +69,10 @@ export const actors2 = {
         "Seeking adventure, are you? There's always something to stir the blood and test the mettle of a daring soul.",
       forge:
         "Bring me your gear and I'll work another slot into it. Common to magic, magic to rare, and rare to pristine, if you've the gold for it.",
+      smelt: "Got ore? I'll smelt it down for you, two to an ingot.",
     },
     forge: true,
+    smelt: true,
     quests: ["wyrm-blade", "shell-finding", "skull-finding"],
     shop: [
       { item: "woodenBuckler", stock: 1 },

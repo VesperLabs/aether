@@ -4,6 +4,7 @@ import {
   ITEM_CATALOG,
   ItemBuilder,
   PREVIEW_DICE,
+  salvageMaterial,
   takesSlots,
   type CatalogItem,
 } from "@/content";
@@ -79,7 +80,7 @@ export function upgradeCost(upgraded: InventoryItem) {
 const FORGE_STEP: Record<string, number> = { magic: 1, rare: 2, pristine: 3, unique: 4, set: 4 };
 
 /**
- * The material forging `item` into `upgraded` takes: its core material (what it breaks into), one
+ * The material forging `item` into `upgraded` takes: its core material, one
  * more than the step, so it climbs with the gold and the risk (2 to magic, up to 5 to a unique).
  * Always more than the one a break gives back, so a broken piece never refunds its material.
  * None for gear made of no material (glasses).
@@ -124,7 +125,7 @@ export type UpgradeResult =
       item: InventoryItem;
       cost: number;
       broke: boolean;
-      /** What a broken piece left behind: one of its core material. */
+      /** What a broken piece left behind: one of its core material, or its ore for metal. */
       salvage?: InventoryItem;
     }
   | { upgraded: false; error?: string };
@@ -133,7 +134,7 @@ export type UpgradeResult =
  * Raises the item with this id one rarity: loose, in a bag, or worn. Paid in gold and its core
  * material, one more than the step, from wherever they are carried, either way;
  * when `roll` falls under its break chance, the piece breaks, cards and all, leaving one of its
- * core material (made by `build`) in the bags.
+ * core material, or for metal its ore (made by `build`), in the bags.
  * A forged piece goes where it was dropped (`to`) if that slot is empty, as spellcraft's does,
  * else stays where it was. Never changes `state`.
  */
@@ -175,7 +176,7 @@ export function upgradeRarity(
     return { ...paid, equipment: withSlot(paid.equipment, worn!.slotName!, value) };
   };
   if (broke) {
-    const material = coreMaterial(item);
+    const material = salvageMaterial(item);
     const salvage = material ? build(material) : null;
     const gone = putBack(null);
     if (!salvage) return { ...result, state: gone };

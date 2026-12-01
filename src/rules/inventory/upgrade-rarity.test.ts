@@ -112,8 +112,8 @@ describe("forging up a rarity", () => {
     expect(result.item.id).toBe(sword.id);
     expect(result.state.gold).toBe(100_000 - result.cost);
     /* A short sword is tier-1 metal: a copper ore is left where it was */
-    expect(result.salvage?.key).toBe("copperIngot");
-    expect(result.state.inventory[0]).toMatchObject({ key: "copperIngot", amount: 1 });
+    expect(result.salvage?.key).toBe("copperOre");
+    expect(result.state.inventory[0]).toMatchObject({ key: "copperOre", amount: 1 });
   });
 
   it("lands where it was dropped if that slot is empty, as spellcraft's merge does", () => {
