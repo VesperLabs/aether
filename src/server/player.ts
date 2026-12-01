@@ -10,6 +10,7 @@ import {
   getChargeTime,
   mergeDrainHits,
   mobKilledEvents,
+  recordSwing,
 } from "@/rules/combat";
 import { canHitNpc, canHitPlayer } from "@/rules/spells";
 import type { Npc } from "./npc";
@@ -19,6 +20,7 @@ import { createSpell } from "./spell-adapter";
 import { rollShotPierce } from "./shot-pierce";
 import { vanish } from "./stealth";
 import { updateCast, type PlayerCast } from "./player-cast";
+import { updateDoubleStrike } from "./player-double-strike";
 import { PLAYER_DEFAULT_SPAWN } from "./auth/character-defaults";
 import { entitiesInRoom } from "@/rules/world";
 import { expForMobKill } from "@/rules/stats";
@@ -63,6 +65,8 @@ export interface PlayerAttackRequest {
   direction: string;
   castAngle?: number;
   abilitySlot?: AbilitySlot;
+  /** A double strike's second swipe keeps the first one's charge (`player-double-strike.ts`). */
+  charge?: number;
 }
 
 /** A client's spell request, after the transport has validated it. */
@@ -108,7 +112,7 @@ export class Player extends ServerCharacter {
   /** The timed spell being cast, if any. */
   pendingCast?: PlayerCast;
   /** Swings if the attack is ready and affordable: how it went (a shot's pierce), or undefined. */
-  doAttack({ count, direction, castAngle, abilitySlot }: PlayerAttackRequest) {
+  doAttack({ count, direction, castAngle, abilitySlot, charge }: PlayerAttackRequest) {
     const { room } = this ?? {};
 
     if (this?.hasBuff("stun")) return undefined;
@@ -116,9 +120,10 @@ export class Player extends ServerCharacter {
     const { roomName } = this;
     if (!roomName) return undefined;
 
-    /* Serverside attack may not actually be ready. */
-    const { percentageRemaining } = this.checkAttackReady();
-    if (percentageRemaining > 5) return undefined;
+    /* Only a dual-wielder or bare fists have a second hand to swing */
+    const hand = count === 2 && (this.isDualWielding() || this.isBareHanded()) ? 2 : 1;
+    /* Serverside attack may not actually be ready; a double strike's second swipe is the same attack */
+    if (charge === undefined && this.checkAttackReady().percentageRemaining > 5) return undefined;
 
     const { stats: _, cast, ...spellDetails } = this.getAttackActionName({ count, abilitySlot });
     const costs = getAbilityCosts(cast);
@@ -127,23 +132,16 @@ export class Player extends ServerCharacter {
     /* A dual-wielder's left-hand swing charges at that weapon's pace */
     const swingStats = (count === 2 && this.offHandStats) || this.stats;
     const chargeTime = getChargeTime(swingStats);
-    this.state.swingCharge = getCharge(this.state.chargeStartedAt, now, chargeTime);
+    this.state.swingCharge = charge ?? getCharge(this.state.chargeStartedAt, now, chargeTime);
     this.state.chargeStartedAt = undefined;
     this.modifyStatIfCostExists("mp", costs.mp);
     this.modifyStatIfCostExists("hp", costs.hp);
 
     this.direction = direction;
+    if (castAngle) this.state.lastAngle = castAngle;
 
-    if (castAngle) {
-      this.state.lastAngle = castAngle;
-    }
-
-    this.state.lastAttack = this.world.now();
-    /* Only a dual-wielder or bare fists have a second hand to swing */
-    this.state.lastAttackCount =
-      count === 2 && (this.isDualWielding() || this.isBareHanded()) ? 2 : 1;
+    Object.assign(this.state, recordSwing(hand, this.world.now()));
     this.state.isAttacking = true;
-
     this.dispelBuffsByProperty("dispelBeforeAttack");
 
     const pierce = rollShotPierce(this, swingStats);
@@ -273,6 +271,7 @@ export class Player extends ServerCharacter {
   }
   update(time: number, delta: number) {
     updateCast(this);
+    updateDoubleStrike(this);
     this.checkIsResting();
     this.expireBuffs();
     this.doRegen();

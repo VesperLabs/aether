@@ -4,6 +4,7 @@ import {
   growsWithLevel,
   mergeTriggers,
   getSetBonus,
+  isRangedType,
   ItemBuilder,
   modGearTypes,
   sumMods,
@@ -306,7 +307,7 @@ export function describeItem(
 
   const isOwnBuff = ([name]: [string, number]) => isSpell && name === base;
   const isGear = !isSpell && item.slot !== "stackable" && item.base !== "card";
-  const isWeapon = ["weapon", "ranged"].includes(item.type ?? "");
+  const isWeapon = item.type === "weapon" || isRangedType(item.type);
   const hands = (lines: ModLines) => (isWeapon ? perHand(lines) : lines);
   const ownBuffs = Object.entries(item.buffs ?? {}).filter(isOwnBuff);
   const castBuffs = Object.entries(item.buffs ?? {}).filter((buff) => !isOwnBuff(buff));

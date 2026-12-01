@@ -202,7 +202,7 @@ export class Spell implements EffectSource {
         bodyCenterY: caster.bodyCenterY,
         scale: caster.profile?.scale ?? 1,
         visibleMs: getSwingVisibleMs(shape.visibleMs, this.action, (count) =>
-          caster.getFullAttackDelay(count),
+          caster.getSwingPoseMs(count),
         ),
       });
       this.maxActiveTime = getSwingActiveMs(this.swing, this.maxActiveTime);

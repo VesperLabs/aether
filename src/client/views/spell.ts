@@ -18,6 +18,7 @@ import { distanceFlown, flyRicocheting, rollWithFlight } from "./spell-ricochet"
 import { lightShot } from "./shot-element";
 import { swingColor } from "./swing-element";
 import { getAngleFromDirection } from "@/rules/world";
+import { getShotIcon } from "@/rules/combat";
 import {
   getMeleeSwing,
   getSpell,
@@ -129,7 +130,7 @@ export class Spell extends Phaser.GameObjects.Container {
     this.layer = look.layer;
     this.maxVisibleTime = this.isMeleeAttack
       ? getSwingVisibleMs(shape.visibleMs, action ?? "attack_right", (count) =>
-          caster.getFullAttackDelay(count),
+          caster.getSwingPoseMs(count),
         )
       : shape.visibleMs;
     this.bodySize = shape.size;
@@ -205,7 +206,8 @@ export class Spell extends Phaser.GameObjects.Container {
       ({ x: this.velocityX, y: this.velocityY } = flight.velocity);
       this.maxDistance = flight.maxDistance;
     }
-    if (look.sprite && "icon" in look.sprite) this.spell.setTexture("icons", look.sprite.icon);
+    const icon = look.sprite && "icon" in look.sprite ? look.sprite.icon : undefined;
+    if (icon) this.spell.setTexture("icons", getShotIcon(caster, spellName, icon));
     if (look.sprite && "animation" in look.sprite)
       this.spell.play({ key: look.sprite.animation, startFrame: tumbleStart(spellName) });
     /* Projectiles face where they fly; icon art points up and to the right */

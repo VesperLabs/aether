@@ -33,7 +33,7 @@ const COUNT_OPTIONS = [
   ...[2, 3, 5, 10].map((count) => ({ value: String(count), hint: "how many" })),
 ];
 const HAND_OPTION = { value: EMPTY_HAND, hint: "default: what the actor holds", pinned: true };
-const HELD_TYPES = ["weapon", "ranged", "shield"];
+const HELD_TYPES = ["weapon", "bow", "crossbow", "shield"];
 
 /** Suggestions for slot `slot` after the actor (0 is wild or follower), its default first. */
 export function completeNpcSpawn<T extends { itemType?: string }>(

@@ -5,7 +5,8 @@ import { ArtIcon } from "./art-icon";
 /** Each gear type's empty-slot icon, the one its equipment slot shows. */
 const GEAR_ICONS: Record<GearType, string> = {
   weapon: "handRight",
-  ranged: "ranged",
+  bow: "ranged",
+  crossbow: "ranged",
   shield: "handLeft",
   helmet: "helmet",
   armor: "armor",

@@ -22,6 +22,7 @@ import {
   hasWeaponRight,
   isDualWielding,
   RANGE_MULTIPLIER,
+  getShotIcon,
   type WeaponHolder,
 } from "./index";
 
@@ -41,7 +42,7 @@ const holding = (
 describe("weapon queries", () => {
   it("sees weapons and ranged weapons as weapons, shields as not", () => {
     expect(hasWeaponLeft(holding("weapon", undefined))).toBe(true);
-    expect(hasWeaponLeft(holding("ranged", undefined))).toBe(true);
+    expect(hasWeaponLeft(holding("bow", undefined))).toBe(true);
     expect(hasWeaponLeft(holding("shield", undefined))).toBe(false);
     expect(hasWeapon(holding(undefined, undefined))).toBe(false);
   });
@@ -61,22 +62,35 @@ describe("weapon queries", () => {
   it("tells melee from ranged", () => {
     expect(hasMeleeWeapon(holding("weapon", undefined))).toBe(true);
     expect(hasRangedWeapon(holding("weapon", undefined))).toBe(false);
-    expect(hasRangedWeapon(holding(undefined, "ranged"))).toBe(true);
+    expect(hasRangedWeapon(holding(undefined, "crossbow"))).toBe(true);
+  });
+
+  it("shoots bolts from a crossbow and arrows from a bow", () => {
+    expect(getShotIcon(holding("shield", "crossbow"))).toBe("bolt");
+    expect(getShotIcon(holding("bow", undefined))).toBe("arrow");
+    expect(getShotIcon(holding(undefined, "crossbow"), "fireball", "flame")).toBe("flame");
+  });
+
+  it("lets a crossbow, not a bow, go with a shield", () => {
+    expect(hasAttackableWeapons(holding("crossbow", "shield"))).toBe(true);
+    expect(hasAttackableWeapons(holding("shield", "crossbow"))).toBe(true);
+    expect(hasAttackableWeapons(holding("crossbow", "weapon"))).toBe(false);
+    expect(hasAttackableWeapons(holding("crossbow", "crossbow"))).toBe(false);
   });
 
   it("refuses double shields and a bow with anything else", () => {
     expect(hasAttackableWeapons(holding("shield", "shield"))).toBe(false);
-    expect(hasAttackableWeapons(holding("ranged", "shield"))).toBe(false);
-    expect(hasAttackableWeapons(holding("ranged", "weapon"))).toBe(false);
-    expect(hasAttackableWeapons(holding("ranged", undefined))).toBe(true);
+    expect(hasAttackableWeapons(holding("bow", "shield"))).toBe(false);
+    expect(hasAttackableWeapons(holding("bow", "weapon"))).toBe(false);
+    expect(hasAttackableWeapons(holding("bow", undefined))).toBe(true);
     expect(hasAttackableWeapons(holding("weapon", "shield"))).toBe(true);
   });
 
   it("only checks the melee weapon type", () => {
     expect(hasVisibleWeaponType(holding("weapon", undefined), "melee")).toBe(true);
     expect(hasVisibleWeaponType(holding("weapon", "shield"), "melee")).toBe(true);
-    expect(hasVisibleWeaponType(holding("ranged", undefined), "melee")).toBe(false);
-    expect(hasVisibleWeaponType(holding("ranged", undefined), "ranged")).toBe(false);
+    expect(hasVisibleWeaponType(holding("bow", undefined), "melee")).toBe(false);
+    expect(hasVisibleWeaponType(holding("bow", undefined), "ranged")).toBe(false);
   });
 
   it("arms the right hand of a character without a known body, which has no hands", () => {

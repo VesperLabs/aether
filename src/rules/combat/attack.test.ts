@@ -59,7 +59,7 @@ describe("getCastAction", () => {
   it("poses the hand holding a weapon, whichever is beside a shield", () => {
     expect(getCastAction(human("shield", "weapon"))).toBe("attack_right");
     expect(getCastAction(human("weapon", "shield"))).toBe("attack_left");
-    expect(getCastAction(human("ranged"))).toBe("attack_left");
+    expect(getCastAction(human("bow"))).toBe("attack_left");
   });
 
   it("poses the right hand when both hold weapons", () => {
@@ -98,7 +98,7 @@ describe("getAttackActionName", () => {
   });
 
   it("swings the right hand first, then the left", () => {
-    const dual = human("weapon", "ranged");
+    const dual = human("weapon", "bow");
     expect(getAttackActionName(dual, { action: "stand", count: 1 })).toEqual({
       action: "attack_right",
       spellName: "attack-ranged",
@@ -195,7 +195,7 @@ describe("getAbilityCosts", () => {
 
 describe("getNextAttackCount", () => {
   const sword = { type: "weapon" };
-  const bow = { type: "ranged" };
+  const bow = { type: "bow" };
 
   it("alternates hands when dual wielding", () => {
     const human = { race: "human" };

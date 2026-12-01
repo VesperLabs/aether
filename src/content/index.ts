@@ -62,7 +62,7 @@ export { readRef, type AnyItemRef } from "./items/item-refs";
 export { getSetBonus } from "./items/item-sets";
 export { gearFamilies } from "./items/gear-data";
 export { coreMaterial } from "./items/core-material";
-export { MAX_SLOTS, type GearType } from "./items/gear-types";
+export { MAX_SLOTS, RANGED_TYPES, isRangedType, type GearType } from "./items/gear-types";
 export {
   canSlotMod,
   itemEffects,

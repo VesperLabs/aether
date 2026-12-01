@@ -10,6 +10,7 @@ import {
   releaseCast,
   startCast as beginCast,
 } from "@/server/player-cast";
+import { queueDoubleStrike } from "@/server/player-double-strike";
 import { isRollSpell } from "@/rules/movement";
 import { grantLungeMove, startRoll } from "./movement";
 
@@ -28,13 +29,10 @@ export function attack(
 
   /* The schema lets these be missing; the player treats a missing value as undefined. */
   /* Only a swing that happened is shown to others, or spamming attack would spam the animation */
-  const swung = player.doAttack({
-    count,
-    direction,
-    castAngle,
-    abilitySlot,
-  } as PlayerAttackRequest);
+  const request = { count, direction, castAngle, abilitySlot } as PlayerAttackRequest;
+  const swung = player.doAttack(request);
   if (!swung) return;
+  queueDoubleStrike(player, request);
 
   /* Others draw the shot with its id and pierce; the shooter's own is already flying, so it's told */
   const { pierces, shotId } = swung;

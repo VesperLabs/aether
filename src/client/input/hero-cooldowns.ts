@@ -1,4 +1,4 @@
-import { getNextAttackCount, POTION_COOLDOWN } from "@/rules/combat";
+import { POTION_COOLDOWN } from "@/rules/combat";
 import { getSpellCooldown, SHARED_SPELL_COOLDOWN } from "@/rules/spells";
 import { DODGE_COOLDOWN } from "@/rules/movement";
 import type { Player } from "@/client/views/player";
@@ -6,9 +6,7 @@ import type { AbilitySlot } from "@/client/window-events";
 
 export function updateAttackCooldown(hero: Player) {
   if (hero.state.isAttacking) return;
-  const count = getNextAttackCount(hero.state.lastAttackCount, hero);
-  const attackDelay = hero?.getFullAttackDelay(count);
-  const duration = attackDelay;
+  const duration = hero.getFullAttackDelay(hero.getNextSwing());
   window.dispatchEvent(
     new CustomEvent("HERO_START_COOLDOWN", {
       detail: { spellName: "attack", duration: duration, startTime: Date.now() },

@@ -1,4 +1,4 @@
-import { getSetBonus } from "@/content";
+import { getSetBonus, isRangedType, RANGED_TYPES } from "@/content";
 import { PLAYER_BASE_EXP } from "./exp";
 import { classAttributes } from "./class-attributes";
 import { finishDamage } from "./damage-stats";
@@ -21,7 +21,7 @@ export type StatBag = Record<string, any>;
 /** The part of an item (equipment piece or ability) that affects stats. */
 interface StatsItem {
   key?: string;
-  /** "weapon", "ranged", "shield", ...: decides how a held item counts (see `calculateStats`). */
+  /** "weapon", "bow", "crossbow", "shield", ...: decides how a held item counts (see `calculateStats`). */
   type?: string;
   setName?: string;
   stats?: Record<string, number>;
@@ -134,7 +134,7 @@ function addTo(target: StatBag, key: string, amount: number | undefined) {
 }
 
 const HANDS = ["handLeft", "handRight"];
-const WEAPON_TYPES = ["weapon", "ranged"];
+const WEAPON_TYPES = ["weapon", ...RANGED_TYPES];
 
 function heldItem(player: StatsInput, hand: string) {
   return player.activeItemSlots?.includes(hand) ? player.equipment?.[hand] : undefined;
@@ -145,7 +145,7 @@ function heldItem(player: StatsInput, hand: string) {
  * Does not change its input: the caller stores `stats`, `offHandStats` and `activeSets`.
  *
  * Each weapon is its own: a dual-wielder's swings use one hand's weapon (its damage, delay,
- * effects, triggers), never both. Block chance only counts with a shield in hand.
+ * effects, triggers), never both.
  */
 export function calculateStats(player: StatsInput, shouldHeal = false): StatsResult {
   const isDualWielding = HANDS.every((hand) =>
@@ -314,16 +314,12 @@ function calculateHandStats(
   for (const element of RESISTANCES) {
     if (ns[element] > MAX_RESISTANCE) ns[element] = MAX_RESISTANCE;
   }
-  /* Without a shield, block chance from gear doesn't count (a mob's own still does) */
-  if (!HANDS.some((hand) => heldItem(player, hand)?.type === "shield")) {
-    ns.blockChance = player.baseStats.blockChance || 0;
-  }
   if (ns.blockChance > MAX_AVOIDANCE) ns.blockChance = MAX_AVOIDANCE;
   if (ns.castDelay < 200) ns.castDelay = 200;
   if (ns.attackDelay < 200) ns.attackDelay = 200;
 
   const isRanged = HANDS.some(
-    (hand) => hand !== skipHand && heldItem(player, hand)?.type === "ranged",
+    (hand) => hand !== skipHand && isRangedType(heldItem(player, hand)?.type),
   );
   finishDamage(ns, isRanged);
 

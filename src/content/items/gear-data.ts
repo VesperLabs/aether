@@ -7,7 +7,8 @@ import type { Families, TierKeyOf } from "./gear-types";
 import { glovesFamilies, glovesUniques } from "./gloves";
 import { helmetFamilies, helmetUniques } from "./helmet";
 import { pantsFamilies, pantsUniques } from "./pants";
-import { rangedFamilies, rangedUniques } from "./ranged";
+import { bowFamilies, bowUniques } from "./bow";
+import { crossbowFamilies, crossbowUniques } from "./crossbow";
 import { ringFamilies, ringUniques } from "./ring";
 import { shieldFamilies, shieldUniques } from "./shield";
 import { weaponFamilies, weaponUniques } from "./weapon";
@@ -15,7 +16,8 @@ import { weaponFamilies, weaponUniques } from "./weapon";
 /** Every gear family, by its key: the `base` of each item built from it. */
 export const gearFamilies = {
   ...weaponFamilies,
-  ...rangedFamilies,
+  ...bowFamilies,
+  ...crossbowFamilies,
   ...shieldFamilies,
   ...helmetFamilies,
   ...armorFamilies,
@@ -30,7 +32,8 @@ export const gearFamilies = {
 
 export const gearUniques = {
   ...weaponUniques,
-  ...rangedUniques,
+  ...bowUniques,
+  ...crossbowUniques,
   ...shieldUniques,
   ...helmetUniques,
   ...armorUniques,
