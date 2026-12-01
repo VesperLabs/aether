@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.83.0](https://github.com/VesperLabs/aether/compare/v0.82.1...v0.83.0) (2026-12-01)
+
+
+### Features
+
+* a tailor who forges hide and cloth, and Stephen at the fruit stand ([#465](https://github.com/VesperLabs/aether/issues/465)) ([2552fe4](https://github.com/VesperLabs/aether/commit/2552fe4c653e3002bccd04d60259fda18facf902))
+
 ## [0.82.1](https://github.com/VesperLabs/aether/compare/v0.82.0...v0.82.1) (2026-12-01)
 
 
