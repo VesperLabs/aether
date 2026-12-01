@@ -102,11 +102,11 @@ export function updateCast(player: Player) {
  * Lets go of a charged cast: it fires now, aimed at `castAngle`, as full as it got on the server's
  * clock. A cast that isn't charged lands on its own, so this leaves it be.
  */
-export function releaseCast(player: Player, castAngle?: number) {
+export function releaseCast(player: Player, castAngle?: number, heldMs?: number | null) {
   const cast = player.pendingCast;
   if (!cast?.isCharged) return;
   if (castAngle !== undefined) player.state.lastAngle = castAngle;
-  landCast(player, getCastCharge(cast, player.world.now()));
+  landCast(player, getCastCharge(cast, player.world.now(), heldMs));
 }
 
 function landCast(player: Player, charge?: number) {

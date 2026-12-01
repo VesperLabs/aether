@@ -7,6 +7,7 @@ import { CONSUMABLES_BASES, POTION_BASES } from "@/rules/inventory";
 import { isThrowable } from "@/rules/capture";
 import {
   getHeldCharge,
+  getHeldMs,
   getSwingCooldown,
   isDoubleStrike,
   otherHand,
@@ -14,6 +15,7 @@ import {
 } from "@/rules/combat";
 import { getSpellCooldown, isAimed, isChargedAbility, type AbilitySlot } from "@/rules/spells";
 import type { Player } from "@/client/views/player";
+import { releaseHeroCast } from "@/client/views/player-actions";
 import {
   updateAttackCooldown,
   updatePotionCooldown,
@@ -179,9 +181,11 @@ export function addGlobalEventListeners(scene: SceneHud) {
     } else {
       updateAttackCooldown(hero);
     }
-    const charge = getHeldCharge(hero, count, Date.now());
-    hero.doAttack?.({ count, castAngle, direction: hero.direction, abilitySlot });
-    /* A full charge with two blades swipes the other one too; the server swings it on its own */
+    const now = Date.now();
+    const charge = getHeldCharge(hero, count, now);
+    const heldMs = getHeldMs(hero, now);
+    hero.doAttack?.({ count, castAngle, direction: hero.direction, abilitySlot, heldMs });
+    /* A charge past a tap with two blades swipes the other one too; the server swings it on its own */
     if (!abilitySlot && isDoubleStrike(charge, hero)) {
       const followUp = { count: otherHand(count), castAngle, direction: hero.direction };
       hero.scene.time.delayedCall(SWING_MS, () =>
@@ -226,7 +230,7 @@ export function addGlobalEventListeners(scene: SceneHud) {
     const { type, spell, cast, base, id } = hero.getAbilityDetails(abilitySlot);
     /* A charged spell fires now, as full as the server timed it; one still starting fires as it starts */
     if (isChargedAbility(hero.getAbilityDetails(abilitySlot))) {
-      if (hero.isCasting) scene.socket.emit("releaseCast", { castAngle: hero.state.lastAngle });
+      if (hero.isCasting) releaseHeroCast(hero);
       else if (hero.queuedCastSlot === abilitySlot) hero.isQueuedCastReleased = true;
       else stopAiming(hero);
       return;

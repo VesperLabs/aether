@@ -19,3 +19,20 @@ export function getCharge(startedAt: number | undefined, now: number, chargeTime
   if (chargeTime <= 0) return 1;
   return Math.min(1, Math.max(0, (now - startedAt) / chargeTime));
 }
+
+/**
+ * How much longer than the server timed a charge its client may say it was held. Press and release
+ * (or the cast's start and its echo) cross the network with different lag, so the two clocks differ.
+ */
+export const CHARGE_LAG_ALLOWANCE_MS = 150;
+
+/**
+ * The hold the server goes by: its client's timing, which matches the bar the player let go at, but
+ * never more than the server's own plus `CHARGE_LAG_ALLOWANCE_MS`. Without a client timing, the
+ * server's. Swings and charged spells both go through this.
+ */
+export function trustHeldMs(serverHeldMs: number | undefined, clientHeldMs?: number | null) {
+  if (serverHeldMs === undefined) return undefined;
+  if (clientHeldMs == null) return serverHeldMs;
+  return Math.max(0, Math.min(clientHeldMs, serverHeldMs + CHARGE_LAG_ALLOWANCE_MS));
+}

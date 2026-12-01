@@ -28,6 +28,7 @@ import { isMenuMode } from "./pad-nav";
 import { heldSince } from "./held-keys";
 import { getBindings, type BindAction } from "./key-bindings";
 import type { Player } from "@/client/views/player";
+import { releaseHeroCast } from "@/client/views/player-actions";
 import { isIceAt, isWaterAt } from "@/client/scenes/ground-terrain";
 import type { SceneMain } from "@/client/scenes/main-scene";
 
@@ -319,6 +320,6 @@ function startQueuedCast(scene: SceneHud, hero: Player) {
   /* A charged spell let go while it waited: a tap, fired at once at its least */
   if (hero.isQueuedCastReleased) {
     hero.isQueuedCastReleased = false;
-    scene.socket.emit("releaseCast", { castAngle: hero.state.lastAngle });
+    releaseHeroCast(hero);
   }
 }
