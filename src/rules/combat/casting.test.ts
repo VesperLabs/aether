@@ -21,6 +21,15 @@ describe("beginCast", () => {
     expect(getCastCharge(cast, 9000)).toBe(1);
   });
 
+  it("goes by the client's hold of a charged cast, capped by the server's plus lag", () => {
+    const cast = beginCast(1, { ...ready, isCharged: true }, 1000)!;
+    const castMs = cast.landsAt - cast.startedAt;
+    /* The bar starts a round trip late on the client, so its hold is shorter than the server's */
+    expect(getCastCharge(cast, 1000 + castMs, castMs / 2)).toBe(0.5);
+    /* A client can't claim far more than the server saw */
+    expect(getCastCharge(cast, 1000, castMs)).toBeLessThan(1);
+  });
+
   it.each([
     ["already casting", { isCasting: true }],
     ["moving", { isMoving: true }],

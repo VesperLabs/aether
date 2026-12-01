@@ -63,6 +63,8 @@ export const commands = {
       abilitySlot: spellSlot,
       /** The client's own number for this attack, echoed in `shotFired` to name its shot. */
       shotKey: z.number().int().nullish(),
+      /** How long the client timed the charge; the server caps it by its own (`trustHeldMs`). */
+      heldMs: z.number().nonnegative().nullish(),
     })
     .optional(),
   castSpell: z.object({ abilitySlot: spellSlot, castAngle: z.number().nullish() }).optional(),
@@ -73,8 +75,11 @@ export const commands = {
   startCast: z.object({ abilitySlot: z.union([z.number(), z.string()]) }),
   /* The payload is ignored: it calls off whatever the player is casting. */
   cancelCast: z.unknown(),
-  /** Lets go of a charged spell: it fires at `castAngle`, as full as the server timed it. */
-  releaseCast: z.object({ castAngle: z.number().optional() }),
+  /** Lets go of a charged spell: it fires at `castAngle`, held `heldMs` as capped by the server's timing. */
+  releaseCast: z.object({
+    castAngle: z.number().optional(),
+    heldMs: z.number().nonnegative().nullish(),
+  }),
   /** Roll along `angle` (radians). */
 
   /* Movement and state */

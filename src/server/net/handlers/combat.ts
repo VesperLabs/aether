@@ -16,7 +16,7 @@ import { grantLungeMove, startRoll } from "./movement";
 
 export function attack(
   ctx: CommandContext,
-  { count, direction, castAngle, abilitySlot, shotKey }: ParsedCommand<"attack"> = {},
+  { count, direction, castAngle, abilitySlot, shotKey, heldMs }: ParsedCommand<"attack"> = {},
 ) {
   const { world, actor, socketId } = ctx;
   const player = world.players[socketId];
@@ -29,7 +29,7 @@ export function attack(
 
   /* The schema lets these be missing; the player treats a missing value as undefined. */
   /* Only a swing that happened is shown to others, or spamming attack would spam the animation */
-  const request = { count, direction, castAngle, abilitySlot } as PlayerAttackRequest;
+  const request = { count, direction, castAngle, abilitySlot, heldMs } as PlayerAttackRequest;
   const swung = player.doAttack(request);
   if (!swung) return;
   queueDoubleStrike(player, request);
@@ -81,12 +81,12 @@ export function cancelCastCommand(ctx: CommandContext) {
   else emitCastRefused(player);
 }
 
-/** Lets go of a charged spell: it fires at the aim sent, as full as the server timed it. */
+/** Lets go of a charged spell: it fires at the aim sent, as full as the client held it (capped). */
 export function releaseCastCommand(
   ctx: CommandContext,
-  { castAngle }: ParsedCommand<"releaseCast">,
+  { castAngle, heldMs }: ParsedCommand<"releaseCast">,
 ) {
   const player = ctx.world.players[ctx.socketId];
   if (!isInRoom(player)) return;
-  releaseCast(player, castAngle);
+  releaseCast(player, castAngle, heldMs);
 }

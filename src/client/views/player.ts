@@ -90,6 +90,8 @@ export class Player extends Character {
   declare pressedAbilitySlot?: AbilitySlot;
   /** A timed spell is counting down. */
   declare isCasting?: boolean;
+  /** When this client saw the timed spell start: the moment its bar began to fill. */
+  declare castStartedAt?: number;
   constructor(scene: SceneMain, args: CharacterArgs) {
     super(scene, args);
     this.aggressive = (args as { aggressive?: boolean }).aggressive;

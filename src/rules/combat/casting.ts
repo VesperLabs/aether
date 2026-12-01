@@ -1,5 +1,5 @@
 import { getCharacterDirection, type CardinalDirection } from "@/rules/world";
-import { getCharge } from "./charge";
+import { getCharge, trustHeldMs } from "./charge";
 
 /*
  * Timed casts. A charged spell (one that does damage) fills over `castMs` while it is held and fires
@@ -41,9 +41,14 @@ export function beginCast<Slot>(
   return { abilitySlot, startedAt: now, landsAt: now + castMs, isCharged, roomName };
 }
 
-/** 0 to 1: how far a charged cast has filled by `now`. */
-export function getCastCharge(cast: PendingCast<unknown>, now: number) {
-  return getCharge(cast.startedAt, now, cast.landsAt - cast.startedAt);
+/** 0 to 1: how far a charged cast has filled by `now`, going by its client's timing (`trustHeldMs`). */
+export function getCastCharge(
+  cast: PendingCast<unknown>,
+  now: number,
+  clientHeldMs?: number | null,
+) {
+  const heldMs = trustHeldMs(Math.max(0, now - cast.startedAt), clientHeldMs) ?? 0;
+  return getCharge(now - heldMs, now, cast.landsAt - cast.startedAt);
 }
 
 /** What can happen to a cast this tick. */

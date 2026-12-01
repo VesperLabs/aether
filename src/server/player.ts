@@ -66,6 +66,8 @@ export interface PlayerAttackRequest {
   abilitySlot?: AbilitySlot;
   /** A double strike's second swipe keeps the first one's charge (`player-double-strike.ts`). */
   charge?: number;
+  /** The client's timing of the held charge, capped by the server's own (see `trustHeldMs`). */
+  heldMs?: number | null;
 }
 
 /** A client's spell request, after the transport has validated it. */
@@ -111,7 +113,7 @@ export class Player extends ServerCharacter {
   /** The timed spell being cast, if any. */
   pendingCast?: PlayerCast;
   /** Swings if the attack is ready and affordable: how it went (a shot's pierce), or undefined. */
-  doAttack({ count, direction, castAngle, abilitySlot, charge }: PlayerAttackRequest) {
+  doAttack({ count, direction, castAngle, abilitySlot, charge, heldMs }: PlayerAttackRequest) {
     const { room } = this ?? {};
 
     if (this?.hasBuff("stun")) return undefined;
@@ -129,7 +131,7 @@ export class Player extends ServerCharacter {
     /* The charge is timed on the server's clock, from the press it saw to this release */
     const now = this.world.now();
     const swingStats = (count === 2 && this.offHandStats) || this.stats;
-    this.state.swingCharge = charge ?? getHeldCharge(this, count, now);
+    this.state.swingCharge = charge ?? getHeldCharge(this, count, now, heldMs);
     this.state.chargeStartedAt = undefined;
     this.modifyStatIfCostExists("mp", costs.mp);
     this.modifyStatIfCostExists("hp", costs.hp);

@@ -14,6 +14,7 @@ export {
 export { getChargeTime } from "./charge";
 export {
   getHeldCharge,
+  getHeldMs,
   getNextSwing,
   getSwingCooldown,
   getSwingPoseMs,

@@ -1,5 +1,5 @@
 import { getCooldown, getNextAttackCount, getSwingDelay, type Cooldown } from "./attack";
-import { getCharge, getChargeTime } from "./charge";
+import { getCharge, getChargeTime, trustHeldMs } from "./charge";
 import { hasRangedWeapon, isDualWielding, type WeaponHolder } from "./weapons";
 
 /**
@@ -48,9 +48,14 @@ export function recordSwing(count: SwingCount, now: number): SwingClock {
   return { lastAttack: now, lastAttackCount: count };
 }
 
-/** Whether a release at `charge` swipes both blades: a dual-wielder's full charge. */
+/** Less charge than this is a tap: one blade. A quarter of the base charge time is 250ms. */
+const DOUBLE_STRIKE_MIN_CHARGE = 0.25;
+
+/** Whether a release at `charge` swipes both blades: any dual-wielder's charge past a tap. */
 export function isDoubleStrike(charge: number, character: WeaponHolder) {
-  return charge >= 1 && isDualWielding(character) && !hasRangedWeapon(character);
+  return (
+    charge >= DOUBLE_STRIKE_MIN_CHARGE && isDualWielding(character) && !hasRangedWeapon(character)
+  );
 }
 
 /** The other hand's swing. */
@@ -77,15 +82,25 @@ interface ChargeHolder {
   offHandStats?: { chargeTime?: number; chargeSpeed?: number } | null;
 }
 
+/** Ms a held attack has been charging by `now` (see `getChargeStart`); undefined when nothing is held. */
+export function getHeldMs({ state, stats }: ChargeHolder, now: number) {
+  const startedAt = getChargeStart(state.chargeStartedAt, state, stats);
+  return startedAt === undefined ? undefined : Math.max(0, now - startedAt);
+}
+
 /**
- * How full a held attack is at `now`, 0 to 1 (see `getChargeStart`). Swing `count` charges at its
- * hand's pace: a dual-wielder's left at that weapon's.
+ * How full a held attack is at `now`, 0 to 1. Swing `count` charges at its hand's pace: a
+ * dual-wielder's left at that weapon's. The server passes the client's `clientHeldMs` (see
+ * `trustHeldMs`), so both sides land on the same charge despite lag.
  */
 export function getHeldCharge(
-  { state, stats, offHandStats }: ChargeHolder,
+  holder: ChargeHolder,
   count: number,
   now: number,
+  clientHeldMs?: number | null,
 ) {
-  const startedAt = getChargeStart(state.chargeStartedAt, state, stats);
-  return getCharge(startedAt, now, getChargeTime((count === 2 && offHandStats) || stats));
+  const heldMs = trustHeldMs(getHeldMs(holder, now), clientHeldMs);
+  const { stats, offHandStats } = holder;
+  const chargeTime = getChargeTime((count === 2 && offHandStats) || stats);
+  return getCharge(heldMs === undefined ? undefined : now - heldMs, now, chargeTime);
 }

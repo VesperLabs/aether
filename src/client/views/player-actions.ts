@@ -25,11 +25,13 @@ export interface AttackArgs extends CastArgs {
   pierces?: number;
   /** A double strike's second swipe: the server swings it on its own, so it's only drawn. */
   isFollowUp?: boolean;
+  /** How long the hero held the charge, sent so the server times it the same (`trustHeldMs`). */
+  heldMs?: number;
 }
 
 export function doAttack(
   player: Player,
-  { count, castAngle, direction, abilitySlot, shotId, pierces, isFollowUp }: AttackArgs,
+  { count, castAngle, direction, abilitySlot, shotId, pierces, isFollowUp, heldMs }: AttackArgs,
 ) {
   const { state, isHero } = player;
   const { isDead, isAttacking, isHoldingAttack } = state ?? {};
@@ -59,6 +61,7 @@ export function doAttack(
       castAngle,
       abilitySlot,
       shotKey,
+      heldMs,
     });
   }
 
@@ -81,12 +84,21 @@ function holdCastPose(player: Player, ms: number) {
  */
 export function beginCast(player: Player, castMs: number, isCharged = false) {
   player.isCasting = true;
+  player.castStartedAt = Date.now();
   playCastBar(player, castMs, "cast", isCharged);
+}
+
+/** Lets go of the hero's charged spell, held as long as its bar showed (a cast not yet started: a tap). */
+export function releaseHeroCast(hero: Player) {
+  const now = Date.now();
+  const heldMs = now - (hero.castStartedAt ?? now);
+  hero.scene.socket.emit("releaseCast", { castAngle: hero.state.lastAngle, heldMs });
 }
 
 /** The timed spell stopped: landed, its bar is spent; called off, it empties at once. */
 export function endCast(player: Player, isLanded = false) {
   player.isCasting = false;
+  player.castStartedAt = undefined;
   player.castPose = undefined;
   if (isLanded) releaseCastBar(player);
   else stopCastBar(player);

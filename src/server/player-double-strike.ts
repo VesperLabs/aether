@@ -10,7 +10,7 @@ interface PendingStrike {
 const pending = new WeakMap<Player, PendingStrike>();
 
 /**
- * After a plain swing: a dual-wielder's fully charged release queues the other hand's swipe at the
+ * After a plain swing: a dual-wielder's charged release (past a tap) queues the other hand's swipe at the
  * same charge, once the first swing's pose ends. Its client draws that swipe on its own.
  */
 export function queueDoubleStrike(player: Player, request: PlayerAttackRequest) {
