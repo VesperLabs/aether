@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.78.0](https://github.com/VesperLabs/aether/compare/v0.77.0...v0.78.0) (2026-12-01)
+
+
+### Features
+
+* crossbows, dual-wield double strike, and block without a shield ([#453](https://github.com/VesperLabs/aether/issues/453)) ([9c2908a](https://github.com/VesperLabs/aether/commit/9c2908a1ea30d4c279a597dbb14671e29948bd2c))
+
 ## [0.77.0](https://github.com/VesperLabs/aether/compare/v0.76.0...v0.77.0) (2026-11-30)
 
 
