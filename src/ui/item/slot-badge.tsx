@@ -17,6 +17,7 @@ export const SlotBadge = ({
   tooltipId,
   tooltip,
   color = "text",
+  onClick,
   children,
 }: {
   /** A HUD icon's name: `gold`, `clock`. */
@@ -26,13 +27,18 @@ export const SlotBadge = ({
   tooltipId: string;
   tooltip: ReactNode;
   color?: string;
+  /** Makes the badge a control: the hero's gold opens the drop modal. */
+  onClick?: () => void;
   children: ReactNode;
 }) => (
   <>
     <Flex
       data-tooltip-id={tooltipId}
       data-tooltip-place="bottom"
+      onClick={onClick}
+      role={onClick ? "button" : undefined}
       sx={{
+        cursor: onClick ? "pointer" : undefined,
         alignItems: "center",
         gap: 1,
         flexShrink: 0,

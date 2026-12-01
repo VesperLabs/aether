@@ -5,6 +5,8 @@ import type { SceneMain } from "@/client/scenes/main-scene";
 import { tintCanvas } from "@/ui/kit/image-tint";
 import type { LootFlyDetail } from "@/client/window-events";
 
+import { isGold } from "@/rules/loot";
+import { CoinPileArt } from "./coin-pile-pop";
 import { toTint } from "./tint";
 import { WeaponSprite } from "./weapon-sprite";
 const Sprite = Phaser.GameObjects.Sprite;
@@ -19,6 +21,8 @@ export class LootItem extends Phaser.GameObjects.Container {
   declare elementalSprite: WeaponSprite | undefined;
   declare texture: string | undefined;
   declare scene: SceneMain;
+  /** A gold drop is a pile of coins, drawn by its own texture. */
+  declare coinPile: CoinPileArt | undefined;
   constructor(scene: SceneMain, loot: LootMessage) {
     super(scene, loot.x, loot.y);
     this.scene = scene;
@@ -36,6 +40,19 @@ export class LootItem extends Phaser.GameObjects.Container {
   }
   addLootSprite(loot: LootMessage) {
     const { scene } = this ?? {};
+    if (isGold(loot.item)) {
+      /* Drawn by rows outside this container, so each row sorts against feet on its own */
+      this.coinPile = new CoinPileArt(
+        scene,
+        loot.id,
+        Number(loot.item.amount) || 1,
+        loot.x,
+        loot.y,
+      );
+      this.lootSprite.setVisible(false);
+      this.add(this.lootSprite);
+      return;
+    }
     // sparkle texture
     if (this.texture) {
       this.lootSprite.play(this.texture);
@@ -68,10 +85,18 @@ export class LootItem extends Phaser.GameObjects.Container {
     this.lootSprite.setVisible(false);
     this.add(this.elementalSprite);
   }
+  /** Hands over the coin pile, so it outlives this loot while its coins fly to the grabber. */
+  releaseCoinPile() {
+    const pile = this.coinPile;
+    this.coinPile = undefined;
+    return pile;
+  }
   /** The item's art and where the loot is drawn on the page, so the HUD can replace it exactly.
    * Sparkling loot flies its hidden item, not a frame of the sparkle. */
   screenSnapshot(): LootFlyDetail | undefined {
     const { scene, lootSprite } = this;
+    /* Gold goes to the purse, not a bag slot: nothing flies */
+    if (this.coinPile) return;
     const frame = this.texture
       ? scene?.textures.getFrame(resolveAsset(this.item, scene.hero).texture, "preview")
       : lootSprite?.frame;
@@ -116,6 +141,7 @@ export class LootItem extends Phaser.GameObjects.Container {
   }
   destroy() {
     if (this.scene) this.scene.events.off("update", this.update, this);
+    this.coinPile?.destroy();
     super.destroy();
   }
 }

@@ -10,4 +10,6 @@ export interface CharacterMenuProps {
   events?: SlotEvents;
   /** Dual-wielding: the hand that swings next, whose stats show. The right hand's otherwise. */
   nextHand?: "handLeft" | "handRight";
+  /** Clicking the hero's gold, to drop some; the wiki leaves it out. */
+  onGoldClick?: () => void;
 }

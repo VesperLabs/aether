@@ -1,4 +1,5 @@
 /** Loot rules: what a kill drops, what is lying on the ground, when it expires, who can grab it. */
+import { GOLD_TYPE } from "./gold";
 
 /** Milliseconds a drop stays on the ground before it expires. */
 export const LOOT_EXPIRE_TIME = 600000; // 10 min
@@ -299,7 +300,9 @@ export type GrabOutcome =
   /** The item goes into a free inventory slot. */
   | "pickup"
   /** There is no room; the loot stays on the ground. */
-  | "inventoryFull";
+  | "inventoryFull"
+  /** A gold pile: it goes into the purse, which is never full. */
+  | "gold";
 
 /** The client only sends a grab within 32px of the loot; the extra 32px forgives latency and movement. */
 export const LOOT_GRAB_RANGE = 64;
@@ -329,6 +332,7 @@ export function resolveGrab(input: GrabInput): GrabOutcome {
   if (!input.loot || !input.hasGrabber || !item) return "ignore";
   if (input.grabberIsDead) return "ignore";
   if (input.grabberPosition && !isInGrabRange(input.grabberPosition, input.loot)) return "ignore";
+  if (item.type === GOLD_TYPE) return "gold";
   if (item.type === "stackable" && input.hasStackToJoin) return "stack";
   return input.inventoryFull ? "inventoryFull" : "pickup";
 }

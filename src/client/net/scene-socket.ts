@@ -1,6 +1,5 @@
 import { refreshHud } from "@/client/hud-refresh";
 import { DEFAULT_USER_SETTINGS, type UserSettings } from "@/rules/world";
-import { popLootFrom } from "@/client/views/loot-pop";
 import {
   decodeRoomPoses,
   decodeTickVitals,
@@ -22,7 +21,6 @@ import { getWindupSeenMs } from "@/rules/movement";
 import { recordPoseArrival } from "@/client/net/net-stats";
 import { idOfNetId } from "@/client/net/net-ids";
 import { correctHeroPosition } from "@/client/net/position-correction";
-import { playAudio } from "@/client/audio/play-audio";
 import { playCritShake, playHitImpact } from "@/client/views/hit-impact";
 import { playDrainRing } from "@/client/views/drain-ring";
 import type { DrainResource } from "@/rules/combat";
@@ -31,16 +29,9 @@ import { playCastBar, stopCastBar } from "@/client/views/cast-bar";
 import { drawHitShapes } from "@/client/views/hit-shapes";
 import { playLeaveDissolve, playSpawnDissolve } from "@/client/views/dissolve";
 import { bindNpcSocket, settleNpcLives } from "./npc-socket";
+import { bindLootSocket } from "./loot-socket";
 import { bindConnectionSocket } from "./connection-socket";
-import {
-  addPlayer,
-  getPlayer,
-  removePlayer,
-  getNpc,
-  addNpc,
-  addLoot,
-  getLoot,
-} from "@/client/scenes/scene-entities";
+import { addPlayer, getPlayer, removePlayer, getNpc, addNpc } from "@/client/scenes/scene-entities";
 import type { SceneMain } from "@/client/scenes/main-scene";
 import { startEffect } from "./effects";
 import { playLevelUp } from "@/client/views/level-up";
@@ -104,8 +95,6 @@ export function bindSceneSocket(scene: SceneMain) {
   socket.on("seasonChanged", (season) => changeSeason(scene, season));
   socket.on("hourSet", setDayClock);
   socket.on("weatherChanged", setWeather);
-
-  socket.on("lootExpired", (id) => getLoot(scene, id)?.destroy());
 
   socket.on("partyUpdate", ({ party }) => {
     if (scene.hero) scene.hero.party = party;
@@ -227,19 +216,6 @@ export function bindSceneSocket(scene: SceneMain) {
     }
   });
 
-  socket.on("lootGrabbed", ({ socketId, loot, player: userData }) => {
-    const lootId = loot?.id;
-    const player = getPlayer(scene, socketId);
-    const lootItem = getLoot(scene, lootId);
-    const snapshot = player?.isHero ? lootItem?.screenSnapshot() : undefined;
-    if (snapshot) window.dispatchEvent(new CustomEvent("LOOT_FLY", { detail: snapshot }));
-    lootItem?.destroy();
-    if (player?.isHero) {
-      playAudio({ scene, audioKey: "item-leather", caster: player });
-    }
-    player?.updateData(userData as FullCharacterWire);
-  });
-
   socket.on("playerAttack", ({ socketId, count, castAngle, direction, abilitySlot, ...shot }) => {
     const p = getPlayer(scene, socketId);
     p?.doAttack({
@@ -349,6 +325,7 @@ export function bindSceneSocket(scene: SceneMain) {
   });
 
   bindNpcSocket(scene);
+  bindLootSocket(scene);
 
   /* Spawned, caught, or a pet or follower following its owner in: it dissolves in */
   socket.on("npcJoin", (npc) => {
@@ -361,15 +338,6 @@ export function bindSceneSocket(scene: SceneMain) {
     if (!npc) return;
     playLeaveDissolve(npc);
     npc.destroy();
-  });
-
-  socket.on("lootSpawned", ({ loot, npcId, playerId }) => {
-    /* A mob's drop pops out of its body as it dies; a player's is tossed out of them at once */
-    const n = getNpc(scene, npcId);
-    const p = getPlayer(scene, playerId ?? undefined);
-    const dropped = addLoot(scene, n ? { ...loot, x: n.x, y: n.y } : loot);
-    if (n) popLootFrom(dropped, n);
-    else if (p) popLootFrom(dropped, p, { delay: 0, scatter: false });
   });
 
   socket.on("remove", (socketId) => removePlayer(scene, socketId));
