@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.85.0](https://github.com/VesperLabs/aether/compare/v0.84.0...v0.85.0) (2026-12-01)
+
+
+### Features
+
+* mobs drop gold that spills into coin piles ([#469](https://github.com/VesperLabs/aether/issues/469)) ([d734a90](https://github.com/VesperLabs/aether/commit/d734a903b6fcf8026de28df0fa887503ad9a7440))
+
 ## [0.84.0](https://github.com/VesperLabs/aether/compare/v0.83.0...v0.84.0) (2026-12-01)
 
 
