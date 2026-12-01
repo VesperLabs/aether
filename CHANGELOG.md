@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.82.1](https://github.com/VesperLabs/aether/compare/v0.82.0...v0.82.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* dual-wield double strikes on any charge past a tap, timed as the client held it ([#463](https://github.com/VesperLabs/aether/issues/463)) ([a6901e3](https://github.com/VesperLabs/aether/commit/a6901e339b8a14ddb0bbe4e4035bee2ecc60b5a1))
+
 ## [0.82.0](https://github.com/VesperLabs/aether/compare/v0.81.0...v0.82.0) (2026-12-01)
 
 
