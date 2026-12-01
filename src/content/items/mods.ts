@@ -1,6 +1,6 @@
 import type { TriggerDefinition } from "../buffs/trigger-types";
 import type { PercentStatName, StatName } from "../stats";
-import type { GearType } from "./gear-types";
+import { isRangedType, type GearType } from "./gear-types";
 
 /**
  * How rare and strong a mod is. `normal` mods are plain stats; `major` ones change how an item
@@ -32,7 +32,7 @@ interface ModDefinition {
 /** Every look a mod can give an item. Each needs its art in the UI's `ELEMENT_EFFECTS`. */
 export type ItemEffect = "fire" | "water" | "light" | "earth" | "holy";
 
-const WEAPONS = ["weapon", "ranged"] as const;
+const WEAPONS = ["weapon", "bow", "crossbow"] as const;
 
 /**
  * Every trigger mod fires on 20% of fully charged hits, less on quicker ones (see
@@ -160,12 +160,17 @@ const MODS = {
     types: ["weapon", "gloves"],
   },
   blocking: { label: "Blocking", power: "normal", stats: { blockChance: 3 }, types: ["shield"] },
-  reaching: { label: "Reaching", power: "normal", stats: { range: 0.5 }, types: ["ranged"] },
+  reaching: {
+    label: "Reaching",
+    power: "normal",
+    stats: { range: 0.5 },
+    types: ["bow", "crossbow"],
+  },
   precise: {
     label: "Precise",
     power: "normal",
     stats: { critChance: 3 },
-    types: ["ranged", "gloves"],
+    types: ["bow", "crossbow", "gloves"],
   },
   evasive: {
     label: "Evasive",
@@ -248,13 +253,13 @@ const MODS = {
     triggers: [
       { event: "onShoot", type: "pierce", name: "pierce", level: 1, percent: PERCENT },
     ] as TriggerDefinition[],
-    types: ["ranged"],
+    types: ["bow", "crossbow"],
   },
   slowing: {
     label: "Slowing",
     power: "major",
     triggers: onHit("debuff", "slow"),
-    types: ["ranged"],
+    types: ["bow", "crossbow"],
   },
   adrenal: {
     label: "Adrenal",
@@ -373,7 +378,7 @@ export function itemEffects(
 export function weaponEffects(
   item: { type?: string; fixedMod?: string; mods?: readonly (string | null)[] } | null | undefined,
 ): ItemEffect[] {
-  return item?.type === "weapon" || item?.type === "ranged" ? itemEffects(item) : [];
+  return item?.type === "weapon" || isRangedType(item?.type) ? itemEffects(item) : [];
 }
 
 /** The gear `name` can go on. */

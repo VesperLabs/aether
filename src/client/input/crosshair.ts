@@ -95,9 +95,8 @@ export class Crosshair extends Phaser.GameObjects.Container {
         now: Date.now(),
       });
     }
-    const delay = player.getFullAttackDelay();
-    if (!delay) return 1;
-    return Math.min(1, (Date.now() - (player.state.lastAttack ?? 0)) / delay);
+    if (!player.stats?.attackDelay) return 1;
+    return 1 - player.checkAttackReady().percentageRemaining / 100;
   }
 
   destroy() {

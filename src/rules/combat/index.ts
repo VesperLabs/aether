@@ -12,6 +12,16 @@ export {
   isOutOfCombat,
 } from "./attack";
 export { getCharge, getChargeTime } from "./charge";
+export {
+  getNextSwing,
+  getSwingCooldown,
+  getSwingPoseMs,
+  isDoubleStrike,
+  isSwinging,
+  otherHand,
+  SWING_MS,
+  recordSwing,
+} from "./swing-timing";
 export { calculateElementalDamage, calculateWeaponDamage, rollAttack } from "./damage";
 export type { ElementalDamages, ElementalResult } from "./damage";
 export { calculateDrains, mergeDrainHits } from "./drain";
@@ -46,6 +56,7 @@ export {
   hasWeapon,
   hasWeaponLeft,
   hasWeaponRight,
+  getShotIcon,
   isBareHanded,
   isDualWielding,
 } from "./weapons";

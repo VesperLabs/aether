@@ -26,7 +26,7 @@ const REACH = 160;
 
 const SPAWN_USAGE = "Usage: /npc spawn <actor> [wild|follower] [count] [right hand] [left hand]";
 /** What a spawn can be handed: anything held. */
-const HELD_TYPES = ["weapon", "ranged", "shield"];
+const HELD_TYPES = ["weapon", "bow", "crossbow", "shield"];
 const HANDS = ["handRight", "handLeft"] as const;
 
 /** Places one actor and shows it to the room, marked as this player's spawn. */

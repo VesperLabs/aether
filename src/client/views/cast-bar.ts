@@ -1,6 +1,6 @@
 import Phaser from "phaser";
 import { resourceHex } from "@/ui/kit/resource-colors";
-import { getCharge, getChargeTime, getNextAttackCount } from "@/rules/combat";
+import { getCharge, getChargeTime } from "@/rules/combat";
 import { GAUGE_COLORS, bandLine, drawFrame, frameLine, gaugeResolution } from "./gauge-chrome";
 import type { Player } from "./player";
 
@@ -184,7 +184,7 @@ export function showCharge(hero: Player, now: number) {
   /* A fresh press cuts a draining spend short */
   castBar.spend = undefined;
   castBar.flash = 0;
-  const count = getNextAttackCount(state.lastAttackCount, hero);
+  const count = hero.getNextSwing();
   const chargeTime = getChargeTime((count === 2 && hero.offHandStats) || hero.stats);
   /* Never exactly 0 while held, so the bar shows from the first frame */
   const progress = Math.max(0.001, getCharge(state.chargeStartedAt, now, chargeTime));

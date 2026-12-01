@@ -76,7 +76,8 @@ const STATIC_STATS = new Set([
 
 const SLOT_OF: Partial<Record<GearType, string>> = {
   weapon: "hands",
-  ranged: "hands",
+  bow: "hands",
+  crossbow: "hands",
   shield: "hands",
 };
 

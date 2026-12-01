@@ -1,10 +1,10 @@
 import type { Families, Uniques } from "./gear-types";
 
-export const rangedFamilies = {
+export const bowFamilies = {
   shortBow: {
-    type: "ranged",
+    type: "bow",
     material: "wood",
-    texture: "ranged-shortBow",
+    texture: "bow-shortBow",
     stats: { range: 4.5, attackDelay: 700, chargeTime: 900, minDamage: 1.2, maxDamage: 3 },
     requirements: { dexterity: 3 },
     tiers: [
@@ -21,9 +21,9 @@ export const rangedFamilies = {
     ],
   },
   longBow: {
-    type: "ranged",
+    type: "bow",
     material: "wood",
-    texture: "ranged-longBow",
+    texture: "bow-longBow",
     stats: { range: 7, attackDelay: 900, chargeTime: 1200, minDamage: 1.6, maxDamage: 4 },
     requirements: { dexterity: 3 },
     tiers: [
@@ -41,7 +41,7 @@ export const rangedFamilies = {
   },
 } as const satisfies Families;
 
-export const rangedUniques = {
+export const bowUniques = {
   cruelBarb: {
     family: "longBow",
     tier: 1,
@@ -63,8 +63,8 @@ export const rangedUniques = {
     tier: 2,
     name: "The Sticky Wicket",
     flavor: "A bow strung with something sticky. Nobody knows what.",
-    texture: "ranged-shortBow-metal",
+    texture: "bow-shortBow-metal",
     tint: "0x88CCCC",
     mod: "slowing",
   },
-} as const satisfies Uniques<typeof rangedFamilies>;
+} as const satisfies Uniques<typeof bowFamilies>;

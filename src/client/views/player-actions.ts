@@ -1,5 +1,5 @@
 import { distanceTo } from "@/rules/world";
-import { getCastAction } from "@/rules/combat";
+import { getCastAction, recordSwing } from "@/rules/combat";
 import { getSpinDirection } from "@/client/input/spin-direction";
 import type { Player } from "./player";
 import { Spell } from "./spell";
@@ -23,33 +23,36 @@ export interface AttackArgs extends CastArgs {
   /** The server's id for the shot it loosed, and how many foes it pierces: the hero's own is told after (`shotFired`). */
   shotId?: string;
   pierces?: number;
+  /** A double strike's second swipe: the server swings it on its own, so it's only drawn. */
+  isFollowUp?: boolean;
 }
 
 export function doAttack(
   player: Player,
-  { count, castAngle, direction, abilitySlot, shotId, pierces }: AttackArgs,
+  { count, castAngle, direction, abilitySlot, shotId, pierces, isFollowUp }: AttackArgs,
 ) {
   const { state, isHero } = player;
   const { isDead, isAttacking, isHoldingAttack } = state ?? {};
 
   if (player?.hasBuff("stun")) return;
-  if (isHero) {
+  if (isHero && !isFollowUp) {
     if (!player.canAttack() || isDead || isAttacking || !isHoldingAttack) return;
     if (!player.canCastSpell(abilitySlot)) return;
   }
 
   const { action, spellName } = player.getAttackActionName({ count, abilitySlot });
 
-  state.lastAttackCount = count;
-  if (isHero) window.dispatchEvent(new CustomEvent("HERO_ATTACK_COUNT", { detail: count }));
+  Object.assign(state, recordSwing(count === 2 ? 2 : 1, Date.now()));
+  if (isHero) {
+    window.dispatchEvent(new CustomEvent("HERO_ATTACK_COUNT", { detail: player.getNextSwing() }));
+  }
   state.isAttacking = true;
-  state.lastAttack = Date.now();
   player.action = action;
   player.direction = direction || player.direction;
 
   // If we are the hero, need to trigger the socket that we attacked
-  const shotKey = isHero ? nextShotKey() : undefined;
-  if (isHero) {
+  const shotKey = isHero && !isFollowUp ? nextShotKey() : undefined;
+  if (shotKey !== undefined) {
     player.scene.socket.emit("attack", {
       count,
       direction: player.direction,

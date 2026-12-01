@@ -5,7 +5,14 @@ import { playAudio } from "@/client/audio/play-audio";
 import { getSpinDirection } from "@/client/input/spin-direction";
 import { CONSUMABLES_BASES, POTION_BASES } from "@/rules/inventory";
 import { isThrowable } from "@/rules/capture";
-import { getNextAttackCount } from "@/rules/combat";
+import {
+  getCharge,
+  getChargeTime,
+  getSwingCooldown,
+  isDoubleStrike,
+  otherHand,
+  SWING_MS,
+} from "@/rules/combat";
 import { getSpellCooldown, isAimed, isChargedAbility, type AbilitySlot } from "@/rules/spells";
 import type { Player } from "@/client/views/player";
 import {
@@ -163,19 +170,26 @@ export function addGlobalEventListeners(scene: SceneHud) {
       return hero.doAttack?.({ count: 1, castAngle, direction: hero.direction });
     }
     if (!hero.canAttack() || hero.state.isAttacking) return;
-    if (hero.state.lastAttack >= Date.now() - hero.getFullAttackDelay() - 60) return;
+    const count = hero.getNextSwing();
+    /* A little after the server's own readiness, so it never turns the swing down */
+    const { stats, state } = hero;
+    if (getSwingCooldown(state, stats, Date.now() - 60).timeRemaining > 0) return;
     if (abilitySlot) {
       updateSpellCooldown(hero, abilitySlot);
       if (hero.canCastSpell(abilitySlot, false)) updateAttackCooldown(hero);
     } else {
       updateAttackCooldown(hero);
     }
-    hero.doAttack?.({
-      count: getNextAttackCount(hero.state.lastAttackCount, hero),
-      castAngle,
-      direction: hero.direction,
-      abilitySlot,
-    });
+    const swingStats = (count === 2 && hero.offHandStats) || hero.stats;
+    const charge = getCharge(hero.state.chargeStartedAt, Date.now(), getChargeTime(swingStats));
+    hero.doAttack?.({ count, castAngle, direction: hero.direction, abilitySlot });
+    /* A full charge with two blades swipes the other one too; the server swings it on its own */
+    if (!abilitySlot && isDoubleStrike(charge, hero)) {
+      const followUp = { count: otherHand(count), castAngle, direction: hero.direction };
+      hero.scene.time.delayedCall(SWING_MS, () =>
+        hero.doAttack?.({ ...followUp, isFollowUp: true }),
+      );
+    }
   };
   /** A thrown ball stays in the hand until its flight takes it (see ball-in-hand.ts). */
   const stopAiming = (hero: NonNullable<SceneMain["hero"]>, isThrown = false) => {

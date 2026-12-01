@@ -3,7 +3,7 @@ import { getActiveItemSlots } from "./active-slots";
 
 const robe = { type: "armor", requirements: { level: 1 } };
 const sword = { type: "weapon", requirements: {} };
-const bow = { type: "ranged", requirements: {} };
+const bow = { type: "bow", requirements: {} };
 const shield = { type: "shield", requirements: {} };
 const human = { profile: { race: "human" } };
 

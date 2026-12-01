@@ -66,8 +66,8 @@ describe("calculateStats hands", () => {
     expect([stats.minHolyDamage, stats.maxHolyDamage]).toEqual([1, 2]);
   });
 
-  it("only blocks with a shield", () => {
-    expect(calculateStats(rogue({ handRight: axe, ring1: ring })).stats.blockChance).toBe(0);
+  it("blocks with gear block chance, shield or not", () => {
+    expect(calculateStats(rogue({ handRight: axe, ring1: ring })).stats.blockChance).toBe(5);
     expect(calculateStats(rogue({ handLeft: shield, ring1: ring })).stats.blockChance).toBe(15);
   });
 

@@ -39,7 +39,8 @@ const MAGIC_FIND_HALF_POINT = 250;
 const DROP_LEVEL_SPREAD = 16;
 
 const DROPPABLE_TYPES = [
-  "ranged",
+  "bow",
+  "crossbow",
   "weapon",
   "helmet",
   "armor",

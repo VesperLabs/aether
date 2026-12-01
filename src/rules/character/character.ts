@@ -7,7 +7,10 @@ import type { PlayerQuestRecord } from "@/rules/quests";
 import type { CharacterState } from "./state";
 import {
   POTION_COOLDOWN,
-  checkAttackReady,
+  getNextSwing,
+  getSwingCooldown,
+  getSwingPoseMs,
+  isSwinging,
   canAttack,
   isBareHanded,
   getAttackActionName,
@@ -245,13 +248,19 @@ export function withCharacterModel<TBase extends Constructor<{ x: number; y: num
     getFullAttackDelay(count = this.state.lastAttackCount) {
       return getSwingDelay(this.stats, count);
     }
+    /** How long swing `count` holds its pose (see `getSwingPoseMs`). */
+    getSwingPoseMs(count = this.state.lastAttackCount) {
+      return getSwingPoseMs(this.stats, count, this.hasRangedWeapon());
+    }
+    /** Which hand swings next (see `getNextSwing`). */
+    getNextSwing() {
+      return getNextSwing(this.state, this);
+    }
+    /** The cooldown before the next swing. Keeps `isAttacking` to the swing's pose. */
     checkAttackReady() {
-      const result = checkAttackReady({
-        attackDelay: this.getFullAttackDelay(),
-        lastAttack: this.state.lastAttack,
-        now: this.clock(),
-      });
-      this.state.isAttacking = !result.isReady;
+      const now = this.clock();
+      const result = getSwingCooldown(this.state, this.stats, now);
+      this.state.isAttacking = isSwinging(this.state, this.stats, this.hasRangedWeapon(), now);
       return result;
     }
     checkPotionCooldown() {

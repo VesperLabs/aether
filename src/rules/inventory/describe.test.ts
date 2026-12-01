@@ -142,7 +142,8 @@ describe("a card's gear", () => {
   it("lists the few kinds of gear its mod can go on", () => {
     expect(describeItem({ name: "Wolf Card", base: "card", mod: "sharp" }).fits).toEqual([
       "weapon",
-      "ranged",
+      "bow",
+      "crossbow",
     ]);
     expect(describeItem({ name: "Bear Card", base: "card", mod: "strong" }).fits).toEqual([
       "gloves",

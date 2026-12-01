@@ -92,7 +92,7 @@ describe("weapon balance", () => {
    */
   const allWeapons = (Object.values(ITEM_CATALOG) as StatBag[]).filter(
     (def) =>
-      ["weapon", "ranged"].includes(def.type) &&
+      ["weapon", "bow", "crossbow"].includes(def.type) &&
       def.rarity === "common" &&
       !SPELL_FAMILIES.includes(def.base),
   );

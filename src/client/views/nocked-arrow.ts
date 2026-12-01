@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import type { Point } from "@/rules/world";
+import { getShotIcon } from "@/rules/combat";
 import type { Player } from "./player";
 
 /**
@@ -12,6 +13,8 @@ const DRAW_MS = 160;
 /** Where the arrow sits along the bow from the bow hand, px: resting on the string, then fully drawn. */
 const REST_OFFSET = 4;
 const DRAWN_OFFSET = -3;
+/** A bolt is shorter than an arrow: it sits this much farther forward, px, to keep its tip out front. */
+const BOLT_SHIFT = 1;
 /** After a shot, how long the bow stays readied for the next one before the arrow is put away, ms. */
 const READY_LINGER_MS = 600;
 /** The bow art's turn from the way it points (see `aimBow` in player-animation.ts). */
@@ -35,12 +38,15 @@ const nocks = new WeakMap<Player, Nock>();
 function nockOf(player: Player) {
   let nock = nocks.get(player);
   if (!nock) {
-    const arrow = player.scene.add.sprite(0, 0, "icons", "arrow").setVisible(false);
+    const arrow = player.scene.add.sprite(0, 0, "icons", getShotIcon(player)).setVisible(false);
     player.rig.add(arrow);
     player.once(Phaser.GameObjects.Events.DESTROY, () => arrow.destroy());
     nock = { arrow };
     nocks.set(player, nock);
   }
+  /* What's on the string follows the weapon: a bolt on a crossbow, an arrow on a bow */
+  const icon = getShotIcon(player);
+  if (nock.arrow.frame.name !== icon) nock.arrow.setFrame(icon);
   return nock;
 }
 
@@ -127,7 +133,8 @@ export function updateNockedArrow(player: Player) {
   const pull = Phaser.Math.Easing.Quadratic.Out(
     Phaser.Math.Clamp((now - pullFrom) / DRAW_MS, 0, 1),
   );
-  const along = Phaser.Math.Linear(REST_OFFSET, DRAWN_OFFSET, pull);
+  const shift = arrow.frame.name === "bolt" ? BOLT_SHIFT : 0;
+  const along = Phaser.Math.Linear(REST_OFFSET, DRAWN_OFFSET, pull) + shift;
   /* Along the bow as it's turned in the hand, which points at the reticle */
   const angle = hand.rotation - BOW_TURN;
   arrow.setPosition(hand.x + Math.cos(angle) * along, hand.y + Math.sin(angle) * along);

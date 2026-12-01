@@ -5,7 +5,8 @@ import type { ModName } from "./mods";
 /** Everything a player wears or holds: what drops with mod slots. */
 export type GearType =
   | "weapon"
-  | "ranged"
+  | "bow"
+  | "crossbow"
   | "shield"
   | "helmet"
   | "armor"
@@ -16,6 +17,14 @@ export type GearType =
   | "ring"
   | "amulet"
   | "bag";
+
+/** Gear that shoots: a bow needs both hands, a crossbow leaves the other free for a shield. */
+export const RANGED_TYPES: readonly string[] = ["bow", "crossbow"];
+
+/** Whether gear of this type shoots instead of swinging. */
+export function isRangedType(type: string | undefined | null) {
+  return RANGED_TYPES.includes(type ?? "");
+}
 
 /** How many mod slots gear can have. The count is its rarity: 1 common, 2 magic, 3 rare, 4 pristine. */
 export type SlotCount = 0 | 1 | 2 | 3 | 4;

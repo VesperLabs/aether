@@ -1,4 +1,4 @@
-import { getBody } from "@/content";
+import { getBody, isRangedType, RANGED_TYPES } from "@/content";
 import { RANGE_MULTIPLIER, UNARMED_RANGE } from "./constants";
 
 /** What a hand is holding. Only the fields the weapon rules read. */
@@ -24,7 +24,7 @@ export interface WeaponHolder {
 
 export type Hand = "handLeft" | "handRight";
 
-const WEAPON_TYPES = ["weapon", "ranged"];
+const WEAPON_TYPES = ["weapon", ...RANGED_TYPES];
 
 export function hasWeaponLeft(character: WeaponHolder, key: EquipmentKey = "visibleEquipment") {
   return WEAPON_TYPES.includes(character?.[key]?.handLeft?.type as string);
@@ -65,14 +65,24 @@ export function hasRangedWeaponLeft(
   character: WeaponHolder,
   key: EquipmentKey = "visibleEquipment",
 ) {
-  return character?.[key]?.handLeft?.type === "ranged";
+  return isRangedType(character?.[key]?.handLeft?.type);
 }
 
 export function hasRangedWeaponRight(
   character: WeaponHolder,
   key: EquipmentKey = "visibleEquipment",
 ) {
-  return character?.[key]?.handRight?.type === "ranged";
+  return isRangedType(character?.[key]?.handRight?.type);
+}
+
+/**
+ * The icon a character's shot flies as: a plain shot is what the weapon looses (a crossbow's bolt,
+ * a bow's arrow), any other spell its own `icon`.
+ */
+export function getShotIcon(character: WeaponHolder, spellName = "attack-ranged", icon = "arrow") {
+  if (spellName !== "attack-ranged") return icon;
+  const { handLeft, handRight } = character?.visibleEquipment ?? {};
+  return handLeft?.type === "crossbow" || handRight?.type === "crossbow" ? "bolt" : "arrow";
 }
 
 export function hasRangedWeapon(character: WeaponHolder, key: EquipmentKey = "visibleEquipment") {
@@ -106,11 +116,17 @@ export function hasAttackableWeapons(
   character: WeaponHolder,
   key: EquipmentKey = "visibleEquipment",
 ) {
-  const hasRangedAndOther =
-    hasRangedWeapon(character, key) &&
-    (isDualWielding(character, key) || hasShield(character, key));
   const hasDoubleShields = hasShieldLeft(character, key) && hasShieldRight(character, key);
-  if (hasRangedAndOther || hasDoubleShields) return false;
+  if (hasDoubleShields) return false;
+  /* A bow takes both hands; a crossbow leaves one free, but only for a shield */
+  const { handLeft, handRight } = character?.[key] ?? {};
+  for (const [shooter, other] of [
+    [handLeft, handRight],
+    [handRight, handLeft],
+  ]) {
+    if (!isRangedType(shooter?.type) || !other) continue;
+    if (shooter?.type !== "crossbow" || other.type !== "shield") return false;
+  }
   return true;
 }
 
