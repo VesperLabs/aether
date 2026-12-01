@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.81.0](https://github.com/VesperLabs/aether/compare/v0.80.0...v0.81.0) (2026-12-01)
+
+
+### Features
+
+* choose how much ore to smelt and where the ingots land ([#459](https://github.com/VesperLabs/aether/issues/459)) ([57a0d09](https://github.com/VesperLabs/aether/commit/57a0d09ad4c4a1eaba34118250736b0cead29d3c))
+
 ## [0.80.0](https://github.com/VesperLabs/aether/compare/v0.79.0...v0.80.0) (2026-12-01)
 
 
