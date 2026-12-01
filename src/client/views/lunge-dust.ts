@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import type { Player } from "./player";
+import { feetOffsetOf } from "./feet";
 
 /** One puff this often while lunging. */
 const PUFF_EVERY_MS = 30;
@@ -16,6 +17,9 @@ const PUFF_SPREAD = 4;
 
 const lastPuff = new WeakMap<Player, number>();
 
+/** Where the feet touch the ground: the bottom of the body as drawn (as footprints use). */
+const feetYOf = (p: Player) => p.y + p.rig.y + feetOffsetOf(p);
+
 /** While a lunge lasts: kick up dust at the player's feet that rises and fades behind them. */
 export function trailDust(p: Player, now: number) {
   if (now - (lastPuff.get(p) ?? 0) < PUFF_EVERY_MS) return;
@@ -26,8 +30,7 @@ export function trailDust(p: Player, now: number) {
 function leavePuff(p: Player) {
   const { scene } = p;
   const x = p.x + Phaser.Math.FloatBetween(-PUFF_SPREAD, PUFF_SPREAD);
-  /* The player's position is at its feet */
-  const y = p.y + Phaser.Math.FloatBetween(-PUFF_SPREAD, PUFF_SPREAD) / 2;
+  const y = feetYOf(p) + Phaser.Math.FloatBetween(-PUFF_SPREAD, PUFF_SPREAD) / 2;
   const puff = scene.add.circle(x, y, PUFF_RADIUS, PUFF_COLOR, PUFF_ALPHA * p.alpha);
   puff.setDepth(p.depth - 1);
   scene.tweens.add({
@@ -61,7 +64,7 @@ export function skidDust(p: Player, angle: number) {
     const side = i % 2 ? 1 : -1;
     const heading = angle + side * Phaser.Math.FloatBetween(0.5, 1.3);
     const reach = Phaser.Math.FloatBetween(...SKID_REACH);
-    const from = { x: p.x + side * 2, y: p.y };
+    const from = { x: p.x + side * 2, y: feetYOf(p) };
     const speck = scene.add.rectangle(
       from.x,
       from.y,

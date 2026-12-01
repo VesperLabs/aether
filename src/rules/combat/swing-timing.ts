@@ -1,4 +1,5 @@
 import { getCooldown, getNextAttackCount, getSwingDelay, type Cooldown } from "./attack";
+import { getCharge, getChargeTime } from "./charge";
 import { hasRangedWeapon, isDualWielding, type WeaponHolder } from "./weapons";
 
 /**
@@ -55,4 +56,36 @@ export function isDoubleStrike(charge: number, character: WeaponHolder) {
 /** The other hand's swing. */
 export function otherHand(count: number): SwingCount {
   return count === 2 ? 1 : 2;
+}
+
+/**
+ * When a held attack starts charging: at the press, or once the attack is ready if that's later,
+ * so the cooldown and the charge never overlap. Undefined when nothing is held.
+ */
+export function getChargeStart(
+  pressedAt: number | undefined,
+  clock: SwingClock,
+  stats: SwingStats,
+) {
+  if (pressedAt === undefined) return undefined;
+  return Math.max(pressedAt, clock.lastAttack + getSwingDelay(stats, clock.lastAttackCount));
+}
+
+interface ChargeHolder {
+  state: SwingClock & { chargeStartedAt?: number };
+  stats: SwingStats & { chargeTime?: number; chargeSpeed?: number };
+  offHandStats?: { chargeTime?: number; chargeSpeed?: number } | null;
+}
+
+/**
+ * How full a held attack is at `now`, 0 to 1 (see `getChargeStart`). Swing `count` charges at its
+ * hand's pace: a dual-wielder's left at that weapon's.
+ */
+export function getHeldCharge(
+  { state, stats, offHandStats }: ChargeHolder,
+  count: number,
+  now: number,
+) {
+  const startedAt = getChargeStart(state.chargeStartedAt, state, stats);
+  return getCharge(startedAt, now, getChargeTime((count === 2 && offHandStats) || stats));
 }

@@ -6,8 +6,7 @@ import { getSpinDirection } from "@/client/input/spin-direction";
 import { CONSUMABLES_BASES, POTION_BASES } from "@/rules/inventory";
 import { isThrowable } from "@/rules/capture";
 import {
-  getCharge,
-  getChargeTime,
+  getHeldCharge,
   getSwingCooldown,
   isDoubleStrike,
   otherHand,
@@ -180,8 +179,7 @@ export function addGlobalEventListeners(scene: SceneHud) {
     } else {
       updateAttackCooldown(hero);
     }
-    const swingStats = (count === 2 && hero.offHandStats) || hero.stats;
-    const charge = getCharge(hero.state.chargeStartedAt, Date.now(), getChargeTime(swingStats));
+    const charge = getHeldCharge(hero, count, Date.now());
     hero.doAttack?.({ count, castAngle, direction: hero.direction, abilitySlot });
     /* A full charge with two blades swipes the other one too; the server swings it on its own */
     if (!abilitySlot && isDoubleStrike(charge, hero)) {

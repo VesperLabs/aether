@@ -110,12 +110,6 @@ const TintedIconLoader = ({
         keyboardKey={boundKey}
         costs={costs}
         disabled={!canAffordCosts(hero?.stats, costs)}
-        sx={{
-          "& > .icon": {
-            mt: "-6px",
-            mb: "6px",
-          },
-        }}
       >
         <CooldownTimer
           cooldown={getLatestCooldown(
@@ -125,14 +119,14 @@ const TintedIconLoader = ({
             isSwing ? cooldowns["attack"] : undefined,
           )}
         />
+        {/* On the icon's bottom-right corner: the 32px icon sits inside 16px of padding */}
         <Text
           sx={{
-            bottom: "13px",
-            left: 0,
+            bottom: "17px",
+            right: "17px",
             position: "absolute",
             fontSize: 0,
-            textAlign: "center",
-            width: "100%",
+            lineHeight: 1,
           }}
         >
           {isSpell ? <RomanNumeral value={item?.rank} /> : item?.amount}

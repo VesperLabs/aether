@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   SWING_MS,
+  getChargeStart,
   getNextSwing,
   getSwingCooldown,
   isDoubleStrike,
@@ -38,5 +39,12 @@ describe("swing timing", () => {
     expect(isDoubleStrike(1, dual)).toBe(true);
     expect(isDoubleStrike(0.9, dual)).toBe(false);
     expect(isDoubleStrike(1, single)).toBe(false);
+  });
+
+  it("starts charging once the attack is ready, not before", () => {
+    const clock = recordSwing(1, 0);
+    expect(getChargeStart(200, clock, stats)).toBe(1000);
+    expect(getChargeStart(1500, clock, stats)).toBe(1500);
+    expect(getChargeStart(undefined, clock, stats)).toBeUndefined();
   });
 });
