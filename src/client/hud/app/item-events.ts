@@ -91,10 +91,15 @@ export function createItemEventHandlers({
       }
       return;
     }
-    /* Carried ore -> Smelt slot: only picks it, it stays where it is until smelted */
+    /* Carried ore -> Smelt slot: asks how much (a stack of one goes straight in). It only picks
+     * it; the ore stays where it is until smelted */
     if (dataset?.location === "smelt") {
       if (["inventory", "bag"].includes(location) && smeltsInto(item?.key) && item.id) {
-        window.dispatchEvent(new CustomEvent("SMELT_PICK", { detail: { itemId: item.id } }));
+        if (item.amount > 1)
+          return setDropItem({ ...item, location, bagId, action: "SMELT_AMOUNT" });
+        window.dispatchEvent(
+          new CustomEvent("SMELT_PICK", { detail: { itemId: item.id, amount: 1 } }),
+        );
       }
       return;
     }

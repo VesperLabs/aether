@@ -50,7 +50,8 @@ type DropAction =
   | "SHOP_SELL_AMOUNT"
   | "SHOP_SELL_CONFIRM"
   | "SHOP_BUY_AMOUNT"
-  | "SOCKET_CONFIRM";
+  | "SOCKET_CONFIRM"
+  | "SMELT_AMOUNT";
 
 export type DropItem = BuiltItem & {
   location: string;

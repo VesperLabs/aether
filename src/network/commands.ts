@@ -132,7 +132,13 @@ export const commands = {
     to: itemSlot.nullish(),
   }),
   /** Smelts the carried ore of this key into ingots at the smelting keeper being talked to. */
-  smeltOre: z.object({ oreKey: z.string() }),
+  smeltOre: z.object({
+    oreKey: z.string(),
+    /** How much of it to smelt at most; all that's carried when unset. */
+    ore: z.number().int().positive().optional(),
+    /** Where the ingots were dropped; with the ingots carried, else a free slot, when unset. */
+    to: itemSlot.nullish(),
+  }),
   /** Throws an item (a pokeball) along `angle`. */
   throwItem: z.object({ location: z.string(), item: itemRef, angle: z.number() }),
   consumeItem: z.object({ location: z.string().nullish(), item: itemRef.nullish() }).optional(),
