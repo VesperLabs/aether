@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.82.0](https://github.com/VesperLabs/aether/compare/v0.81.0...v0.82.0) (2026-12-01)
+
+
+### Features
+
+* jewellery, bars and gems, a jeweller, and bag slots ([#461](https://github.com/VesperLabs/aether/issues/461)) ([e081391](https://github.com/VesperLabs/aether/commit/e0813917c3f207107fa2f16cd2317d598c23ff72))
+
 ## [0.81.0](https://github.com/VesperLabs/aether/compare/v0.80.0...v0.81.0) (2026-12-01)
 
 
