@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.84.0](https://github.com/VesperLabs/aether/compare/v0.83.0...v0.84.0) (2026-12-01)
+
+
+### Features
+
+* keeper music, typewriter dialogue, walking portraits and an ore-only metal ladder ([#467](https://github.com/VesperLabs/aether/issues/467)) ([98b721a](https://github.com/VesperLabs/aether/commit/98b721a939eae477e13a05c6f21fc9e9fcb21fa6))
+
 ## [0.83.0](https://github.com/VesperLabs/aether/compare/v0.82.1...v0.83.0) (2026-12-01)
 
 
