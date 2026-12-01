@@ -6,6 +6,7 @@ import { mergeSpells } from "./merge-spells";
 import { upgradeRarity, type ForgeRequest, type ForgeRolls } from "./upgrade-rarity";
 import { moveItem } from "./move";
 import { smeltOre } from "./smelt";
+import { craftJewel, type JewelOrder } from "./jewelcraft";
 import type {
   InventoryItem,
   InventoryState,
@@ -99,6 +100,19 @@ export function smeltOreCommand(
   writeState(holder, result.state);
   const { ingot, cost, ore } = result;
   return { ok: true, ingot, cost, ore };
+}
+
+/** Makes a ring or amulet of a carried bar and gem, for gold. */
+export function craftJewelCommand(
+  holder: InventoryHolder,
+  order: JewelOrder,
+  build: (key: string) => InventoryItem | null,
+  to?: MoveEndpoint | null,
+): { ok: true; item: InventoryItem; cost: number } | CommandRefusal {
+  const result = craftJewel(readState(holder), order, build, to);
+  if (!result.made) return { ok: false, error: result.error };
+  writeState(holder, result.state);
+  return { ok: true, item: result.item, cost: result.cost };
 }
 
 const DROP_DISTANCE = 16;

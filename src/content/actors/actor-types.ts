@@ -57,6 +57,8 @@ interface ActorDialogues {
   readonly spellcraft?: string;
   readonly forge?: string;
   readonly smelt?: string;
+  readonly ring?: string;
+  readonly amulet?: string;
 }
 
 /**
@@ -117,4 +119,6 @@ export interface ActorDefinition {
   readonly forge?: boolean;
   /** Smelts ore into ingots, two to one, for gold. */
   readonly smelt?: boolean;
+  /** Sets a gem in a bar: a ring or an amulet of the gem's family, for gold. */
+  readonly jewelcraft?: boolean;
 }

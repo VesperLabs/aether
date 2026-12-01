@@ -3,6 +3,7 @@ export {
   CONSUMABLES_BASES,
   EQUIPMENT_SLOTS,
   MAX_INVENTORY_ITEMS,
+  BAG_SLOTS,
   POTION_BASES,
   SHOP_INFLATION,
 } from "./constants";
@@ -36,6 +37,7 @@ export { moveItem } from "./move";
 export { nextSpellTier } from "./merge-spells";
 export { countByKey } from "./take-by-key";
 export { planSmelt } from "./smelt";
+export { planJewel } from "./jewelcraft";
 export { breakChance, forgeMaterial, forgeOutcomes, upgradeCost } from "./upgrade-rarity";
 export { checkSlotsMatch, withoutSlot } from "./slots";
 export type { InventoryItem, InventoryState, MoveContext } from "./types";
@@ -55,6 +57,7 @@ export {
   mergeSpellsCommand,
   upgradeRarityCommand,
   smeltOreCommand,
+  craftJewelCommand,
   moveItemCommand,
   takeOneItemCommand,
 } from "./commands";

@@ -122,6 +122,10 @@ export const ModalDropAmount = () => {
                   onChange={(e) => {
                     setAmount(e.target.value);
                   }}
+                  /* The Enter button skips keys typed into a field, so the field confirms itself */
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && Number(amount) >= 1) handleAction();
+                  }}
                 />
               </Flex>
             )}

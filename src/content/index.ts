@@ -63,6 +63,7 @@ export { getSetBonus } from "./items/item-sets";
 export { gearFamilies } from "./items/gear-data";
 export { coreMaterial, salvageMaterial } from "./items/core-material";
 export { ORE_PER_INGOT, smeltPrice, smeltsInto } from "./items/smelting";
+export { isBar, isGem, jewelFor, jewelPrice, type JewelKind } from "./items/jewelcraft";
 export { MAX_SLOTS, RANGED_TYPES, isRangedType, type GearType } from "./items/gear-types";
 export {
   canSlotMod,

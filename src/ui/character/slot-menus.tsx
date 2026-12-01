@@ -2,9 +2,9 @@ import type { ReactNode } from "react";
 import { memo } from "react";
 import type { ThemeUIStyleObject } from "theme-ui";
 import type { BuiltItem } from "@/content";
-import { ABILITY_SLOTS, EQUIPMENT_SLOTS, MAX_INVENTORY_ITEMS } from "@/rules/inventory";
+import { ABILITY_SLOTS, BAG_SLOTS, EQUIPMENT_SLOTS, MAX_INVENTORY_ITEMS } from "@/rules/inventory";
 import { arePropsEqualWithKeys, Flex, Icon, Text } from "@/ui/kit";
-import { sameRequirementInputs } from "@/ui/item";
+import { ItemSlot, SLOT_SIZE, sameRequirementInputs } from "@/ui/item";
 import type { CharacterMenuProps } from "./menu-props";
 import { SlotMenu, type MenuSlot } from "./slot-menu";
 
@@ -81,6 +81,31 @@ const GoldDisplay = ({ gold, sx }: { gold?: number; sx?: ThemeUIStyleObject }) =
   </Flex>
 );
 
+/**
+ * The bag-only slots, half a slot each, beside the gold: inventory indexes after the main ones,
+ * so bags never take a slot items could use.
+ */
+const BagSlots = ({ player, events }: Pick<CharacterMenuProps, "player" | "events">) => (
+  <Flex sx={{ gap: 2 }}>
+    {Array.from({ length: BAG_SLOTS }, (_, i) => {
+      const slotKey = `${MAX_INVENTORY_ITEMS + i}`;
+      return (
+        <ItemSlot
+          key={slotKey}
+          size={SLOT_SIZE / 2}
+          artScale={1}
+          player={player}
+          location="inventory"
+          slotKey={slotKey}
+          icon="./assets/atlas/bag/bag-small-pouch.png"
+          item={player?.inventory?.[MAX_INVENTORY_ITEMS + i] ?? null}
+          events={events}
+        />
+      );
+    })}
+  </Flex>
+);
+
 export const MenuInventory = memo(
   ({ player, isOpen, setIsOpen, events }: CharacterMenuProps) => (
     <SlotMenu
@@ -93,7 +118,10 @@ export const MenuInventory = memo(
       events={events}
       slots={listSlots(MAX_INVENTORY_ITEMS, player?.inventory, "./assets/icons/bag.png")}
     >
-      <GoldDisplay gold={player?.gold} sx={{ mt: 2 }} />
+      <Flex sx={{ mt: 2, gap: 2, alignItems: "center" }}>
+        <BagSlots player={player} events={events} />
+        <GoldDisplay gold={player?.gold} />
+      </Flex>
     </SlotMenu>
   ),
   /* Also when a level up or buff turns items red or usable; not on every tick's hp */
@@ -107,26 +135,34 @@ interface MenuBagProps extends Pick<CharacterMenuProps, "player" | "events"> {
   toggleBagState: (id: string) => void;
 }
 
-/** One menu per open bag. */
+/** Where a bag sits: the bag slots first, in order, then the main slots. */
+const bagRank = (inventory: (BuiltItem | null)[] | undefined, id: string) => {
+  const index = inventory?.findIndex((item) => item?.id === id) ?? -1;
+  return index >= MAX_INVENTORY_ITEMS ? index - MAX_INVENTORY_ITEMS : index + BAG_SLOTS;
+};
+
+/** One menu per open bag, in the order the bags sit in the inventory. */
 export const MenuBag = memo(
   ({ bagState, player, toggleBagState, events }: MenuBagProps) =>
-    bagState?.map((id) => {
-      const bag = player?.inventory?.find((item: BuiltItem) => item?.id === id);
-      const icon = `./assets/atlas/bag/${bag?.texture}.png`;
-      return (
-        <SlotMenu
-          key={id}
-          title={bag?.name}
-          icon={icon}
-          onClose={() => toggleBagState(id)}
-          location="bag"
-          bagId={bag?.id}
-          player={player}
-          events={events}
-          slots={listSlots(bag?.space ?? 0, bag?.items, icon)}
-        />
-      );
-    }),
+    [...(bagState ?? [])]
+      .sort((a, b) => bagRank(player?.inventory, a) - bagRank(player?.inventory, b))
+      .map((id) => {
+        const bag = player?.inventory?.find((item: BuiltItem) => item?.id === id);
+        const icon = `./assets/atlas/bag/${bag?.texture}.png`;
+        return (
+          <SlotMenu
+            key={id}
+            title={bag?.name}
+            icon={icon}
+            onClose={() => toggleBagState(id)}
+            location="bag"
+            bagId={bag?.id}
+            player={player}
+            events={events}
+            slots={listSlots(bag?.space ?? 0, bag?.items, icon)}
+          />
+        );
+      }),
   (prev, next) =>
     arePropsEqualWithKeys(["bagState", "player.inventory"])(prev, next) &&
     sameRequirementInputs(prev.player, next.player),

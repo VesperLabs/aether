@@ -62,7 +62,7 @@ export const glovesFamilies = {
   },
   gauntlets: {
     type: "gloves",
-    material: "metal",
+    material: "ingot",
     texture: "gloves-plate",
     stats: { defense: 4 },
     requirements: { strength: 6 },

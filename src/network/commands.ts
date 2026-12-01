@@ -139,6 +139,14 @@ export const commands = {
     /** Where the ingots were dropped; with the ingots carried, else a free slot, when unset. */
     to: itemSlot.nullish(),
   }),
+  /** Makes a ring or amulet of a carried bar and gem (none: a plain one) at the jeweller. */
+  craftJewel: z.object({
+    kind: z.enum(["ring", "amulet"]),
+    barKey: z.string(),
+    gemKey: z.string().nullish(),
+    /** Where the piece was dropped; the first free slot when unset or taken. */
+    to: itemSlot.nullish(),
+  }),
   /** Throws an item (a pokeball) along `angle`. */
   throwItem: z.object({ location: z.string(), item: itemRef, angle: z.number() }),
   consumeItem: z.object({ location: z.string().nullish(), item: itemRef.nullish() }).optional(),

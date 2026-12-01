@@ -12,14 +12,14 @@ export const theme = {
     ...tColors,
     text: tColors.white,
     /*
-     * Rarities, at the 300 step so none outshines another: gear climbs white, blue, cyan,
+     * Rarities, at the 300 step so none outshines another: gear climbs white, blue, yellow,
      * purple by its mod slots (1 to 4), each hue well apart from its neighbours and from the red
      * of an unusable item. Uniques and sets stand outside the ladder in amber and lime.
      */
     common: tColors.white,
     magic: tColors.blue[300],
-    /* Paler than the rest: an icy cyan, cool rather than green, so it never reads as set */
-    rare: tColors.cyan[200],
+    /* A pale lemon: cooler and lighter than unique's amber, so the two never blur */
+    rare: tColors.yellow[200],
     pristine: tColors.purple[300],
     /* Tailwind orange-300 nudged toward amber, level with the rest. */
     unique: "#fdc674",

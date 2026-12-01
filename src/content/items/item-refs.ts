@@ -4,8 +4,7 @@ import type { cardItems } from "./card";
 import type { SetPieceKey } from "./item-sets";
 import type { spellItems } from "./spell";
 import type { stackableItems } from "./stackable";
-import type { materialItems } from "./material";
-import type { oreItems } from "./ore";
+import type { resourceItems } from "./resources";
 
 type TableKey<T> = { [R in keyof T]: keyof T[R] }[keyof T];
 
@@ -15,8 +14,7 @@ type ItemKey =
   | UniqueKey
   | SetPieceKey
   | TableKey<typeof stackableItems>
-  | TableKey<typeof materialItems>
-  | TableKey<typeof oreItems>
+  | TableKey<typeof resourceItems>
   | TableKey<typeof cardItems>
   | TableKey<typeof spellItems>;
 

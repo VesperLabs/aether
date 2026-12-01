@@ -31,4 +31,15 @@ describe("duration", () => {
   it("reads as infinite for a buff that lasts until broken", () => {
     expect(formatStats({ duration: -1 }).duration).toBe("∞");
   });
+
+  it("shows four equal resistances as one All Resistances line", () => {
+    const res = { fireResistance: 4, waterResistance: 4, lightResistance: 4, earthResistance: 4 };
+    expect(formatStats({ strength: 2, ...res })).toEqual({ strength: 2, allResistances: "4%" });
+    expect(Object.keys(formatStats({ ...res, earthResistance: 5 }))).toHaveLength(4);
+    const attributes = { strength: 2, dexterity: 2, intelligence: 2, vitality: 2 };
+    expect(formatStats({ ...attributes, ...res })).toEqual({
+      allAttributes: 2,
+      allResistances: "4%",
+    });
+  });
 });

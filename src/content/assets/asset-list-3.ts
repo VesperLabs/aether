@@ -158,50 +158,8 @@ export const assetList3 = [
     previewRect: [45, 33, 22, 22],
   },
   {
-    texture: "ring-silver-plain",
-    src: "./assets/atlas/ring/ring-silver-plain.png",
-    atlas: "./assets/atlas/32x32-stackable.json",
-    previewRect: [0, 0, 32, 32],
-  },
-  {
-    texture: "ring-gold-plain",
-    src: "./assets/atlas/ring/ring-gold-plain.png",
-    atlas: "./assets/atlas/32x32-stackable.json",
-    previewRect: [0, 0, 32, 32],
-  },
-  {
     texture: "ring-copper-plain",
     src: "./assets/atlas/ring/ring-copper-plain.png",
-    atlas: "./assets/atlas/32x32-stackable.json",
-    previewRect: [0, 0, 32, 32],
-  },
-  {
-    texture: "ring-silver-sapphire",
-    src: "./assets/atlas/ring/ring-silver-sapphire.png",
-    atlas: "./assets/atlas/32x32-stackable.json",
-    previewRect: [0, 0, 32, 32],
-  },
-  {
-    texture: "ring-silver-ruby",
-    src: "./assets/atlas/ring/ring-silver-ruby.png",
-    atlas: "./assets/atlas/32x32-stackable.json",
-    previewRect: [0, 0, 32, 32],
-  },
-  {
-    texture: "amulet-silver-plain",
-    src: "./assets/atlas/amulet/amulet-silver-plain.png",
-    atlas: "./assets/atlas/32x32-stackable.json",
-    previewRect: [0, 0, 32, 32],
-  },
-  {
-    texture: "amulet-gold-plain",
-    src: "./assets/atlas/amulet/amulet-gold-plain.png",
-    atlas: "./assets/atlas/32x32-stackable.json",
-    previewRect: [0, 0, 32, 32],
-  },
-  {
-    texture: "amulet-gold-sapphire",
-    src: "./assets/atlas/amulet/amulet-gold-sapphire.png",
     atlas: "./assets/atlas/32x32-stackable.json",
     previewRect: [0, 0, 32, 32],
   },
@@ -244,12 +202,6 @@ export const assetList3 = [
   {
     texture: "stackable-pelt",
     src: "./assets/atlas/stackable/stackable-pelt.png",
-    atlas: "./assets/atlas/32x32-stackable.json",
-    previewRect: [0, 0, 32, 32],
-  },
-  {
-    texture: "stackable-stone",
-    src: "./assets/atlas/stackable/stackable-stone.png",
     atlas: "./assets/atlas/32x32-stackable.json",
     previewRect: [0, 0, 32, 32],
   },
@@ -300,12 +252,6 @@ export const assetList3 = [
     previewRect: [0, 0, 32, 32],
   },
   {
-    texture: "stackable-crystal",
-    src: "./assets/atlas/stackable/stackable-crystal.png",
-    atlas: "./assets/atlas/32x32-stackable.json",
-    previewRect: [0, 0, 32, 32],
-  },
-  {
     texture: "stackable-shell",
     src: "./assets/atlas/stackable/stackable-shell.png",
     atlas: "./assets/atlas/32x32-stackable.json",
@@ -324,20 +270,8 @@ export const assetList3 = [
     previewRect: [0, 0, 32, 32],
   },
   {
-    texture: "stackable-clover",
-    src: "./assets/atlas/stackable/stackable-clover.png",
-    atlas: "./assets/atlas/32x32-stackable.json",
-    previewRect: [0, 0, 32, 32],
-  },
-  {
     texture: "stackable-root",
     src: "./assets/atlas/stackable/stackable-root.png",
-    atlas: "./assets/atlas/32x32-stackable.json",
-    previewRect: [0, 0, 32, 32],
-  },
-  {
-    texture: "stackable-tooth",
-    src: "./assets/atlas/stackable/stackable-tooth.png",
     atlas: "./assets/atlas/32x32-stackable.json",
     previewRect: [0, 0, 32, 32],
   },

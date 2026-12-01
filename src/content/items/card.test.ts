@@ -3,6 +3,9 @@ import { actors } from "../actors/actors";
 import { cardItems } from "./card";
 import { canSlotMod } from "./mods";
 
+/** Mods that go only on rings and amulets. */
+const JEWELLERY_MODS = ["lucky", "scholarly", "sanguine", "lunar", "mystic"];
+
 /** Adventurers out and about like players, the training dummy and critters: not mobs, no card. */
 const NOT_MOBS = ["traveler", "loiterer", "dummy", "butterfly", "sparrow"];
 
@@ -32,6 +35,11 @@ describe("cards", () => {
       const { drops } = (actors as Record<string, any>)[key.replace(/Card$/, "")];
       expect(drops.filter((drop: { item: string }) => drop.item === key)).toHaveLength(1);
     }
+  });
+
+  it("carry every jewellery mod", () => {
+    const carried = new Set(cards.map(([, card]) => card.mod as string));
+    for (const mod of JEWELLERY_MODS) expect(carried.has(mod), mod).toBe(true);
   });
 
   it("carry a mod that fits some gear", () => {

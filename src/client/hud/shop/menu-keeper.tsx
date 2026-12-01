@@ -10,6 +10,7 @@ import { MenuButton } from "@/client/hud/menu/menu-button";
 import { SpellcraftPanel } from "./spellcraft-panel";
 import { ForgePanel } from "./forge-panel";
 import { SmeltPanel } from "./smelt-panel";
+import { JewelPanel } from "./jewel-panel";
 import { RestockTimer } from "./restock-timer";
 import { Flex, Text, MENU_MAX_WIDTH, Menu, MenuHeader, SELL_DROP_ATTR } from "@/ui";
 
@@ -23,13 +24,15 @@ const TAB_ICONS: Record<KeeperTab, string> = {
   spellcraft: "book",
   forge: "axe",
   smelt: "ingot",
+  ring: "ring1",
+  amulet: "amulet",
   home: "pen",
 };
 
 export const MenuKeeper = () => {
   const { hero, keeper, tabKeeper, setTabKeeper, setHomeModal, keeperTab: tab } = useAppContext();
   const { setKeeperTab: setTab } = useAppContext();
-  const { dialogues, shop, quests, home, spellcraft, forge, smelt, restockAt } =
+  const { dialogues, shop, quests, home, spellcraft, forge, smelt, jewelcraft, restockAt } =
     keeper?.services ?? {};
 
   const hasQuests = (quests?.length as number) > 0;
@@ -39,6 +42,7 @@ export const MenuKeeper = () => {
   const hasSpellcraft = !!spellcraft;
   const hasForge = !!forge;
   const hasSmelt = !!smelt;
+  const hasJewelcraft = !!jewelcraft;
 
   const tabShop = tab === "shop";
   const tabQuests = tab === "quests";
@@ -56,7 +60,12 @@ export const MenuKeeper = () => {
     if (chat) focusNavOn(chat);
   }, [tabKeeper, keeper]);
 
-  const keeperButtons = (hasQuests || hasShop || hasSpellcraft || hasForge || hasSmelt) && (
+  const keeperButtons = (hasQuests ||
+    hasShop ||
+    hasSpellcraft ||
+    hasForge ||
+    hasSmelt ||
+    hasJewelcraft) && (
     <Flex
       sx={{
         gap: 2,
@@ -65,16 +74,17 @@ export const MenuKeeper = () => {
         justifyContent: "end",
       }}
     >
-      {hasGreet && (hasShop || hasQuests || hasSpellcraft || hasForge || hasSmelt) && (
-        <MenuButton
-          keyboardKey="G"
-          springOpen
-          iconName={TAB_ICONS.greet}
-          id={KEEPER_CHAT_ID}
-          isActive={tabGreet}
-          onClick={() => setTab("greet")}
-        />
-      )}
+      {hasGreet &&
+        (hasShop || hasQuests || hasSpellcraft || hasForge || hasSmelt || hasJewelcraft) && (
+          <MenuButton
+            keyboardKey="G"
+            springOpen
+            iconName={TAB_ICONS.greet}
+            id={KEEPER_CHAT_ID}
+            isActive={tabGreet}
+            onClick={() => setTab("greet")}
+          />
+        )}
       {hasShop && (
         <MenuButton
           keyboardKey="B"
@@ -121,6 +131,17 @@ export const MenuKeeper = () => {
           onClick={() => setTab("smelt")}
         />
       )}
+      {hasJewelcraft &&
+        (["ring", "amulet"] as const).map((kind) => (
+          <MenuButton
+            key={kind}
+            keyboardKey={kind === "ring" ? "R" : "N"}
+            springOpen
+            iconName={TAB_ICONS[kind]}
+            isActive={tab === kind}
+            onClick={() => setTab(kind)}
+          />
+        ))}
       {hasHome && (
         <MenuButton
           keyboardKey="H"
@@ -218,6 +239,7 @@ export const MenuKeeper = () => {
         {tabKeeper && tabSpellcraft && <SpellcraftPanel />}
         {tabKeeper && tabForge && <ForgePanel />}
         {tabKeeper && tabSmelt && <SmeltPanel />}
+        {tabKeeper && (tab === "ring" || tab === "amulet") && <JewelPanel kind={tab} />}
       </Flex>
     </Menu>
   );

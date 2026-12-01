@@ -179,7 +179,10 @@ export const MenuStats = memo(
           <Section title="Elements">
             <Elements stats={stats} />
           </Section>
-          <Section title="Loot">{row("Magic find", `${roundStat(stats.magicFind)}%`)}</Section>
+          <Section title="Loot">
+            {row("Magic find", `${roundStat(stats.magicFind)}%`)}
+            {row("Exp gain", `+${roundStat(stats.expGain ?? 0)}%`)}
+          </Section>
         </Box>
       </Menu>
     );

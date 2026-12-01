@@ -35,6 +35,11 @@ export function calculateExpValue({ playerLevel, mobLevel }: ExpValueInput): num
   return Math.max(1, Math.round(base * levelMultiplier));
 }
 
+/** Exp with a character's `expGain` (percent) on top, to a whole number. */
+export function withExpGain(amount: number, expGain = 0): number {
+  return Math.round(amount * (1 + Math.max(0, expGain) / 100));
+}
+
 /** How much exp is needed for the next level each time a player levels up. */
 export function calculateNextMaxExp(level: number): number {
   const baseExp = PLAYER_BASE_EXP;

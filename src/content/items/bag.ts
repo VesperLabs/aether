@@ -31,11 +31,11 @@ export const bagFamilies = {
 } as const satisfies Families;
 
 export const bagUniques = {
-  raesBasket: {
+  adrisBasket: {
     family: "bag",
     tier: 2,
-    name: "Rae's Basket",
-    flavor: "Rae's picnic basket. Somehow it never runs out of room.",
+    name: "Adri's Basket",
+    flavor: "Adri's picnic basket. Somehow it never runs out of room.",
     texture: "bag-basket",
     exclusive: true,
   },

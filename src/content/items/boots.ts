@@ -32,7 +32,7 @@ export const bootsFamilies = {
   },
   greaves: {
     type: "boots",
-    material: "metal",
+    material: "ingot",
     texture: "boots-plate",
     stats: { walkSpeed: 5, defense: 4 },
     requirements: { strength: 6 },

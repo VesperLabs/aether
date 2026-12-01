@@ -22,7 +22,7 @@ describe("buildItem", () => {
   });
 
   it("gives no slots to unique or rare stackables: materials, cards and balls", () => {
-    for (const key of ["wyrmScale", "goldOre", "wyrmCard", "masterBall", "blueCrystal"]) {
+    for (const key of ["wyrmScale", "goldOre", "wyrmCard", "masterBall", "ruby"]) {
       expect(build(key)?.mods, key).toBeUndefined();
     }
   });
@@ -42,7 +42,7 @@ describe("buildItem", () => {
   it("never gives bags, spells or stackables slots", () => {
     expect(build({ key: "smallPouch", slots: 3 } as never)).toMatchObject({ rarity: "rare" });
     expect(build("smallPouch")?.mods).toBeUndefined();
-    expect(build("raesBasket")?.mods).toBeUndefined();
+    expect(build("adrisBasket")?.mods).toBeUndefined();
     expect(build("fireball")?.mods).toBeUndefined();
     expect(build("smallHpPotion", 5)).toMatchObject({ amount: 5, mods: undefined });
   });
@@ -85,7 +85,7 @@ describe("getItemCost", () => {
   });
 
   it("prices rarer stackables higher", () => {
-    expect(cost("blueCrystal")).toBeGreaterThan(cost("redApple"));
+    expect(cost("ruby")).toBeGreaterThan(cost("redApple"));
   });
 });
 

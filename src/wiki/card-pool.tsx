@@ -44,13 +44,13 @@ const shade = (family: string, step: number) =>
 
 /**
  * Category colours, readable on paper: item rarities are deeper shades of the game's rarity
- * colours (orange, cyan, purple, lime, blue), and each kind of character has its own. Common is the
+ * colours (blue, yellow, purple, orange, lime), and each kind of character has its own. Common is the
  * game's white, so it takes the ink colour.
  */
 export const CARD_COLORS: Record<string, string> = {
   common: "#6b5a48",
   magic: shade("blue", 600),
-  rare: shade("cyan", 700),
+  rare: shade("yellow", 600),
   pristine: shade("purple", 700),
   unique: shade("orange", 700),
   set: shade("lime", 700),

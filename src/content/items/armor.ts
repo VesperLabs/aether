@@ -62,7 +62,7 @@ export const armorFamilies = {
   },
   "light-plate-armor": {
     type: "armor",
-    material: "metal",
+    material: "ingot",
     texture: "armor-plate-light",
     stats: { defense: 6 },
     requirements: { strength: 4 },
@@ -92,7 +92,7 @@ export const armorFamilies = {
   },
   "heavy-plate-armor": {
     type: "armor",
-    material: "metal",
+    material: "ingot",
     texture: "armor-plate",
     stats: { defense: 11 },
     requirements: { strength: 8 },

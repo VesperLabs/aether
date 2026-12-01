@@ -150,14 +150,6 @@ export const stackableItems = {
       slot: "stackable",
       texture: "stackable-leaves",
     },
-    stone: {
-      tier: 1,
-      name: "Stone",
-      flavor: "Just a stone. Heavier than it looks.",
-      base: "material",
-      slot: "stackable",
-      texture: "stackable-stone",
-    },
     egg: {
       tier: 2,
       name: "Egg",
@@ -200,14 +192,6 @@ export const stackableItems = {
       base: "material",
       slot: "stackable",
       texture: "stackable-shell",
-    },
-    tooth: {
-      tier: 2,
-      name: "Tooth",
-      flavor: "A sharp tooth pulled from something that bit back.",
-      base: "material",
-      slot: "stackable",
-      texture: "stackable-tooth",
     },
     wolfPelt: {
       tier: 2,
@@ -285,32 +269,6 @@ export const stackableItems = {
       /* Never a random drop: only given out on purpose */
       exclusive: true,
     },
-    clover: {
-      tier: 1,
-      name: "Clover",
-      flavor: "Four leaves. Your luck is turning.",
-      base: "material",
-      slot: "stackable",
-      texture: "stackable-clover",
-    },
-    blueCrystal: {
-      tier: 1,
-      name: "Blue Crystal",
-      flavor: "A cold blue crystal from deep in the mines.",
-      tint: "0x66CCFF",
-      base: "material",
-      slot: "stackable",
-      texture: "stackable-crystal",
-    },
-    redCrystal: {
-      tier: 1,
-      name: "Red Crystal",
-      flavor: "A red crystal, warm with trapped fire.",
-      tint: "0xFF6633",
-      base: "material",
-      slot: "stackable",
-      texture: "stackable-crystal",
-    },
   },
   unique: {
     masterBall: {
@@ -334,14 +292,6 @@ export const stackableItems = {
       base: "material",
       slot: "stackable",
       texture: "stackable-scale-wyrm",
-    },
-    goldOre: {
-      tier: 2,
-      name: "Gold Ore",
-      flavor: "A nugget of raw gold from the mine.",
-      base: "material",
-      slot: "stackable",
-      texture: "stackable-ore-gold",
     },
   },
 } as const satisfies ItemRarityTable;

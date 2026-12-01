@@ -166,6 +166,7 @@ interface NpcServices {
   spellcraft?: boolean;
   forge?: boolean;
   smelt?: boolean;
+  jewelcraft?: boolean;
 }
 
 /** Injected by Vite at build time: `package.json` version plus the short commit, e.g. "v1.2.0 (abc1234)". */

@@ -384,14 +384,14 @@
                 {
                  "height":0,
                  "id":69,
-                 "name":"blueCrystal",
+                 "name":"gems",
                  "opacity":1,
                  "point":true,
                  "properties":[
                         {
                          "name":"item",
                          "type":"string",
-                         "value":"[{ \"key\": \"blueCrystal\", \"amount\": [1,1], \"chance\": 50 }]"
+                         "value":"[{ \"key\": \"ruby\", \"amount\": [1,1], \"chance\": 12 },{ \"key\": \"sapphire\", \"amount\": [1,1], \"chance\": 12 },{ \"key\": \"emerald\", \"amount\": [1,1], \"chance\": 12 },{ \"key\": \"topaz\", \"amount\": [1,1], \"chance\": 12 },{ \"key\": \"amethyst\", \"amount\": [1,1], \"chance\": 12 },{ \"key\": \"diamond\", \"amount\": [1,1], \"chance\": 40 }]"
                         }],
                  "rotation":0,
                  "type":"",

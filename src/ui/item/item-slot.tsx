@@ -53,6 +53,8 @@ const notSetAside = () => false;
 export type SlotProps = {
   sx?: ThemeUIStyleObject;
   size?: number;
+  /** How many times its art is drawn up, while it sits in the slot: 2, or 1 for small slots. */
+  artScale?: number;
   item?: BuiltItem | null;
   slotKey?: string;
   location?: string;
@@ -72,6 +74,7 @@ export const ItemSlot = memo(
   ({
     sx,
     size = SLOT_SIZE,
+    artScale = 2,
     item,
     slotKey,
     location,
@@ -261,7 +264,7 @@ export const ItemSlot = memo(
                 opacity: dragging ? 0.5 : showElemental ? 0 : 1,
                 filter: dragging ? "grayscale(100%)" : "none",
                 cursor: shouldBindEvents ? (dragging ? "grabbing" : "grab") : "default",
-                transform: "scale(2,2)",
+                transform: `scale(${artScale})`,
                 imageRendering: "pixelated",
                 // Fixes large images to not get cut off
                 marginLeft: -size / 2 + "px",
@@ -275,7 +278,7 @@ export const ItemSlot = memo(
                 asset={asset}
                 tint={item?.tint}
                 elements={elements}
-                scale={2}
+                scale={artScale}
                 layerSx={{
                   position: "absolute",
                   top: "50%",
@@ -305,7 +308,7 @@ export const ItemSlot = memo(
                   marginLeft: (dragging ? 0 : -size / 2) + "px",
                   marginTop: (dragging ? 0 : -size / 2) + "px",
                   cursor: dragging ? "grabbing" : "grab",
-                  transform: dragging ? "scale(4,4)" : "scale(2,2)",
+                  transform: dragging ? "scale(4,4)" : `scale(${artScale})`,
                   imageRendering: "pixelated",
                 }}
               />

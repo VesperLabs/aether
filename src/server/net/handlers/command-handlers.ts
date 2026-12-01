@@ -6,7 +6,7 @@ import { movePet, releasePet, swapPet } from "./pets";
 import { consumeItem, dropItem, grabLoot } from "./inventory";
 import { moveItem } from "./inventory-move";
 import { mergeSpells } from "./spellcraft";
-import { smeltOre, upgradeItem } from "./forge";
+import { craftJewel, smeltOre, upgradeItem } from "./forge";
 import {
   changeDirection,
   enterDoor,
@@ -54,6 +54,7 @@ export const commandHandlers: CommandHandlers = {
   mergeSpells,
   upgradeItem,
   smeltOre,
+  craftJewel,
   consumeItem,
   throwItem,
   movePet,

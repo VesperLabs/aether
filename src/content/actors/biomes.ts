@@ -6,8 +6,8 @@ import type { MaterialDrops } from "./material-drops";
  * names its `biome`, and tweaks a kind with its own `materials` only when it must.
  */
 export const BIOMES = {
-  cave: { ore: 4 },
-  mountain: { ore: 6, leather: 12 },
+  cave: { ore: 4, gem: 40 },
+  mountain: { leather: 12 },
   forest: { wood: 4, leather: 15 },
   plains: { leather: 6 },
   graveyard: { cloth: 6 },

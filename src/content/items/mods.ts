@@ -34,6 +34,9 @@ export type ItemEffect = "fire" | "water" | "light" | "earth" | "holy";
 
 const WEAPONS = ["weapon", "bow", "crossbow"] as const;
 
+/** Rings and amulets. Their own mods change how you grow (loot, exp, pools), not how you fight. */
+const JEWELLERY = ["ring", "amulet"] as const;
+
 /**
  * Every trigger mod fires on 20% of fully charged hits, less on quicker ones (see
  * `getProcScale`), so five copies (an intrinsic and four slotted) reach 100%. A "when you hit" mod
@@ -74,12 +77,8 @@ const MODS = {
     stats: { spellPower: 2 },
     types: ["weapon", "helmet", "amulet"],
   },
-  lucky: {
-    label: "Lucky",
-    power: "normal",
-    stats: { magicFind: 8 },
-    types: ["helmet", "accessory"],
-  },
+  lucky: { label: "Lucky", power: "normal", stats: { magicFind: 8 }, types: ["ring"] },
+  scholarly: { label: "Scholarly", power: "normal", stats: { expGain: 3 }, types: ["amulet"] },
   fiery: {
     label: "Fiery",
     power: "normal",
@@ -172,7 +171,7 @@ const MODS = {
     label: "Precise",
     power: "normal",
     stats: { critChance: 3 },
-    types: ["bow", "crossbow", "gloves"],
+    types: ["bow", "crossbow", "gloves", "ring"],
   },
   evasive: {
     label: "Evasive",
@@ -226,7 +225,7 @@ const MODS = {
     label: "Mystic",
     power: "normal",
     percentStats: { spellPower: 10 },
-    types: ["amulet", "ring"],
+    types: JEWELLERY,
   },
 
   /* Major, when you hit: weapons only */
