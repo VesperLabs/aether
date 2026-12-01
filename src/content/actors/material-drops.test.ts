@@ -8,7 +8,7 @@ const keys = (line: Parameters<typeof materialsForLevel>[0], level: number) =>
 describe("materialsForLevel", () => {
   it("drops the common item of the actor's tier, and every rarer one up to it", () => {
     expect(keys("ore", 3)).toEqual(["copperOre", "silverOre"]);
-    expect(keys("ore", 9)).toEqual(["silverOre", "tinOre", "goldOre"]);
+    expect(keys("ore", 9)).toEqual(["silverOre", "ironOre", "goldOre"]);
     expect(keys("wood", 17)).toEqual(["yewLog"]);
   });
   it("falls back to the highest common item made when its tier has none", () => {

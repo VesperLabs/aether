@@ -15,9 +15,9 @@ export const crossbowFamilies = {
         flavor: "A wooden stock and a stiff prod. Point, squeeze, wind it back.",
       },
       {
-        key: "steelCrossbow",
-        name: "Steel Crossbow",
-        flavor: "A steel prod that takes a crank to span and punches through mail.",
+        key: "ironCrossbow",
+        name: "Iron Crossbow",
+        flavor: "An iron prod that takes a crank to span and punches through mail.",
         texture: "crossbow-metal",
         material: "ingot",
       },

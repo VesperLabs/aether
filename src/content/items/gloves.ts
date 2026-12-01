@@ -74,16 +74,16 @@ export const glovesFamilies = {
         tint: "0xCC9966",
       },
       {
-        key: "bronzeGauntlets",
-        name: "Bronze Gauntlets",
-        flavor: "Bronze gauntlets. Steve's sturdiest work.",
-        tint: "0xFFEEAA",
-      },
-      {
         key: "ironGauntlets",
         name: "Iron Gauntlets",
         flavor: "Iron gauntlets that turn a fist into a hammer.",
         tint: "0xEEDDDD",
+      },
+      {
+        key: "cobaltGauntlets",
+        name: "Cobalt Gauntlets",
+        flavor: "Cobalt gauntlets, hard enough to catch a sword.",
+        tint: "0x6E8CFF",
       },
       null,
       null,

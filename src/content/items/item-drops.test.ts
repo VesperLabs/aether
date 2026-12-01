@@ -27,7 +27,7 @@ function rollMany(mobLevel: number, magicFind: number, count = 40_000) {
 describe("randomDropLevels", () => {
   it("drops an item from one level below its own up to the spread above", () => {
     expect(randomDropLevels("sword")).toEqual({ min: 1, max: 17 });
-    expect(randomDropLevels("ironArmet")).toEqual({ min: 16, max: 33 });
+    expect(randomDropLevels("cobaltArmet")).toEqual({ min: 16, max: 33 });
   });
 
   it("never drops exclusive items or stackables at random", () => {

@@ -5,5 +5,6 @@ export type { CharacterMenuProps } from "./menu-props";
 export { WalkingSprite } from "./walking-sprite";
 export { ActorSprite } from "./actor-sprite";
 export { loadSheet } from "./sprite-sheet";
-export { DIRECTIONS } from "./walk-cycle";
+export { DIRECTIONS, PORTRAIT_STEP_MS } from "./walk-cycle";
 export { PlayerPortrait } from "./player-portrait";
+export { PORTRAIT_RISE } from "./portrait-rise";

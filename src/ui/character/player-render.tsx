@@ -19,7 +19,13 @@ import type { CSSProperties } from "react";
 import { Box } from "@/ui/kit";
 import { loadSheet } from "./sprite-sheet";
 import { getShadowSheet } from "./shadow-sheet";
-import { getWalkFrameName, getWalkFrameRect, useWalkCycle, type WalkPose } from "./walk-cycle";
+import {
+  getWalkFrameName,
+  getWalkFrameRect,
+  useWalkCycle,
+  type WalkDirection,
+  type WalkPose,
+} from "./walk-cycle";
 import { WeaponEffects, type HeldWeapon } from "./weapon-effects";
 
 const FULL_CANVAS_SIZE = 160;
@@ -109,8 +115,10 @@ type PlayerRenderProps = Omit<ComponentProps<typeof Box>, "ref"> & {
   player?: RenderablePlayer;
   filteredSlots?: string[];
   onLoadComplete?: (loaded: boolean) => void;
-  /** Walks in place, turning as it goes, instead of standing facing the viewer. */
-  walking?: boolean;
+  /** Walks in place instead of standing: turning as it goes, or facing the given way. */
+  walking?: boolean | WalkDirection;
+  /** How long each walk frame shows; the game's pace by default. */
+  stepMs?: number;
   /** Draws the shadow the character casts in the game. */
   shadow?: boolean;
 };
@@ -122,12 +130,13 @@ export const PlayerRender = memo(
     filteredSlots,
     onLoadComplete = () => {},
     walking = false,
+    stepMs,
     shadow = false,
     ...props
   }: PlayerRenderProps) => {
     const assets = getPlayerEquipmentAssets({ player, filteredSlots, shadow });
     const canvasRef = useRef<HTMLCanvasElement>(null);
-    const pose = useWalkCycle(walking);
+    const pose = useWalkCycle(walking, stepMs);
     const weapons = heldWeapons(assets, pose);
     const frame = pose ? getWalkFrameName(pose) : "down-stand";
 

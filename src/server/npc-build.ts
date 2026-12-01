@@ -49,7 +49,7 @@ export const buildShop = (dice: Dice, shop: Array<ShopEntry> | undefined) => {
 /** An actor's services as content gives them: the parts a player talking to it can use. */
 interface ServiceParts extends Pick<
   NpcServices,
-  "dialogues" | "home" | "spellcraft" | "forge" | "smelt" | "jewelcraft"
+  "dialogues" | "home" | "spellcraft" | "forge" | "smelt" | "jewelcraft" | "music"
 > {
   shop?: Array<ShopEntry>;
   quests?: readonly string[];
@@ -59,7 +59,17 @@ interface ServiceParts extends Pick<
 export function buildServices(
   dice: Dice,
   quests: Record<string, unknown> | undefined,
-  { dialogues, shop, quests: questIds, home, spellcraft, forge, smelt, jewelcraft }: ServiceParts,
+  {
+    dialogues,
+    shop,
+    quests: questIds,
+    home,
+    spellcraft,
+    forge,
+    smelt,
+    jewelcraft,
+    music,
+  }: ServiceParts,
 ): NpcServices {
   return {
     dialogues,
@@ -70,5 +80,6 @@ export function buildServices(
     forge,
     smelt,
     jewelcraft,
+    music,
   };
 }

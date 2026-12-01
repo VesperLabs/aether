@@ -12,7 +12,16 @@ import { ForgePanel } from "./forge-panel";
 import { SmeltPanel } from "./smelt-panel";
 import { JewelPanel } from "./jewel-panel";
 import { RestockTimer } from "./restock-timer";
-import { Flex, Text, MENU_MAX_WIDTH, Menu, MenuHeader, SELL_DROP_ATTR } from "@/ui";
+import {
+  Flex,
+  Text,
+  MENU_MAX_WIDTH,
+  Menu,
+  MenuHeader,
+  SELL_DROP_ATTR,
+  Typewriter,
+  GILDED_TOP_LEFT_CORNER,
+} from "@/ui";
 
 const KEEPER_CHAT_ID = "keeper-chat";
 
@@ -163,7 +172,14 @@ export const MenuKeeper = () => {
       </MenuHeader>
       <Flex sx={{ flexDirection: "column", gap: 2, alignItems: "flex-end" }}>
         <Flex sx={{ gap: 2, justifyContent: "end" }}>
-          <BigPortrait player={keeper} filteredSlots={["hands"]} sx={{ ml: 4 }} />
+          <BigPortrait
+            key={keeper?.id}
+            player={keeper}
+            filteredSlots={["hands"]}
+            walking
+            rise
+            sx={{ ml: 4 }}
+          />
           <Flex
             sx={{
               gap: 1,
@@ -175,6 +191,7 @@ export const MenuKeeper = () => {
           >
             <Flex
               sx={{
+                ...GILDED_TOP_LEFT_CORNER,
                 bg: "shadow.30",
                 flexDirection: "column",
                 p: 2,
@@ -187,12 +204,7 @@ export const MenuKeeper = () => {
                 <Text as="span" sx={{ fontWeight: "bold", color: "success" }}>
                   {keeper?.profile?.userName}:{" "}
                 </Text>
-                <Text
-                  as="span"
-                  dangerouslySetInnerHTML={{
-                    __html: dialogues?.[tab as keyof typeof dialogues] as string,
-                  }}
-                />
+                <Typewriter html={dialogues?.[tab as keyof typeof dialogues] ?? ""} />
               </Text>
               {tabKeeper && keeperButtons}
             </Flex>

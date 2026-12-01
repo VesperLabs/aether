@@ -2,8 +2,8 @@ import { getMapByName } from "@/content";
 import { DEFAULT_USER_SETTINGS } from "@/rules/world";
 import type { SceneMain } from "@/client/scenes/main-scene";
 
-/** Loudest the music gets (slider at 100%); the tracks are mastered hot. */
-const MAX_MUSIC_GAIN = 0.1;
+/** Loudest the music gets (slider at 100%): the same ceiling as sound effects, since both are mastered to about -14 LUFS. */
+const MAX_MUSIC_GAIN = 0.5;
 
 /** Slider position (0 to 1) → Phaser volume. Squared so the low end has fine control. */
 const musicGain = (sliderValue = DEFAULT_USER_SETTINGS.musicVolume) =>
@@ -41,27 +41,44 @@ const ASSETS_BASE = process.env.ASSETS_URL || "";
 const assetUrl = (src: string) =>
   ASSETS_BASE ? src.replace(/^\.\/assets\//, ASSETS_BASE + "/") : src;
 
-export function changeMusic(scene: SceneMain) {
-  if (!scene.userSettings.playMusic) return; // user does not want music
-  const track = getMapByName(scene?.roomName)?.music;
-  if (!track) return;
+/**
+ * The track each scene should be playing. Loads finish out of order, so a load only plays its track
+ * if it is still the one wanted: otherwise two tracks end up playing at once.
+ */
+const wantedTrack = new WeakMap<SceneMain, string>();
+
+const fadeOutAllBut = (scene: SceneMain, track: string) =>
+  playingMusic(scene)
+    .filter((s) => s.key !== track)
+    .forEach((s) => fadeTo(scene, s, 0, FADE_OUT_MS, () => s.stop()));
+
+/** Fades `track` in over whatever was playing, once it has loaded, if it is still wanted. */
+const playWanted = (scene: SceneMain, track: string) => {
+  if (wantedTrack.get(scene) !== track || !scene.userSettings.playMusic) return;
+  fadeOutAllBut(scene, track);
   const gain = musicGain(scene.userSettings.musicVolume);
-  let sound: Phaser.Sound.BaseSound | null = scene.sound.get(track);
-  if (sound && sound.isPlaying) {
-    /* Already playing, though it may be fading out from a room left a moment ago */
-    fadeTo(scene, sound as Phaser.Sound.WebAudioSound, gain, FADE_IN_MS);
+  const sound = (scene.sound.get(track) ??
+    scene.sound.add(track, { volume: 0, loop: true })) as Phaser.Sound.WebAudioSound;
+  /* Already playing, though it may be fading out from a moment ago */
+  if (!sound.isPlaying) {
+    sound.setVolume(0);
+    sound.play();
+  }
+  fadeTo(scene, sound, gain, FADE_IN_MS);
+};
+
+/** Plays `track`, or the room's music when none is given, fading out whatever was playing. */
+export function changeMusic(scene: SceneMain, track = getMapByName(scene?.roomName)?.music) {
+  if (!scene.userSettings.playMusic) return; // user does not want music
+  if (!track) {
+    wantedTrack.delete(scene);
     return;
   }
-  playingMusic(scene).forEach((s) => fadeTo(scene, s, 0, FADE_OUT_MS, () => s.stop()));
-
+  wantedTrack.set(scene, track);
+  if (scene.cache.audio.exists(track)) return playWanted(scene, track);
+  /* Faded out now, so nothing plays over the gap while it loads */
+  fadeOutAllBut(scene, track);
   scene.load.audio(track, [assetUrl(track)]);
-  scene.load.once("complete", () => {
-    sound = scene.sound.get(track);
-    sound ??= scene.sound.add(track, { volume: 0, loop: true });
-    const music = sound as Phaser.Sound.WebAudioSound;
-    music.setVolume(0);
-    music.play();
-    fadeTo(scene, music, gain, FADE_IN_MS);
-  });
+  scene.load.once(`filecomplete-audio-${track}`, () => playWanted(scene, track));
   scene.load.start();
 }

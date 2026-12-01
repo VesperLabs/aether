@@ -1,5 +1,6 @@
+import { useState } from "react";
 import type { ThemeUIStyleObject } from "theme-ui";
-import { Box, PlayerRender, theme } from "@/ui";
+import { Box, PlayerRender, PORTRAIT_RISE, PORTRAIT_STEP_MS, theme } from "@/ui";
 import type { HudCharacter } from "@/client/hud/app/context";
 import { OVERHANG_ATTR } from "@/client/hud/menu/use-overhang-padding";
 
@@ -9,6 +10,8 @@ export function BigPortrait({
   width = 160,
   height,
   showShadow = true,
+  walking = false,
+  rise = false,
   sx,
 }: {
   player?: Partial<HudCharacter> | null;
@@ -16,8 +19,13 @@ export function BigPortrait({
   width?: number;
   height?: number;
   showShadow?: boolean;
+  /** Walks in place facing the viewer, as the sprite does in the game. */
+  walking?: boolean;
+  /** Steps up into view once drawn, as at login. */
+  rise?: boolean;
   sx?: ThemeUIStyleObject;
 }) {
+  const [isDrawn, setIsDrawn] = useState(false);
   return (
     <Box
       sx={{
@@ -38,12 +46,20 @@ export function BigPortrait({
           overflow: "hidden",
           position: "absolute",
           zIndex: 2,
+          ...(rise && (isDrawn ? PORTRAIT_RISE : { opacity: 0 })),
         }}
       >
         <PlayerRender
           player={player ?? undefined}
           filteredSlots={filteredSlots}
-          sx={{ transform: `translate(-50%, 0) scale(3)`, top: "50%", left: "50%" }}
+          walking={walking && "down"}
+          stepMs={PORTRAIT_STEP_MS}
+          onLoadComplete={setIsDrawn}
+          sx={{
+            transform: `translate(-50%, 0) scale(3)`,
+            top: "50%",
+            left: "50%",
+          }}
         />
       </Box>
       {showShadow && (

@@ -32,9 +32,9 @@ describe("core materials", () => {
   });
 
   it("follows the family, or a tier made of something else", () => {
-    expect(coreMaterial({ base: "sword", tier: 2 })).toBe("bronzeIngot");
+    expect(coreMaterial({ base: "sword", tier: 2 })).toBe("ironIngot");
     expect(coreMaterial({ base: "roundShield", tier: 1 })).toBe("twig");
-    expect(coreMaterial({ base: "roundShield", tier: 2 })).toBe("bronzeIngot");
+    expect(coreMaterial({ base: "roundShield", tier: 2 })).toBe("ironIngot");
     expect(coreMaterial({ base: "glasses", tier: 1 })).toBeUndefined();
   });
 });

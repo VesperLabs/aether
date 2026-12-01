@@ -44,16 +44,16 @@ export const bootsFamilies = {
         tint: "0xCC9966",
       },
       {
-        key: "bronzeGreaves",
-        name: "Bronze Greaves",
-        flavor: "Bronze greaves that clank with every step.",
-        tint: "0xFFEEAA",
-      },
-      {
         key: "ironGreaves",
         name: "Iron Greaves",
         flavor: "Iron greaves, heavy enough to anchor you in place.",
         tint: "0xEEDDDD",
+      },
+      {
+        key: "cobaltGreaves",
+        name: "Cobalt Greaves",
+        flavor: "Cobalt greaves, blue as deep water and twice as cold.",
+        tint: "0x6E8CFF",
       },
       null,
       null,
