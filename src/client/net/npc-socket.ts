@@ -1,7 +1,7 @@
 import { getNpc } from "@/client/scenes/scene-entities";
 import type { SceneMain } from "@/client/scenes/main-scene";
 import { playLeaveDissolve, playSpawnDissolve } from "@/client/views/dissolve";
-import type { ServerToClientEvents } from "@/network";
+import type { RoomPoses, ServerToClientEvents } from "@/network";
 
 type RespawnNpc = Parameters<ServerToClientEvents["respawnNpc"]>[0];
 
@@ -42,6 +42,21 @@ function sendNpcAway(scene: SceneMain, id: string) {
   if (!npc) return backlog.set(id, () => sendNpcAway(scene, id));
   playLeaveDissolve(npc);
   npc.doDeath();
+}
+
+/**
+ * Puts right any NPC the server says is dead that this client still shows, or the other way round.
+ * Its death, away or respawn should already have come as its own message; if one went missing (or
+ * played in the wrong order) the NPC would otherwise stand there, hoverable but gone on the server,
+ * until something else happened to it. Poses come after a tick's messages, so they never undo one.
+ */
+export function settleNpcLives(scene: SceneMain, { t, n }: RoomPoses) {
+  for (const [id, x, y, , , , isDead] of n) {
+    const npc = getNpc(scene, id);
+    if (!npc || !!npc.state.isDead === isDead) continue;
+    if (isDead) sendNpcAway(scene, id);
+    else respawnNpc(scene, { id, x, y, respawnTime: t });
+  }
 }
 
 /** NPCs coming and going: respawning, warping to their owner, and leaving for a while. */
