@@ -21,10 +21,11 @@ export const ModalDropAmount = () => {
   const isShop = action?.includes("SHOP");
   const isSocket = action === "SOCKET_CONFIRM";
   const isSmelt = action === "SMELT_AMOUNT";
+  const isGold = action === "DROP_GOLD";
   const isConfirm = action?.includes("CONFIRM");
   const isBuying = action?.includes("BUY");
   const isSelling = action?.includes("SELL");
-  const maxAmount = isBuying ? 999 : defaultAmount;
+  const maxAmount = isBuying ? 999 : isGold ? (hero?.gold ?? 0) : defaultAmount;
 
   const handleAction = () => {
     /* Play the shop sound */
@@ -36,7 +37,9 @@ export const ModalDropAmount = () => {
       );
     }
     /* If we are selling to the shop, send the amount */
-    if (isSmelt) {
+    if (isGold) {
+      socket.emit("dropGold", { amount: Math.min(Number(amount), Number(maxAmount)) });
+    } else if (isSmelt) {
       /* Only puts that much in the smelter: nothing is sent until the ingots are taken */
       window.dispatchEvent(
         new CustomEvent("SMELT_PICK", {
@@ -82,27 +85,33 @@ export const ModalDropAmount = () => {
       <Modal.Overlay sx={{ backgroundColor: "shadow.50" }} onClick={() => setDropItem(null)} />
       <Modal zoom={zoom} bottomOffset={bottomOffset}>
         <Modal.Header icon="./assets/icons/pen.png">
-          {isSmelt
-            ? "Smelt"
-            : isSocket
-              ? "Confirm Mod?"
-              : isBuying
-                ? "Buy"
-                : isSelling
-                  ? isConfirm
-                    ? "Confirm Sale?"
-                    : "Sell"
-                  : isConfirm
-                    ? "Confirm Drop?"
-                    : "Drop"}
+          {isGold
+            ? "Drop Gold"
+            : isSmelt
+              ? "Smelt"
+              : isSocket
+                ? "Confirm Mod?"
+                : isBuying
+                  ? "Buy"
+                  : isSelling
+                    ? isConfirm
+                      ? "Confirm Sale?"
+                      : "Sell"
+                    : isConfirm
+                      ? "Confirm Drop?"
+                      : "Drop"}
         </Modal.Header>
         <Modal.Body sx={{ gap: 2, alignItems: "stretch", minWidth: 300 }}>
           <Flex sx={{ gap: 2, alignItems: "center", justifyContent: "center" }}>
-            <Slot
-              player={hero}
-              item={{ ...item, id: item?.id + "modal" } as BuiltItem}
-              disabled={true}
-            />
+            {isGold ? (
+              <Icon icon="./assets/icons/gold.png" size={32} sx={{ flexShrink: 0 }} />
+            ) : (
+              <Slot
+                player={hero}
+                item={{ ...item, id: item?.id + "modal" } as BuiltItem}
+                disabled={true}
+              />
+            )}
             {isSocket && gear && (
               <>
                 <Text>→</Text>

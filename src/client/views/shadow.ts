@@ -7,7 +7,7 @@ const PULSE = 0.08;
 const PULSE_MS = 900;
 
 /** The oval's texture, made once per size and opacity and shared by every body that casts it. */
-function shadowTexture(scene: Phaser.Scene, shape: ShadowShape): string {
+export function shadowTexture(scene: Phaser.Scene, shape: ShadowShape): string {
   const key = `shadow-${shape.width}x${shape.height}-${shape.opacity.toFixed(3)}`;
   if (scene.textures.exists(key)) return key;
   const canvas = scene.textures.createCanvas(key, shape.width, shape.height);

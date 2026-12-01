@@ -123,6 +123,8 @@ export const commands = {
       amount,
     })
     .optional(),
+  /** Drops this much of the purse as a gold pile at the player's feet. */
+  dropGold: z.object({ amount: z.number() }),
   moveItem: z.object({ to: itemSlot.nullish(), from: itemSlot.nullish() }).optional(),
   /** Two copies of a spell, by item id, merged into the next tier by the keeper being talked to. */
   mergeSpells: z.object({

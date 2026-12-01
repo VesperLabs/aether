@@ -74,8 +74,15 @@ export const MenuAbilities = memo(
 );
 
 /** The hero's gold, as a badge like the shops' prices beside their slots. */
-const GoldDisplay = ({ gold }: { gold?: number }) => (
-  <SlotBadge icon="gold" tooltipId="hero-gold" tooltip={`You have ${gold || 0} gold.`}>
+const GoldDisplay = ({ gold, onClick }: { gold?: number; onClick?: () => void }) => (
+  <SlotBadge
+    icon="gold"
+    tooltipId="hero-gold"
+    tooltip={
+      onClick ? `You have ${gold || 0} gold. Click to drop some.` : `You have ${gold || 0} gold.`
+    }
+    onClick={onClick}
+  >
     {gold || 0}
   </SlotBadge>
 );
@@ -106,7 +113,7 @@ const BagSlots = ({ player, events }: Pick<CharacterMenuProps, "player" | "event
 );
 
 export const MenuInventory = memo(
-  ({ player, isOpen, setIsOpen, events }: CharacterMenuProps) => (
+  ({ player, isOpen, setIsOpen, events, onGoldClick }: CharacterMenuProps) => (
     <SlotMenu
       title="Inventory"
       icon="./assets/icons/bag.png"
@@ -118,7 +125,10 @@ export const MenuInventory = memo(
       slots={listSlots(MAX_INVENTORY_ITEMS, player?.inventory, "./assets/icons/bag.png")}
     >
       <Flex sx={{ mt: 2, gap: 2, alignItems: "center" }}>
-        <GoldDisplay gold={player?.gold} />
+        <GoldDisplay
+          gold={player?.gold}
+          onClick={(player?.gold ?? 0) > 0 ? onGoldClick : undefined}
+        />
         <BagSlots player={player} events={events} />
       </Flex>
     </SlotMenu>

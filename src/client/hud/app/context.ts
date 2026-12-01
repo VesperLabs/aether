@@ -66,7 +66,9 @@ type DropAction =
   | "SHOP_SELL_CONFIRM"
   | "SHOP_BUY_AMOUNT"
   | "SOCKET_CONFIRM"
-  | "SMELT_AMOUNT";
+  | "SMELT_AMOUNT"
+  /** Dropping some of the purse as a gold pile: the "item" is just the amount. */
+  | "DROP_GOLD";
 
 export type DropItem = BuiltItem & {
   location: string;

@@ -1,6 +1,6 @@
 import { broadcastPlayerUpdate, broadcastLootGrabbed } from "@/server/net/room-broadcast";
 import { cloneJson } from "@/content";
-import { addStackAmounts, resolveGrab } from "@/rules/loot";
+import { addStackAmounts, goldItem, goldToDrop, resolveGrab } from "@/rules/loot";
 import { removeLoot, spawnLoot } from "../../loot-adapter";
 import { POTION_BASES, consumeItemCommand, dropItemCommand, dropPosition } from "@/rules/inventory";
 import type { AbilitySlot } from "@/rules/spells";
@@ -52,6 +52,13 @@ export function grabLoot(
   }
   /* Delete loot from server */
   removeLoot(world, key);
+  if (outcome === "gold") {
+    const amount = Number(item?.amount) || 0;
+    player.gold = (player.gold || 0) + amount;
+    if (loot?.grabMessage) sendItemMessage(actor, "reward", `Found ${amount} gold`, []);
+    world.db.updateUser(player);
+    return broadcastLootGrabbed(world, player.roomName, player, loot);
+  }
   if (outcome === "stack" && stackTarget) {
     stackTarget.amount = addStackAmounts(stackTarget.amount, item?.amount);
   } else if (overflowBag) {
@@ -92,6 +99,25 @@ export function dropItem(ctx: CommandContext, request: ParsedCommand<"dropItem">
     playerId: socketId,
   });
   /* Save the users data */
+  world.db.updateUser(player);
+  broadcastPlayerUpdate(ctx.world, player);
+}
+
+/** Drops some of the purse as a gold pile in front of the player. */
+export function dropGold(ctx: CommandContext, { amount }: ParsedCommand<"dropGold">) {
+  const { world, actor, socketId } = ctx;
+  const player = world?.players?.[socketId];
+  if (!isInRoom(player) || player.state?.isDead) return;
+  const gold = goldToDrop(player.gold, amount);
+  if (gold === 0) return;
+  player.gold -= gold;
+  sendItemMessage(actor, "system", `Dropped ${gold} gold`, []);
+  spawnLoot(world, player.roomName, {
+    ...dropPosition(player),
+    item: goldItem(gold),
+    npcId: null,
+    playerId: socketId,
+  });
   world.db.updateUser(player);
   broadcastPlayerUpdate(ctx.world, player);
 }

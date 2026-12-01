@@ -1,5 +1,6 @@
 import type { MobKilledEvent } from "../events";
 import type { GameEventBus } from "../world";
+import { goldItem, rollGoldDrop } from "./gold";
 import { capDrops, rollMobDrops } from "./rules";
 import type { DropRef, DropTableEntry, LootItem, LootSpawn, Rng } from "./rules";
 
@@ -9,6 +10,8 @@ interface MobDropInfo {
   noWorldDrops?: boolean;
   /** Someone's pet or follower: it drops nothing. */
   isOwned?: boolean;
+  /** It fights, so it carries gold. Critters and keepers don't. */
+  dropsGold?: boolean;
 }
 
 /** How the host game plugs into loot (the rules hold no state and do no I/O). */
@@ -25,6 +28,8 @@ export interface LootHooks {
 
 /** How far apart, in pixels, the drops of one kill land, left and right of where it died. */
 const DROP_SPREAD = 12;
+/** How far in front of where it died a gold pile lands, clear of the items. */
+const GOLD_OFFSET_Y = 10;
 
 /** The drops for one kill, side by side where it died; none if nothing dropped. */
 function lootForMobKill(
@@ -50,12 +55,24 @@ function lootForMobKill(
   });
   /* The first lands where it died, the next to its left, then its right */
   const offsets = [0, -DROP_SPREAD, DROP_SPREAD];
-  return capDrops(built).map((item, i) => ({
+  const items: LootSpawn[] = capDrops(built).map((item, i) => ({
     x: kill.x + (offsets[i] ?? 0),
     y: kill.y,
     item,
     npcId: kill.mobId,
   }));
+  /* Gold is its own pile, on top of the item cap */
+  const gold = rollGoldDrop(
+    {
+      mobLevel: kill.mobLevel,
+      dropsGold: !!mob?.dropsGold && !kill.noExp,
+    },
+    hooks.rng,
+  );
+  if (gold > 0) {
+    items.push({ x: kill.x, y: kill.y + GOLD_OFFSET_Y, item: goldItem(gold), npcId: kill.mobId });
+  }
+  return items;
 }
 
 /** Loot reacts to `mobKilled`: the mob may drop a few items where it died. Returns an unsubscribe function. */

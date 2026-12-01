@@ -105,6 +105,7 @@ export function createHeroSyncHandlers({
           ({
             ...prev,
             inventory: player?.inventory,
+            gold: player?.gold,
             quests: player?.quests,
             abilities: player?.abilities,
           }) as HudCharacter,
