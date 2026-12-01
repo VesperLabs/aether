@@ -2,18 +2,27 @@ import type { questList } from "../quests/quest-list";
 import type { ItemDrop } from "../items/item-refs";
 import { CARD_DROPS } from "../items/card";
 import { actorDefs } from "./actor-defs";
+import type { BiomeId } from "./biomes";
+import { materialDrops, type MaterialDrops } from "./material-drops";
 
 type Defs = typeof actorDefs;
 
 /**
- * Every actor the maps and cheats can place, by id: as written, with its card added to its drops
- * (each card names its actor; its rarity sets the chance), so no actor lists its own card.
+ * Every actor the maps and cheats can place, by id: as written, with its biome's materials (at
+ * its level's grade) and its card added to its drops (each card names its actor; its rarity sets the
+ * chance), so no actor lists its own card or a material's grade.
  */
 export const actors = Object.fromEntries(
   Object.entries(actorDefs).map(([id, actor]) => {
     const card = CARD_DROPS.get(id);
+    const { drops: own, ...where } = actor as {
+      drops?: readonly ItemDrop[];
+      biome?: BiomeId;
+      materials?: MaterialDrops;
+    };
     const drops = [
-      ...((actor as { drops?: readonly ItemDrop[] }).drops ?? []),
+      ...(own ?? []),
+      ...materialDrops(where, actor.baseStats.level),
       ...(card ? [card] : []),
     ];
     return [id, drops.length ? { ...actor, drops } : actor];

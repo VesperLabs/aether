@@ -12,6 +12,7 @@ const BADGE_HEIGHT = (SLOT_SIZE - BADGE_GAP) / 2;
  */
 export const KeeperBadge = ({
   icon,
+  iconSrc,
   tooltipId,
   tooltip,
   color = "text",
@@ -19,6 +20,8 @@ export const KeeperBadge = ({
 }: {
   /** A HUD icon's name: `gold`, `clock`. */
   icon: string;
+  /** The icon's own art instead, by path (an item's texture). */
+  iconSrc?: string;
   tooltipId: string;
   tooltip: ReactNode;
   color?: string;
@@ -41,7 +44,7 @@ export const KeeperBadge = ({
       }}
     >
       {/* The HUD's icons are 16px art: a 20px box holds one with a pixel to spare */}
-      <Icon icon={`./assets/icons/${icon}.png`} size={20} />
+      <Icon icon={iconSrc ?? `./assets/icons/${icon}.png`} size={20} />
       <Text
         sx={{
           color,

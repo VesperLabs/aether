@@ -1,6 +1,7 @@
 import { gearFamilies } from "./gear-data";
 import type { FamilyDefinition } from "./gear-types";
 import { materialItems } from "./material";
+import { oreFor } from "./smelting";
 
 type MaterialKey = keyof (typeof materialItems)["common"];
 
@@ -20,4 +21,13 @@ export function coreMaterial(item: { base?: string; tier?: number }): MaterialKe
     { material: string; tier: number },
   ][];
   return grades.find(([, grade]) => grade.material === kind && grade.tier === item.tier)?.[0];
+}
+
+/**
+ * What a piece of gear leaves when it breaks: its core material, or for metal the ore it was
+ * smelted from, so a smith has to smelt it again.
+ */
+export function salvageMaterial(item: { base?: string; tier?: number }): string | undefined {
+  const core = coreMaterial(item);
+  return oreFor(core) ?? core;
 }

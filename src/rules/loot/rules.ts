@@ -13,6 +13,7 @@ export type Rng = () => number;
 /** The part of an item that loot rules read. */
 export interface LootItem {
   id?: string;
+  key?: string;
   type?: string;
   rarity?: string;
   amount?: number | string;
@@ -25,7 +26,22 @@ export type DropRef = string | { readonly key: string; readonly slots?: number }
 export interface DropTableEntry {
   item: DropRef;
   chance: number;
+  /** [min, max] stack size. One when unset. */
+  amount?: readonly [number, number];
 }
+
+/** A drop that hit: what to build, and how many when it's a stack. */
+export interface RolledDrop {
+  item: DropRef;
+  amount?: number;
+}
+
+/** The most items one kill leaves on the ground. */
+export const MAX_DROPS_PER_KILL = 3;
+/** Of those, the most pieces of gear (or other non-stackables). */
+const MAX_GEAR_PER_KILL = 1;
+
+const VALUABLE = ["unique", "set", "pristine", "rare", "magic"];
 
 /** An item lying on the ground. */
 export interface Loot {
@@ -93,26 +109,57 @@ export interface MobDropInput {
 
 /**
  * Rolls what a killed mob may drop: one world drop (skipped for `noWorldDrops` mobs) plus each
- * entry of the mob's own table that hits. Once built, `pickPreferredDrop` picks the one dropped.
+ * entry of the mob's own table that hits, with its stack size. Once built, `capDrops` picks what
+ * lands.
  * `rollWorldDrop` is the item roll for (mob level, magic find).
  */
 export function rollMobDrops(
   input: MobDropInput,
   rng: Rng,
   rollWorldDrop: (mobLevel: number, magicFind: number) => DropRef | null,
-): DropRef[] {
-  const runners: DropRef[] = [];
+): RolledDrop[] {
+  const runners: RolledDrop[] = [];
 
   if (!input.noWorldDrops) {
     const mainDrop = rollWorldDrop(input.mobLevel, input.magicFind);
-    if (mainDrop) runners.push(mainDrop);
+    if (mainDrop) runners.push({ item: mainDrop });
   }
   if (input.drops) {
     for (const entry of input.drops) {
-      if (randomInt(rng, 1, entry.chance) === 1) runners.push(entry.item);
+      if (randomInt(rng, 1, entry.chance) !== 1) continue;
+      const amount = entry.amount && randomInt(rng, entry.amount[0], entry.amount[1]);
+      runners.push(amount ? { item: entry.item, amount } : { item: entry.item });
     }
   }
   return runners;
+}
+
+/**
+ * What of a kill's built drops lands on the ground, so a kill never litters: stacks of the same
+ * item merge into one, then at most `MAX_GEAR_PER_KILL` piece of gear (the most valuable, first
+ * rolled on a tie) and stacks after it, `MAX_DROPS_PER_KILL` in all, in the order rolled.
+ */
+export function capDrops<T extends LootItem>(items: readonly T[]): T[] {
+  const stacks: T[] = [];
+  const gear: T[] = [];
+  for (const item of items) {
+    if (item.type !== "stackable") {
+      gear.push(item);
+      continue;
+    }
+    const same = stacks.findIndex((stack) => item.key && stack.key === item.key);
+    if (same === -1) stacks.push(item);
+    else {
+      const amount = Number(stacks[same]!.amount ?? 1) + Number(item.amount ?? 1);
+      stacks[same] = { ...stacks[same]!, amount };
+    }
+  }
+  const rank = (item: T) => {
+    const index = VALUABLE.indexOf(item.rarity ?? "");
+    return index === -1 ? VALUABLE.length : index;
+  };
+  const best = [...gear].sort((a, b) => rank(a) - rank(b)).slice(0, MAX_GEAR_PER_KILL);
+  return [...best, ...stacks].slice(0, MAX_DROPS_PER_KILL);
 }
 
 /**

@@ -43,6 +43,7 @@ interface Loot {
 interface Drop {
   item: string | { key: string; slots?: number };
   chance: integer;
+  amount?: readonly [number, number];
 }
 
 interface ServerMetrics {
@@ -164,6 +165,7 @@ interface NpcServices {
   home?: Coordinate;
   spellcraft?: boolean;
   forge?: boolean;
+  smelt?: boolean;
 }
 
 /** Injected by Vite at build time: `package.json` version plus the short commit, e.g. "v1.2.0 (abc1234)". */

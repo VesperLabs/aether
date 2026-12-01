@@ -10,6 +10,8 @@ import {
   isMapLootDue,
   parseMapLootList,
   pickPreferredDrop,
+  capDrops,
+  MAX_DROPS_PER_KILL,
   planMapLootSpawns,
   randomInt,
   resolveGrab,
@@ -63,7 +65,7 @@ describe("rollMobDrops", () => {
       (level, mf) => (calls.push([level, mf]), world),
     );
     expect(calls).toEqual([[16, 7]]);
-    expect(result).toEqual([world]);
+    expect(result).toEqual([{ item: world }]);
   });
   it("skips the world roll for noWorldDrops mobs", () => {
     let called = false;
@@ -84,7 +86,7 @@ describe("rollMobDrops", () => {
       seq(0, 0.9),
       () => null,
     );
-    expect(result).toEqual(["gold"]);
+    expect(result).toEqual([{ item: "gold" }]);
   });
   it("rolls the world drop before the table", () => {
     const gold = { item: "gold", chance: 1 };
@@ -94,7 +96,36 @@ describe("rollMobDrops", () => {
         () => 0,
         () => world,
       ),
-    ).toEqual([world, "gold"]);
+    ).toEqual([{ item: world }, { item: "gold" }]);
+  });
+  it("rolls a stack size for entries with an amount", () => {
+    const ore = { item: "copperOre", chance: 1, amount: [1, 2] as const };
+    // a 1-in-1 entry always hits without a roll; rng 0.9 -> 2 of [1, 2]
+    const result = rollMobDrops(
+      { ...base, noWorldDrops: true, drops: [ore] },
+      seq(0.9),
+      () => null,
+    );
+    expect(result).toEqual([{ item: "copperOre", amount: 2 }]);
+  });
+});
+
+describe("capDrops", () => {
+  const gear = (rarity: string) => ({ id: rarity, rarity, type: "weapon" });
+  const stack = (key: string, amount = 1) => ({ id: key, key, type: "stackable", amount });
+
+  it("keeps one piece of gear, the most valuable", () => {
+    expect(capDrops([gear("common"), gear("rare"), gear("magic")])).toEqual([gear("rare")]);
+  });
+  it("merges stacks of the same item", () => {
+    expect(capDrops([stack("copperOre", 1), stack("copperOre", 2)])).toEqual([
+      stack("copperOre", 3),
+    ]);
+  });
+  it("leaves at most three items, gear first", () => {
+    const kill = [stack("a"), stack("b"), gear("common"), stack("c"), gear("magic")];
+    expect(capDrops(kill)).toEqual([gear("magic"), stack("a"), stack("b")]);
+    expect(MAX_DROPS_PER_KILL).toBe(3);
   });
 });
 

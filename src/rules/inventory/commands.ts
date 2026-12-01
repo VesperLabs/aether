@@ -5,6 +5,7 @@ import type { ConsumeRequest } from "./consume";
 import { mergeSpells } from "./merge-spells";
 import { upgradeRarity, type ForgeRequest, type ForgeRolls } from "./upgrade-rarity";
 import { moveItem } from "./move";
+import { smeltOre } from "./smelt";
 import type {
   InventoryItem,
   InventoryState,
@@ -83,6 +84,19 @@ export function upgradeRarityCommand(
   writeState(holder, result.state);
   const { item, cost, broke, salvage } = result;
   return { ok: true, item, cost, broke, salvage };
+}
+
+/** Smelts the carried ore of this key into ingots, at the forge, for gold. */
+export function smeltOreCommand(
+  holder: InventoryHolder,
+  oreKey: string,
+  build: (key: string, amount: number) => InventoryItem | null,
+): { ok: true; ingot: InventoryItem; cost: number; ore: number } | CommandRefusal {
+  const result = smeltOre(readState(holder), oreKey, build);
+  if (!result.smelted) return { ok: false, error: result.error };
+  writeState(holder, result.state);
+  const { ingot, cost, ore } = result;
+  return { ok: true, ingot, cost, ore };
 }
 
 const DROP_DISTANCE = 16;

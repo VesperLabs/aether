@@ -16,6 +16,7 @@ import { cardItems } from "./card";
 import { spellItems } from "./spell";
 import { stackableItems } from "./stackable";
 import { materialItems } from "./material";
+import { oreItems } from "./ore";
 
 type Loose = Record<string, any>;
 
@@ -250,6 +251,7 @@ export const ITEM_CATALOG: Readonly<Record<string, CatalogItem>> = Object.fromEn
     ...gear(),
     ...tabled("stackable", stackableItems),
     ...tabled("stackable", materialItems),
+    ...tabled("stackable", oreItems),
     ...tabled("stackable", cardItems),
     ...tabled("spell", spellItems),
   ].map((item) => [item.key, item]),
