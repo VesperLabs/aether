@@ -74,6 +74,8 @@ declare global {
     FORGE_PICK: CustomEvent<{ itemId: string }>;
     /** A carried ore stack dropped on the smelting keeper's slot, and how much of it to smelt. */
     SMELT_PICK: CustomEvent<{ itemId: string; amount: number }>;
+    /** A carried bar or gem dropped on the jeweller's slot of that name. */
+    JEWEL_PICK: CustomEvent<{ slot: "bar" | "gem"; itemId: string }>;
     /** Cmd/Ctrl-clicked an item: open chat puts a link to it in the draft. */
     HERO_LINK_ITEM: CustomEvent<{ id: string; name: string; rarity: string }>;
     /** A dragged item is over the chat box (null once it isn't): chat previews its link. */

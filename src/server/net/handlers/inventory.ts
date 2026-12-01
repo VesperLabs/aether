@@ -27,7 +27,7 @@ export function grabLoot(
         player.findInventoryItemById(item.id)
       : null;
   /* A full inventory overflows into the first bag with room */
-  const inventoryFull = !!player?.isInventoryFull();
+  const inventoryFull = !!player?.isInventoryFull(item);
   const overflowBag = inventoryFull && item ? player?.findFirstOpenBag(item) : null;
   const outcome = resolveGrab({
     loot: world.loots[key],

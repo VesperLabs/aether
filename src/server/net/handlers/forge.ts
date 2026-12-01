@@ -1,6 +1,11 @@
 import type { ParsedCommand } from "@/network";
 import { ItemBuilder } from "@/content";
-import { smeltOreCommand, upgradeRarityCommand, type InventoryItem } from "@/rules/inventory";
+import {
+  craftJewelCommand,
+  smeltOreCommand,
+  upgradeRarityCommand,
+  type InventoryItem,
+} from "@/rules/inventory";
 import type { CommandContext } from "@/server/net/command-context";
 import { findNearbyNpc } from "@/server/net/nearby-keeper";
 import { broadcastPlayerUpdate } from "@/server/net/room-broadcast";
@@ -61,6 +66,31 @@ export function smeltOre(ctx: CommandContext, { oreKey, ore, to }: ParsedCommand
   sendItemMessage(actor, "reward", `Smelted ${ingot.amount} ${itemLink(ingot)} for ${cost} gold`, [
     ingot,
   ]);
+
+  world.db.updateUser(player);
+  broadcastPlayerUpdate(world, player);
+}
+
+/** Makes a ring or amulet of a bar and a gem at a keeper who does jewelcraft, for gold. */
+export function craftJewel(ctx: CommandContext, { to, ...order }: ParsedCommand<"craftJewel">) {
+  const { world, actor, socketId } = ctx;
+  const player = world?.players?.[socketId];
+  if (!isInRoom(player)) return;
+  const keeper = findNearbyNpc(world, socketId, player.state?.targetNpcId);
+  if (!keeper?.services?.jewelcraft) return;
+
+  const result = craftJewelCommand(
+    player,
+    order,
+    (key) => ItemBuilder.buildItem(world.dice, key) as unknown as InventoryItem | null,
+    to,
+  );
+  if (!result.ok) {
+    if (result.error) actor.emit("message", { type: "error", message: result.error });
+    return;
+  }
+  const { item, cost } = result;
+  sendItemMessage(actor, "reward", `Made ${itemLink(item)} for ${cost} gold`, [item]);
 
   world.db.updateUser(player);
   broadcastPlayerUpdate(world, player);

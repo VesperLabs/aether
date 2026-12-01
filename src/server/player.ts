@@ -22,7 +22,7 @@ import { updateCast, type PlayerCast } from "./player-cast";
 import { updateDoubleStrike } from "./player-double-strike";
 import { PLAYER_DEFAULT_SPAWN } from "./auth/character-defaults";
 import { entitiesInRoom } from "@/rules/world";
-import { expForMobKill } from "@/rules/stats";
+import { expForMobKill, withExpGain } from "@/rules/stats";
 import { isPartyMember, sharedRecipientIds } from "@/rules/party";
 import { markKeeperObjectivesReady, nextNpcKillCount } from "@/rules/quests";
 import { applyAcceptQuest, applyCompleteQuest } from "./player-quests";
@@ -237,8 +237,8 @@ export class Player extends ServerCharacter {
   deleteInventoryItemAtId(id: string) {
     this.inventory = deleteInventoryItemAtId(this.inventory, id);
   }
-  isInventoryFull() {
-    return isInventoryFull(this.inventory);
+  isInventoryFull(item?: Item | null) {
+    return isInventoryFull(this.inventory, item);
   }
   updateInventoryItemAtId(id: string, item: Item) {
     this.inventory = updateInventoryItemAtId(this.inventory, id, item);
@@ -377,7 +377,7 @@ export class Player extends ServerCharacter {
       for (const kill of kills.filter((k) => !k.noExp)) {
         hitList.push({
           type: "exp",
-          amount: expForMobKill(kill),
+          amount: withExpGain(expForMobKill(kill), member.stats.expGain),
           from: kill.mobId,
           to: member.id,
         });

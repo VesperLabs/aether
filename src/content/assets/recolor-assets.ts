@@ -3,9 +3,16 @@ import { assetList1 } from "./asset-list-1";
 import { assetList2 } from "./asset-list-2";
 import { assetList3 } from "./asset-list-3";
 import { assetList4 } from "./asset-list-4";
+import { jewelleryAssets } from "./asset-list-jewellery";
 
 /** Every texture drawn from its own art: the ones a recolour is baked from. */
-export const baseAssets = [...assetList1, ...assetList2, ...assetList3, ...assetList4];
+export const baseAssets = [
+  ...assetList1,
+  ...assetList2,
+  ...assetList3,
+  ...assetList4,
+  ...jewelleryAssets,
+];
 
 type Asset = (typeof baseAssets)[number];
 

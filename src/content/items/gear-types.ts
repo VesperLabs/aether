@@ -41,8 +41,14 @@ interface Requirements {
   readonly weaponType?: "melee";
 }
 
-/** What gear is made of, and breaks back down into: each kind a ladder of grades by tier. */
-export type MaterialKind = "metal" | "wood" | "cloth" | "leather";
+/**
+ * A kind of crafting resource, each item of it at a tier: ore (smelted), the ingots and bars
+ * smelted from it, gems (one tier: every kind drops anywhere), and wood, cloth and leather.
+ */
+export type ResourceLine = "ore" | "ingot" | "bar" | "gem" | "wood" | "cloth" | "leather";
+
+/** The lines gear is made of, and breaks back down into: ingots for arms and armour, bars for jewellery. */
+type MaterialKind = Exclude<ResourceLine, "ore" | "gem">;
 
 /** One tier of a family: what it is called and how it looks. Its stats come from the family. */
 interface TierDefinition {
@@ -55,7 +61,7 @@ interface TierDefinition {
   readonly tint?: string;
   /** Left out of random drops: only drops from monsters that list it. */
   readonly exclusive?: boolean;
-  /** Made of another kind than its family's: a wooden shield in a line of metal ones. */
+  /** Made of another kind than its family's: a wooden shield in a line of ingot ones. */
   readonly material?: MaterialKind;
 }
 
@@ -78,6 +84,8 @@ type Tiers = readonly [
  */
 export interface FamilyDefinition {
   readonly type: GearType;
+  /** Made at a crafter (a jeweller's rings and amulets), never a random world drop. */
+  readonly crafted?: boolean;
   /** What its tiers are made of, and break down into; none for gear that is neither (glasses). */
   readonly material?: MaterialKind;
   readonly texture: string;

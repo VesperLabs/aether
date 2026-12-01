@@ -6,7 +6,7 @@ import { isInWater, nearestWater } from "@/rules/movement";
 import { subscribeLoot, type LootItem } from "@/rules/loot";
 import { mergeBehaviors, subscribeThreat } from "@/rules/npc-behavior";
 import { subscribeQuests } from "@/rules/quests";
-import { npcBaseStats, subscribeStats } from "@/rules/stats";
+import { npcBaseStats, subscribeStats, withExpGain } from "@/rules/stats";
 import { addRoom, createRoom, createWorld } from "@/rules/world";
 import { createTickHealth } from "./tick-health";
 import { spawnLoot } from "./loot-adapter";
@@ -138,7 +138,8 @@ export function createServerWorld({
   });
   subscribeOwnedNpcs(world.events, world);
   subscribeStats(world.events, (characterId, amount) => {
-    world.players[characterId]?.assignExp(amount);
+    const player = world.players[characterId];
+    player?.assignExp(withExpGain(amount, player.stats.expGain));
   });
   subscribeQuests(world.events, (characterId, mobName) => {
     world.players[characterId]?.addNpcKill(mobName);

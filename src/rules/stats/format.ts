@@ -11,8 +11,29 @@ const SWORD_RANGE = getMeleeRange("weapon-sword");
 type StatValue = number | string;
 export type FormattedStat = StatValue | StatValue[];
 
+/** Stats that read as one line when an item gives all of them equally. */
+const GROUPS: [name: string, keys: string[]][] = [
+  ["allAttributes", ["strength", "dexterity", "intelligence", "vitality"]],
+  ["allResistances", ["fireResistance", "waterResistance", "lightResistance", "earthResistance"]],
+];
+
+/** Each group given equally as one stat (`allResistances`), in its first member's place. */
+function mergeGroups(stats: Record<string, StatValue>): Record<string, StatValue> {
+  let merged = stats;
+  for (const [name, keys] of GROUPS) {
+    const first = merged[keys[0]!];
+    if (!first || !keys.every((key) => merged[key] === first)) continue;
+    merged = Object.fromEntries(
+      Object.entries(merged).flatMap(([key, value]) =>
+        key === keys[0] ? [[name, value]] : keys.includes(key) ? [] : [[key, value]],
+      ),
+    );
+  }
+  return merged;
+}
+
 export const formatStats = (stats: Record<string, StatValue> = {}) =>
-  Object.entries(stats).reduce<Record<string, FormattedStat>>((acc, [key, value]) => {
+  Object.entries(mergeGroups(stats)).reduce<Record<string, FormattedStat>>((acc, [key, value]) => {
     // skip these
     if (["mpCost", "hpCost"].includes(key)) return acc;
 
@@ -80,7 +101,8 @@ const formatStat = (key: string, raw: FormattedStat): FormattedStat => {
     key.includes("Steal") ||
     key.includes("Chance") ||
     key.includes("Resistance") ||
-    key.includes("magicFind")
+    key.includes("magicFind") ||
+    key.includes("expGain")
   ) {
     if (Array.isArray(value)) {
       const formattedValue = value.map((item) => `${item}%`).join(" ↔ ");

@@ -62,7 +62,7 @@ export const helmetFamilies = {
   },
   armet: {
     type: "helmet",
-    material: "metal",
+    material: "ingot",
     texture: "helmet-armet",
     stats: { defense: 7 },
     requirements: { strength: 6 },

@@ -15,6 +15,7 @@ export type StatName =
   | "defense"
   | "dexterity"
   | "dodgeChance"
+  | "expGain"
   | "earthResistance"
   | "fireDamagePercent"
   | "fireResistance"

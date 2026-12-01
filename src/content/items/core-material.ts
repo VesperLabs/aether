@@ -1,31 +1,25 @@
 import { gearFamilies } from "./gear-data";
 import type { FamilyDefinition } from "./gear-types";
-import { materialItems } from "./material";
+import { resourcesOf, type ResourceKey } from "./resource-lines";
 import { oreFor } from "./smelting";
 
-type MaterialKey = keyof (typeof materialItems)["common"];
-
 /**
- * What a piece of gear is made of, and breaks back down into: the material of its family's kind
- * (or its tier's own, a wooden shield's) at its tier. Uniques and sets share their family and tier,
- * so theirs too. Undefined for gear made of no material (glasses, bags), or a tier whose grade
- * hasn't been made yet.
+ * What a piece of gear is made of, and breaks back down into: the item of its family's line (or
+ * its tier's own, a wooden shield's) at its tier, the common one when the line has several. Uniques
+ * and sets share their family and tier, so theirs too. Undefined for gear made of nothing (glasses,
+ * bags), or a tier whose item hasn't been made yet.
  */
-export function coreMaterial(item: { base?: string; tier?: number }): MaterialKey | undefined {
+export function coreMaterial(item: { base?: string; tier?: number }): ResourceKey | undefined {
   const family = (gearFamilies as Record<string, FamilyDefinition>)[item.base ?? ""];
   if (!family || !item.tier) return undefined;
-  const kind = family.tiers[item.tier - 1]?.material ?? family.material;
-  if (!kind) return undefined;
-  const grades = Object.entries(materialItems.common) as [
-    MaterialKey,
-    { material: string; tier: number },
-  ][];
-  return grades.find(([, grade]) => grade.material === kind && grade.tier === item.tier)?.[0];
+  const line = family.tiers[item.tier - 1]?.material ?? family.material;
+  if (!line) return undefined;
+  return resourcesOf(line).find((resource) => resource.tier === item.tier)?.key;
 }
 
 /**
- * What a piece of gear leaves when it breaks: its core material, or for metal the ore it was
- * smelted from, so a smith has to smelt it again.
+ * What a piece of gear leaves when it breaks: its core material, or for smelted metal the ore it
+ * came from, so a smith has to smelt it again (a broken gold ring leaves Gold Ore).
  */
 export function salvageMaterial(item: { base?: string; tier?: number }): string | undefined {
   const core = coreMaterial(item);

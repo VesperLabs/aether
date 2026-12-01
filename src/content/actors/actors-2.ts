@@ -85,6 +85,37 @@ export const actors2 = {
       { item: "cudgel", stock: 1 },
     ],
   },
+  rae: {
+    state: { catchable: false },
+    flavor:
+      "The town jeweller. She can tell a ruby from red glass by candlelight, and never lets you forget it.",
+    charClass: "mage",
+    profile: {
+      userName: "Rae",
+      face: { texture: "face-1", tint: "0xFFFFFF" },
+      hair: { texture: "hair-4", tint: "0xCC3322" },
+      gender: "female",
+      race: "human",
+    },
+    baseStats: { level: 50 },
+    equipment: {
+      handRight: "scepter",
+      handLeft: "cinquedea",
+      accessory: "goggles",
+      armor: "silkRobe",
+      gloves: "silkGloves",
+      pants: "leatherPants",
+      boots: "leatherBoots",
+    },
+    dialogues: {
+      greet:
+        "Welcome, welcome! I'm <strong>Rae</strong>. Mind the cases, they're worth more than you.",
+      ring: "Bring me a bar of silver, gold or platinum and I'll make you a ring. Add a gem and I'll set it in.",
+      amulet:
+        "Bring me a bar of silver, gold or platinum and I'll make you an amulet. Add a gem and I'll hang it on.",
+    },
+    jewelcraft: true,
+  },
   siobhan: {
     state: { catchable: false },
     flavor:
@@ -166,15 +197,15 @@ export const actors2 = {
     ],
     home: { x: 1087, y: 1396 },
   },
-  rae: {
+  adri: {
     state: { catchable: false },
     flavor:
       "A curious naturalist studying the creatures of these lands. Her basket is always full of samples.",
     charClass: "cleric",
     profile: {
-      userName: "Rae",
+      userName: "Adri",
       face: { texture: "face-1" },
-      hair: { texture: "hair-4", tint: "0xFF6666" },
+      hair: { texture: "hair-4", tint: "0xFF88CC" },
       gender: "female",
       race: "human",
     },
@@ -190,7 +221,7 @@ export const actors2 = {
       boots: "leatherBoots",
     },
     dialogues: {
-      greet: "My name is Rae. I'm a bit curious about some of the fauna in these lands.",
+      greet: "My name is Adri. I'm a bit curious about some of the fauna in these lands.",
       shop: "I've got some curiousities for sale you may find useful.",
       quests: "I'm pretty busy here in town, but there are some things you can collect for me.",
     },

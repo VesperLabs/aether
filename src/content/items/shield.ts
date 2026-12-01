@@ -3,7 +3,7 @@ import type { Families, Uniques } from "./gear-types";
 export const shieldFamilies = {
   roundShield: {
     type: "shield",
-    material: "metal",
+    material: "ingot",
     texture: "shield-buckler",
     stats: { attackDelay: 60, defense: 8, blockChance: 10 },
     requirements: { strength: 3 },
@@ -35,7 +35,7 @@ export const shieldFamilies = {
   },
   kiteShield: {
     type: "shield",
-    material: "metal",
+    material: "ingot",
     texture: "shield-broken",
     stats: { attackDelay: 100, defense: 12, blockChance: 15, walkSpeed: -5 },
     requirements: { strength: 5 },
@@ -68,7 +68,7 @@ export const shieldFamilies = {
   },
   towerShield: {
     type: "shield",
-    material: "metal",
+    material: "ingot",
     texture: "shield-tower",
     stats: { attackDelay: 150, defense: 16, blockChance: 20, walkSpeed: -12 },
     requirements: { strength: 8 },

@@ -1,4 +1,11 @@
-import { findAbilityById, findBagItemById, findInventoryItemById, locateBagItem } from "./lookup";
+import { INVENTORY_SLOTS } from "./constants";
+import {
+  findAbilityById,
+  findBagItemById,
+  findInventoryItemById,
+  firstFreeSlot,
+  locateBagItem,
+} from "./lookup";
 import { cloneItem, withSlot } from "./slots";
 import type { InventoryItem, ItemSlotValue } from "./types";
 
@@ -72,10 +79,9 @@ export function addInventoryItem(inventory: ItemSlotValue[], item: InventoryItem
       );
     }
   }
-  for (let i = 0; i < inventory.length; i++) {
-    if (!inventory[i]?.id) return withSlot(inventory, i, item);
-  }
-  return [...inventory, item];
+  /* A bag takes a bag slot, anything else a main one; with none free it spills past them all */
+  const free = firstFreeSlot(inventory, item);
+  return withSlot(inventory, free ?? Math.max(inventory.length, INVENTORY_SLOTS), item);
 }
 
 /** Applies `change` to the bag slot holding this id (the same one `findBagItemById` finds). */

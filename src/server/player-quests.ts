@@ -6,6 +6,7 @@ import {
   takeQuestItems,
   type QuestProgressInput,
 } from "@/rules/quests";
+import { withExpGain } from "@/rules/stats";
 
 /** The parts of a live player that quest turn-in reads and changes. */
 interface QuestPlayer {
@@ -14,6 +15,7 @@ interface QuestPlayer {
   inventory: QuestProgressInput["inventory"];
   abilities: QuestProgressInput["abilities"];
   gold: number;
+  stats: { expGain?: number };
   addInventoryItem(item: Item): void;
   assignExp(amount: number): boolean;
 }
@@ -59,7 +61,7 @@ export function applyCompleteQuest(
     const copy = structuredClone(item as Item);
     player.addInventoryItem(copy.type === "stackable" ? copy : { ...copy, id: newId() });
   }
-  const didLevel = player.assignExp(result.exp as number);
+  const didLevel = player.assignExp(withExpGain(result.exp ?? 0, player.stats.expGain));
   player.gold += result.gold;
   (player.quests.find((q) => q?.questId === quest?.id) as PlayerQuest).isCompleted = true;
   return { didLevel };

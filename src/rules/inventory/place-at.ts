@@ -1,3 +1,4 @@
+import { fitsInventorySlot } from "./constants";
 import { setBagItem } from "./edit";
 import { findBagItemBySlot } from "./lookup";
 import { withSlot } from "./slots";
@@ -17,8 +18,9 @@ export function placeAt(
   if (slot === null || slot === undefined) return null;
   switch (to?.location) {
     case "inventory": {
+      /* The inventory array only grows as far as its last item: a free slot past it still counts */
       const index = Number(slot);
-      if (!(index >= 0 && index < state.inventory.length) || state.inventory[index]) return null;
+      if (!fitsInventorySlot(index, item) || state.inventory[index]) return null;
       return { ...state, inventory: withSlot(state.inventory, index, item) };
     }
     case "bag": {

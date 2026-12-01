@@ -63,11 +63,13 @@ export function magicFindBonus(magicFind: number): number {
 
 /**
  * The monster levels that give `key` as a random drop, or undefined when it never drops at
- * random: not a droppable type, or kept to the monsters that list it (`exclusive`).
+ * random: not a droppable type, kept to the monsters that list it (`exclusive`), or made
+ * at a crafter (`crafted`).
  */
 export function randomDropLevels(key: string): { min: number; max: number } | undefined {
   const item = ITEM_CATALOG[key];
-  if (!item || item.exclusive || !DROPPABLE_TYPES.includes(item.type)) return undefined;
+  if (!item || item.exclusive || item.crafted || !DROPPABLE_TYPES.includes(item.type))
+    return undefined;
   return { min: Math.max(1, item.level - 1), max: item.level + DROP_LEVEL_SPREAD };
 }
 

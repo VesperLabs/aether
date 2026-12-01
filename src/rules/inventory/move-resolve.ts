@@ -5,6 +5,7 @@ import {
   findInventoryItemById,
   findOpenBagSlot,
 } from "./lookup";
+import { fitsInventorySlot } from "./constants";
 import { cloneItem, toQuantity } from "./slots";
 import type {
   InventoryItem,
@@ -126,6 +127,13 @@ export function resolveMove(
   if (isRejected(toItem)) return toItem;
 
   if (fromItem?.base === "bag" && to.bagId) return reject("Cannot put bags in bags.");
+  /* Only bags in the bag slots, either way round a swap */
+  if (to.location === "inventory" && !fitsInventorySlot(to.slot, fromItem)) {
+    return reject("Only bags go there.");
+  }
+  if (from.location === "inventory" && toItem && !fitsInventorySlot(from.slot, toItem)) {
+    return reject("Only bags go there.");
+  }
 
   // Same non-stackable item, nothing to do.
   if (from.itemId === to.itemId) {

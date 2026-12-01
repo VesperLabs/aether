@@ -15,8 +15,7 @@ import { sumMods, type ModName } from "./mods";
 import { cardItems } from "./card";
 import { spellItems } from "./spell";
 import { stackableItems } from "./stackable";
-import { materialItems } from "./material";
-import { oreItems } from "./ore";
+import { resourceItems } from "./resources";
 
 type Loose = Record<string, any>;
 
@@ -62,6 +61,8 @@ export interface CatalogItem {
   space?: number;
   cost?: number;
   exclusive?: boolean;
+  /** Made at a crafter, never a random drop: a crafted family's plain tiers, not its uniques. */
+  crafted?: boolean;
 }
 
 /** These stats are the same at every tier: speeds, reach, cast times and chances. Costs grow. */
@@ -179,6 +180,7 @@ function gearItem(
     mods: look.mod ? new Array(MAX_SLOTS).fill(null) : isBag ? undefined : [null],
     space: family.space && family.space * tier,
     exclusive: look.exclusive,
+    ...(family.crafted && !look.mod && { crafted: true }),
   };
 }
 
@@ -217,7 +219,7 @@ function* tabled(type: string, table: Partial<Record<ItemRarity, Loose>>): Gener
       const tier = own.tier ?? 1;
       const first: Loose = firsts.find((item) => item.base === own.base) ?? {};
       const level = tierLevel(tier);
-      const needsLevel = level > 1 && own.base !== "material";
+      const needsLevel = level > 1 && !own.line && own.base !== "material";
       yield {
         ...own,
         key,
@@ -250,8 +252,7 @@ export const ITEM_CATALOG: Readonly<Record<string, CatalogItem>> = Object.fromEn
   [
     ...gear(),
     ...tabled("stackable", stackableItems),
-    ...tabled("stackable", materialItems),
-    ...tabled("stackable", oreItems),
+    ...tabled("stackable", resourceItems),
     ...tabled("stackable", cardItems),
     ...tabled("spell", spellItems),
   ].map((item) => [item.key, item]),

@@ -1,4 +1,4 @@
-import { MAX_INVENTORY_ITEMS } from "./constants";
+import { INVENTORY_SLOTS, MAX_INVENTORY_ITEMS } from "./constants";
 import type { InventoryItem, ItemSlotValue } from "./types";
 
 export interface FoundSlot {
@@ -121,6 +121,27 @@ export function locateBagItem(inventory: ItemSlotValue[] | undefined, id: string
   return { bagIndex, slotIndex };
 }
 
-export function isInventoryFull(inventory: ItemSlotValue[] | undefined): boolean {
-  return !!inventory?.every(Boolean) && inventory.length >= MAX_INVENTORY_ITEMS;
+/**
+ * Whether there's no free slot for `item`: a bag takes a bag slot or a main one, anything else a
+ * main one. Without an item, whether the main slots are full.
+ */
+export function isInventoryFull(
+  inventory: ItemSlotValue[] | undefined,
+  item?: { base?: string } | null,
+): boolean {
+  return firstFreeSlot(inventory, item) === undefined;
+}
+
+/** The first free inventory index `item` may go in (see `isInventoryFull`). */
+export function firstFreeSlot(
+  inventory: ItemSlotValue[] | undefined,
+  item?: { base?: string } | null,
+): number | undefined {
+  const free = (from: number, to: number) => {
+    for (let i = from; i < to; i++) if (!inventory?.[i]?.id) return i;
+    return undefined;
+  };
+  /* A bag goes in a bag slot first, then a main one */
+  const bagSlot = item?.base === "bag" ? free(MAX_INVENTORY_ITEMS, INVENTORY_SLOTS) : undefined;
+  return bagSlot ?? free(0, MAX_INVENTORY_ITEMS);
 }

@@ -282,6 +282,7 @@ function calculateHandStats(
   ns.maxHp = ns.maxHp + ns.vitality * HP_PER_VITALITY;
   ns.maxMp = ns.maxMp + ns.intelligence * 3;
   ns.magicFind = ns.magicFind || 0;
+  ns.expGain = ns.expGain || 0;
   ns.maxExp = ns.maxExp || 0;
   ns.exp = current.exp || 0;
   ns.fireResistance = ns.fireResistance || 0;

@@ -3,7 +3,7 @@ import type { Families, Uniques } from "./gear-types";
 export const weaponFamilies = {
   fist: {
     type: "weapon",
-    material: "metal",
+    material: "ingot",
     texture: "weapon-katar",
     stats: { attackDelay: 160, chargeTime: 510, minDamage: 0.7, maxDamage: 1.75 },
     requirements: { dexterity: 5 },
@@ -32,7 +32,7 @@ export const weaponFamilies = {
   },
   dagger: {
     type: "weapon",
-    material: "metal",
+    material: "ingot",
     texture: "weapon-dagger",
     stats: { attackDelay: 180, chargeTime: 530, minDamage: 0.72, maxDamage: 1.8 },
     requirements: { dexterity: 2 },
@@ -61,7 +61,7 @@ export const weaponFamilies = {
   },
   sword: {
     type: "weapon",
-    material: "metal",
+    material: "ingot",
     texture: "weapon-sword-short",
     stats: { attackDelay: 220, chargeTime: 690, minDamage: 1.04, maxDamage: 2.6 },
     requirements: { strength: 2, dexterity: 2 },
@@ -90,7 +90,7 @@ export const weaponFamilies = {
   },
   scimitar: {
     type: "weapon",
-    material: "metal",
+    material: "ingot",
     texture: "weapon-scimitar",
     stats: { attackDelay: 200, chargeTime: 580, minDamage: 0.96, maxDamage: 2.4 },
     requirements: { dexterity: 3 },
@@ -199,7 +199,7 @@ export const weaponFamilies = {
   },
   axe: {
     type: "weapon",
-    material: "metal",
+    material: "ingot",
     texture: "weapon-hatchet",
     stats: { attackDelay: 320, chargeTime: 760, minDamage: 1.32, maxDamage: 3.3 },
     requirements: { strength: 5 },
@@ -228,7 +228,7 @@ export const weaponFamilies = {
   },
   scythe: {
     type: "weapon",
-    material: "metal",
+    material: "ingot",
     texture: "weapon-scythe",
     stats: { attackDelay: 320, chargeTime: 760, minDamage: 1.32, maxDamage: 3.3 },
     requirements: { dexterity: 5 },
@@ -253,7 +253,7 @@ export const weaponFamilies = {
   },
   spear: {
     type: "weapon",
-    material: "metal",
+    material: "ingot",
     texture: "weapon-spear",
     stats: { attackDelay: 500, chargeTime: 1000, minDamage: 1.6, maxDamage: 4 },
     requirements: { strength: 6 },

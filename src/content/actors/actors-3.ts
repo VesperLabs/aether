@@ -228,10 +228,8 @@ export const actors3 = {
     biome: "cave",
     materials: { ore: 2 },
     drops: [
-      { item: "goldOre", chance: 20 },
       { item: "ginseng", chance: 10 },
       { item: "leaves", chance: 4 },
-      { item: "stone", chance: 4 },
     ],
     abilities: { "1": "quake" },
   },

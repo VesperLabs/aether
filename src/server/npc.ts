@@ -45,7 +45,7 @@ import { habitatMap, isNextToSolidTile, isOutOfHabitat, type Habitat } from "@/r
 
 /** What an NPC is created from: a content definition placed in a room. */
 type NpcArgs = CharacterArgs &
-  Pick<NpcServices, "home" | "spellcraft" | "forge" | "smelt"> & {
+  Pick<NpcServices, "home" | "spellcraft" | "forge" | "smelt" | "jewelcraft"> & {
     name: string;
     equipment?: Record<string, ItemRecipe>;
     abilities?: Record<string, ItemRecipe>;

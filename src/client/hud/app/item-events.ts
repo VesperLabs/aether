@@ -1,6 +1,6 @@
 import React from "react";
 import { CHAT_DROP_ATTR, linkItemToChat } from "@/client/hud/chat/chat-links";
-import { canSlotMod, smeltsInto, type BuiltItem } from "@/content";
+import { canSlotMod, isBar, isGem, smeltsInto, type BuiltItem } from "@/content";
 import { SELL_DROP_ATTR } from "@/ui/item/sell-drop";
 import {
   CONSUMABLES_BASES,
@@ -100,6 +100,15 @@ export function createItemEventHandlers({
         window.dispatchEvent(
           new CustomEvent("SMELT_PICK", { detail: { itemId: item.id, amount: 1 } }),
         );
+      }
+      return;
+    }
+    /* A carried bar or gem -> its Jeweller slot: only picks it; it stays where it is until used */
+    if (dataset?.location === "jewel-bar" || dataset?.location === "jewel-gem") {
+      const slot = dataset.location === "jewel-bar" ? "bar" : "gem";
+      const fits = slot === "bar" ? isBar(item?.key) : isGem(item?.key);
+      if (["inventory", "bag"].includes(location) && fits && item.id) {
+        window.dispatchEvent(new CustomEvent("JEWEL_PICK", { detail: { slot, itemId: item.id } }));
       }
       return;
     }

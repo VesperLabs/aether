@@ -1,5 +1,5 @@
 import type { Recolor } from "../assets/recolor";
-import type { MaterialKind } from "./gear-types";
+import type { ResourceLine } from "./gear-types";
 import type { BuffName } from "../buffs/buff-list";
 import type { TriggerDefinition } from "../buffs/trigger-types";
 import type { SpellName } from "../spells/spell-details";
@@ -62,8 +62,12 @@ export interface ItemDefinition {
   readonly exclusive?: boolean;
   /** Its own colours over its `texture`'s art, baked to a texture named for it (see `Recolor`). */
   readonly recolor?: Recolor;
-  /** Materials only: the kind it is a grade of. Its `tier` is the gear tier it makes. */
-  readonly material?: MaterialKind;
+  /** Resources only: the line it belongs to. Its `tier` is the gear tier it makes. */
+  readonly line?: ResourceLine;
+  /** Ore only: the ingot or bar a smith smelts it into. */
+  readonly smeltsInto?: string;
+  /** Resources only: how often it drops next to others of its rarity, 1 when unset. */
+  readonly dropWeight?: number;
   readonly cost?: number;
   readonly space?: number;
 }

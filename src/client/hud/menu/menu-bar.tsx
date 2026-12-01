@@ -103,6 +103,10 @@ export const MenuBar = () => {
     stats: tabStats,
   });
 
+  /* Menus stack in the order they opened, except open bags, which sit right after the inventory */
+  const shownOrder = (key: (typeof MENU_KEYS)[number]) =>
+    key === "bag" && tabInventory ? orderOf("inventory") * 2 + 1 : orderOf(key) * 2;
+
   /* What Escape does to each menu, the newest open one first */
   const closeMenu: Record<(typeof MENU_KEYS)[number], () => void> = {
     keeper: () => {
@@ -227,10 +231,10 @@ export const MenuBar = () => {
           "&::-webkit-scrollbar": { display: "none" },
         }}
       >
-        <Box sx={{ pointerEvents: "all", order: orderOf("keeper") }}>
+        <Box sx={{ pointerEvents: "all", order: shownOrder("keeper") }}>
           {tabKeeper && <MenuKeeper />}
         </Box>
-        <Box sx={{ pointerEvents: "all", order: orderOf("abilities") }}>
+        <Box sx={{ pointerEvents: "all", order: shownOrder("abilities") }}>
           <MenuAbilities
             /* The pets you caught sit above your spells */
             top={<PetsRow />}
@@ -241,7 +245,7 @@ export const MenuBar = () => {
             setIsOpen={setTabAbilities}
           />
         </Box>
-        <Box sx={{ pointerEvents: "all", order: orderOf("equipment") }}>
+        <Box sx={{ pointerEvents: "all", order: shownOrder("equipment") }}>
           <MenuEquipment
             player={hero}
             events={HUD_SLOT_EVENTS}
@@ -249,7 +253,7 @@ export const MenuBar = () => {
             setIsOpen={setTabEquipment}
           />
         </Box>
-        <Box sx={{ pointerEvents: "all", order: orderOf("bag") }}>
+        <Box sx={{ pointerEvents: "all", order: shownOrder("bag") }}>
           <MenuBag
             player={hero}
             events={HUD_SLOT_EVENTS}
@@ -257,7 +261,7 @@ export const MenuBar = () => {
             toggleBagState={toggleBagState}
           />
         </Box>
-        <Box sx={{ pointerEvents: "all", order: orderOf("inventory") }}>
+        <Box sx={{ pointerEvents: "all", order: shownOrder("inventory") }}>
           <MenuInventory
             player={hero}
             events={HUD_SLOT_EVENTS}
@@ -265,10 +269,10 @@ export const MenuBar = () => {
             setIsOpen={setTabInventory}
           />
         </Box>
-        <Box sx={{ pointerEvents: "all", order: orderOf("quests") }}>
+        <Box sx={{ pointerEvents: "all", order: shownOrder("quests") }}>
           <MenuQuests player={hero} isOpen={tabQuests} setIsOpen={setTabQuests} />
         </Box>
-        <Box sx={{ pointerEvents: "all", order: orderOf("stats") }}>
+        <Box sx={{ pointerEvents: "all", order: shownOrder("stats") }}>
           <MenuStats player={hero} nextHand={nextHand} isOpen={tabStats} setIsOpen={setTabStats} />
         </Box>
       </Box>

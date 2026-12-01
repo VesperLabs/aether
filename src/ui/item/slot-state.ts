@@ -36,7 +36,8 @@ export function shouldReRenderSlot(prevProps: SlotProps, nextProps: SlotProps) {
     "item.key",
     "item.mods",
   ];
-  return [...keys, "tooltipNote", "beckons"].every((key) => {
+  /* A ghost icon that follows a choice (the jeweller's ring or amulet) */
+  return [...keys, "icon", "tooltipNote", "beckons"].every((key) => {
     return isEqual(get(prevProps, key), get(nextProps, key));
   });
 }

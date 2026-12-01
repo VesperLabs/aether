@@ -45,7 +45,7 @@ export const questList = {
         "Listen up, brave soul! The buzzin' hornets have been causing quite a ruckus around here. I need you to take 'em down, {objective}, and make sure they learn their lesson. Return to me triumphant, and I'll make it worth your while.",
     },
     objectives: [{ type: "bounty", monster: "hornet", amount: 20 }],
-    rewards: { items: [{ key: "copperRing", slots: 2 }] },
+    rewards: { items: [{ key: "silverRing", slots: 2 }] },
   },
   "slime-roundup": {
     level: 2,
@@ -97,7 +97,7 @@ export const questList = {
         "Armed with tenacity and skill, your mission is to track down these clever critters, outmaneuver their cunning tricks. Please {objective} and return victorious with tales of your thrilling escapades.",
     },
     objectives: [{ type: "bounty", monster: "raccoon", amount: 40 }],
-    rewards: { items: [{ key: "copperAmulet", slots: 2 }] },
+    rewards: { items: [{ key: "silverAmulet", slots: 2 }] },
   },
   "grape-finding": {
     level: 3,
@@ -168,7 +168,7 @@ export const questList = {
       { type: "item", item: "daisy", amount: 30 },
       { type: "item", item: "leaves", amount: 50 },
     ],
-    rewards: { items: ["raesBasket"] },
+    rewards: { items: ["adrisBasket"] },
   },
   "shitake-search": {
     level: 5,
@@ -224,7 +224,7 @@ export const questList = {
         "There is a beast north of the cemetary who has grown fat eating the bodies of the dead. {objective} and I will reward you.",
     },
     objectives: [{ type: "bounty", monster: "chonks", amount: 1 }],
-    rewards: { items: [{ key: "bronzeRing", slots: 3 }] },
+    rewards: { items: [{ key: "goldRing", slots: 3 }] },
   },
   "shell-finding": {
     level: 8,
@@ -260,7 +260,7 @@ export const questList = {
         amount: 20,
       },
     ],
-    rewards: { items: [{ key: "bronzeRing", slots: 3 }] },
+    rewards: { items: [{ key: "goldRing", slots: 3 }] },
   },
   "weed-wacker": {
     level: 9,
