@@ -131,6 +131,8 @@ const MODS = {
     types: ["helmet", "amulet"],
   },
   swift: { label: "Swift", power: "normal", stats: { walkSpeed: 5 }, types: ["boots"] },
+  /* Gale Striders only, never a card: walking speed to the cap (600) from the base 100 */
+  galeborne: { label: "Galeborne", power: "major", stats: { walkSpeed: 500 }, types: ["boots"] },
   hasty: {
     label: "Hasty",
     power: "normal",

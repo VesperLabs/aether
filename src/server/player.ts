@@ -6,8 +6,7 @@ import { ServerCharacter, type CharacterArgs } from "./character";
 import {
   expAfterDeath,
   getAbilityCosts,
-  getCharge,
-  getChargeTime,
+  getHeldCharge,
   mergeDrainHits,
   mobKilledEvents,
   recordSwing,
@@ -129,10 +128,8 @@ export class Player extends ServerCharacter {
     const costs = getAbilityCosts(cast);
     /* The charge is timed on the server's clock, from the press it saw to this release */
     const now = this.world.now();
-    /* A dual-wielder's left-hand swing charges at that weapon's pace */
     const swingStats = (count === 2 && this.offHandStats) || this.stats;
-    const chargeTime = getChargeTime(swingStats);
-    this.state.swingCharge = charge ?? getCharge(this.state.chargeStartedAt, now, chargeTime);
+    this.state.swingCharge = charge ?? getHeldCharge(this, count, now);
     this.state.chargeStartedAt = undefined;
     this.modifyStatIfCostExists("mp", costs.mp);
     this.modifyStatIfCostExists("hp", costs.hp);

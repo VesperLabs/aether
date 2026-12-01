@@ -1,6 +1,6 @@
 import Phaser from "phaser";
 import { resourceHex } from "@/ui/kit/resource-colors";
-import { getCharge, getChargeTime } from "@/rules/combat";
+import { getHeldCharge, getSwingCooldown } from "@/rules/combat";
 import { GAUGE_COLORS, bandLine, drawFrame, frameLine, gaugeResolution } from "./gauge-chrome";
 import type { Player } from "./player";
 
@@ -9,9 +9,9 @@ const FILL_COLORS = {
   attack: resourceHex("charge"),
   cast: resourceHex("mp"),
 };
+/** The fill while the attack it charges can't swing yet. */
+const WAITING_COLOR = "#8a8a8a";
 let nextTextureId = 0;
-/** A spent charge flashes white this long, ms, then drains. */
-const SPEND_FLASH_MS = 70;
 /** How long a spent charge takes to drain to empty, ms. */
 const SPEND_DRAIN_MS = 160;
 
@@ -22,9 +22,10 @@ const SPEND_DRAIN_MS = 160;
  */
 export class CastBar extends Phaser.GameObjects.Image {
   /** How far the owner's current windup is. */
-  windup: { progress: number; kind: keyof typeof FILL_COLORS } = { progress: 0, kind: "attack" };
-  /** 0 to 1: how white the fill is drawn, while a spent charge flashes. */
-  flash = 0;
+  windup: { progress: number; kind: keyof typeof FILL_COLORS; isWaiting?: boolean } = {
+    progress: 0,
+    kind: "attack",
+  };
   /** A spent charge draining away: when it was let go and how full it was. */
   spend?: { at: number; from: number };
   /** Fills the bar over the windup. */
@@ -64,10 +65,9 @@ export class CastBar extends Phaser.GameObjects.Image {
   draw(show: boolean) {
     this.setVisible(show);
     if (!show || !this.canvas || !this.scene) return;
-    const { progress, kind } = this.windup;
+    const { progress, kind, isWaiting } = this.windup;
     const resolution = gaugeResolution(this.scene);
-    const { flash } = this;
-    const state = `${resolution}-${kind}-${progress}-${flash}`;
+    const state = `${resolution}-${kind}-${progress}-${isWaiting}`;
     if (state === this.drawn) return;
     this.drawn = state;
     /*
@@ -93,14 +93,8 @@ export class CastBar extends Phaser.GameObjects.Image {
     ctx.fillStyle = GAUGE_COLORS.track;
     ctx.fillRect(inset, inset, inner, full - inset * 2);
     const fillWidth = Math.round(inner * Math.min(1, progress));
-    ctx.fillStyle = FILL_COLORS[kind];
+    ctx.fillStyle = isWaiting ? WAITING_COLOR : FILL_COLORS[kind];
     ctx.fillRect(inset, inset, fillWidth, full - inset * 2);
-    if (flash > 0) {
-      ctx.globalAlpha = flash;
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(inset, inset, fillWidth, full - inset * 2);
-      ctx.globalAlpha = 1;
-    }
     ctx.restore();
     this.canvas.refresh();
   }
@@ -144,8 +138,8 @@ export function playCastBar(
 }
 
 /**
- * Lets go of what the bar holds: a charge released, a windup or cast landed. It flashes white,
- * then drains to empty from where it was (see `stepCastBar`).
+ * Lets go of what the bar holds: a charge released, a windup or cast landed. It drains to empty
+ * from where it was (see `stepCastBar`).
  */
 export function releaseCastBar(character: Player, now = Date.now()) {
   const { castBar } = character;
@@ -159,14 +153,12 @@ export function stepCastBar(castBar: CastBar, now: number) {
   if (!castBar.spend) return;
   const { at, from } = castBar.spend;
   const ms = now - at;
-  if (ms >= SPEND_FLASH_MS + SPEND_DRAIN_MS) {
+  if (ms >= SPEND_DRAIN_MS) {
     castBar.spend = undefined;
-    castBar.flash = 0;
     castBar.windup.progress = 0;
     return;
   }
-  const drained = Math.max(0, ms - SPEND_FLASH_MS) / SPEND_DRAIN_MS;
-  castBar.flash = 1 - ms / (SPEND_FLASH_MS + SPEND_DRAIN_MS);
+  const drained = ms / SPEND_DRAIN_MS;
   /* Never exactly 0 while draining, so the bar stays shown until it's empty */
   castBar.windup.progress = Math.max(0.001, from * (1 - Phaser.Math.Easing.Quadratic.In(drained)));
 }
@@ -183,12 +175,11 @@ export function showCharge(hero: Player, now: number) {
   }
   /* A fresh press cuts a draining spend short */
   castBar.spend = undefined;
-  castBar.flash = 0;
-  const count = hero.getNextSwing();
-  const chargeTime = getChargeTime((count === 2 && hero.offHandStats) || hero.stats);
   /* Never exactly 0 while held, so the bar shows from the first frame */
-  const progress = Math.max(0.001, getCharge(state.chargeStartedAt, now, chargeTime));
-  castBar.windup = { progress, kind: "attack" };
+  const progress = Math.max(0.001, getHeldCharge(hero, hero.getNextSwing(), now));
+  /* Gray until the attack can swing (as `releaseAttack` judges it): releasing then does nothing */
+  const isWaiting = getSwingCooldown(state, hero.stats, now - 60).timeRemaining > 0;
+  castBar.windup = { progress, kind: "attack", isWaiting };
 }
 
 /** Empties and hides a character's cast bar when its windup is called off. */
@@ -197,6 +188,5 @@ export function stopCastBar(attacker: Player) {
   if (!castBar) return;
   castBar.tween?.stop();
   castBar.spend = undefined;
-  castBar.flash = 0;
   castBar.windup.progress = 0;
 }

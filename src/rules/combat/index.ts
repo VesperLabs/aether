@@ -11,8 +11,9 @@ export {
   getSwingDelay,
   isOutOfCombat,
 } from "./attack";
-export { getCharge, getChargeTime } from "./charge";
+export { getChargeTime } from "./charge";
 export {
+  getHeldCharge,
   getNextSwing,
   getSwingCooldown,
   getSwingPoseMs,

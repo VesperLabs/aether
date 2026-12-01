@@ -72,4 +72,14 @@ export const bootsUniques = {
     tint: "0xFFFF00",
     mod: "swift",
   },
+  galeStriders: {
+    family: "boots",
+    tier: 1,
+    name: "Gale Striders",
+    flavor: "Boots stitched from a storm's hem. Your feet barely touch the ground.",
+    texture: "boots-wings",
+    tint: "0x88DDFF",
+    mod: "galeborne",
+    exclusive: true,
+  },
 } as const satisfies Uniques<typeof bootsFamilies>;
