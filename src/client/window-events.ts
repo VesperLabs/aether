@@ -72,8 +72,8 @@ declare global {
     SPELLCRAFT_PICK: CustomEvent<{ slot: number; itemId: string }>;
     /** A carried or worn piece of gear dropped on the forge keeper's slot. */
     FORGE_PICK: CustomEvent<{ itemId: string }>;
-    /** A carried ore stack dropped on the smelting keeper's slot. */
-    SMELT_PICK: CustomEvent<{ itemId: string }>;
+    /** A carried ore stack dropped on the smelting keeper's slot, and how much of it to smelt. */
+    SMELT_PICK: CustomEvent<{ itemId: string; amount: number }>;
     /** Cmd/Ctrl-clicked an item: open chat puts a link to it in the draft. */
     HERO_LINK_ITEM: CustomEvent<{ id: string; name: string; rarity: string }>;
     /** A dragged item is over the chat box (null once it isn't): chat previews its link. */

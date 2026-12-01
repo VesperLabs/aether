@@ -86,13 +86,15 @@ export function upgradeRarityCommand(
   return { ok: true, item, cost, broke, salvage };
 }
 
-/** Smelts the carried ore of this key into ingots, at the forge, for gold. */
+/** Smelts the carried ore of this key, at most `limit` of it, into ingots, for gold. */
 export function smeltOreCommand(
   holder: InventoryHolder,
   oreKey: string,
   build: (key: string, amount: number) => InventoryItem | null,
+  limit?: number,
+  to?: MoveEndpoint | null,
 ): { ok: true; ingot: InventoryItem; cost: number; ore: number } | CommandRefusal {
-  const result = smeltOre(readState(holder), oreKey, build);
+  const result = smeltOre(readState(holder), oreKey, build, limit, to);
   if (!result.smelted) return { ok: false, error: result.error };
   writeState(holder, result.state);
   const { ingot, cost, ore } = result;

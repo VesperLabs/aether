@@ -20,6 +20,7 @@ export const ModalDropAmount = () => {
   const [amount, setAmount] = useState<number | string>(defaultAmount);
   const isShop = action?.includes("SHOP");
   const isSocket = action === "SOCKET_CONFIRM";
+  const isSmelt = action === "SMELT_AMOUNT";
   const isConfirm = action?.includes("CONFIRM");
   const isBuying = action?.includes("BUY");
   const isSelling = action?.includes("SELL");
@@ -35,7 +36,14 @@ export const ModalDropAmount = () => {
       );
     }
     /* If we are selling to the shop, send the amount */
-    if (isSocket) {
+    if (isSmelt) {
+      /* Only puts that much in the smelter: nothing is sent until the ingots are taken */
+      window.dispatchEvent(
+        new CustomEvent("SMELT_PICK", {
+          detail: { itemId: item.id, amount: Math.min(Number(amount), Number(maxAmount)) },
+        }),
+      );
+    } else if (isSocket) {
       expectModBurst(gear?.id);
       socket.emit("moveItem", {
         from: { slot: slotKey, bagId, location },
@@ -74,17 +82,19 @@ export const ModalDropAmount = () => {
       <Modal.Overlay sx={{ backgroundColor: "shadow.50" }} onClick={() => setDropItem(null)} />
       <Modal zoom={zoom} bottomOffset={bottomOffset}>
         <Modal.Header icon="./assets/icons/pen.png">
-          {isSocket
-            ? "Confirm Mod?"
-            : isBuying
-              ? "Buy"
-              : isSelling
-                ? isConfirm
-                  ? "Confirm Sale?"
-                  : "Sell"
-                : isConfirm
-                  ? "Confirm Drop?"
-                  : "Drop"}
+          {isSmelt
+            ? "Smelt"
+            : isSocket
+              ? "Confirm Mod?"
+              : isBuying
+                ? "Buy"
+                : isSelling
+                  ? isConfirm
+                    ? "Confirm Sale?"
+                    : "Sell"
+                  : isConfirm
+                    ? "Confirm Drop?"
+                    : "Drop"}
         </Modal.Header>
         <Modal.Body sx={{ gap: 2, alignItems: "stretch", minWidth: 300 }}>
           <Flex sx={{ gap: 2, alignItems: "center", justifyContent: "center" }}>
@@ -138,7 +148,7 @@ export const ModalDropAmount = () => {
                 <Text>{Number(amount) * (item?.cost as number)}</Text>
               </>
             ) : (
-              <Text>{isSocket ? "Mod" : "Drop"}</Text>
+              <Text>{isSocket ? "Mod" : isSmelt ? "Add" : "Drop"}</Text>
             )}
           </KeyboardButton>
         </Modal.Footer>

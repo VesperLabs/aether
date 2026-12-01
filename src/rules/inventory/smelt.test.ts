@@ -33,6 +33,26 @@ describe("smeltOre", () => {
     const plan = planSmelt(state([build("copperOre", 10)], 12), "copperOre")!;
     expect(plan).toMatchObject({ possible: 5, ingots: 2, ore: 4, cost: 10 });
   });
+  it("smelts no more than the ore put in", () => {
+    const result = smeltOre(state([build("copperOre", 9)]), "copperOre", build, 5);
+    if (!result.smelted) throw new Error(result.error);
+    expect(result.ingot.amount).toBe(2);
+    expect(result.state.inventory[0]).toMatchObject({ key: "copperOre", amount: 5 });
+  });
+  it("lands where the ingots were dropped", () => {
+    const result = smeltOre(
+      state([build("ironOre", 2), null, null] as InventoryItem[]),
+      "ironOre",
+      build,
+      2,
+      {
+        location: "inventory",
+        slot: "2",
+      },
+    );
+    if (!result.smelted) throw new Error(result.error);
+    expect(result.state.inventory[2]).toMatchObject({ key: "ironIngot", amount: 1 });
+  });
   it("refuses what isn't ore, or too little of it", () => {
     expect(smeltOre(state([build("copperIngot")]), "copperIngot", build).smelted).toBe(false);
     expect(smeltOre(state([build("copperOre", 1)]), "copperOre", build).smelted).toBe(false);

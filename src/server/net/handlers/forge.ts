@@ -38,7 +38,7 @@ export function upgradeItem(ctx: CommandContext, request: ParsedCommand<"upgrade
 }
 
 /** Smelts the carried ore of a key into ingots at a keeper who smelts, for gold. */
-export function smeltOre(ctx: CommandContext, { oreKey }: ParsedCommand<"smeltOre">) {
+export function smeltOre(ctx: CommandContext, { oreKey, ore, to }: ParsedCommand<"smeltOre">) {
   const { world, actor, socketId } = ctx;
   const player = world?.players?.[socketId];
   if (!isInRoom(player)) return;
@@ -50,6 +50,8 @@ export function smeltOre(ctx: CommandContext, { oreKey }: ParsedCommand<"smeltOr
     oreKey,
     (key, amount) =>
       ItemBuilder.buildItem(world.dice, key, amount) as unknown as InventoryItem | null,
+    ore,
+    to,
   );
   if (!result.ok) {
     if (result.error) actor.emit("message", { type: "error", message: result.error });
