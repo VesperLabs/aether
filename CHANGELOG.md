@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.86.0](https://github.com/VesperLabs/aether/compare/v0.85.0...v0.86.0) (2026-12-02)
+
+
+### Features
+
+* drop odds by rarity, ochrite and sanguite metals, warmer coin glint ([#471](https://github.com/VesperLabs/aether/issues/471)) ([2e2772d](https://github.com/VesperLabs/aether/commit/2e2772d2f3a3dadecca3f85a4c4f494425a58b34))
+
 ## [0.85.0](https://github.com/VesperLabs/aether/compare/v0.84.0...v0.85.0) (2026-12-01)
 
 
