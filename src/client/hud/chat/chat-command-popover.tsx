@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
-import { toRoman } from "@/content";
-import { Box, Flex, KeyboardKey, Text } from "@/ui";
+import { getCatalogItem, toRoman, type BuiltItem } from "@/content";
+import { Box, Flex, ItemTooltip, KeyboardKey, Text } from "@/ui";
 import { isMobile } from "@/ui";
 import type { ChatSuggestion } from "./chat-command-match";
 import { ChatActorPreview } from "./chat-actor-preview";
@@ -45,6 +45,25 @@ function useRoomAbove(list: RefObject<HTMLElement | null>) {
   return room;
 }
 
+const TOOLTIP_ID = "chat-command-item";
+
+/** An item's icon in the list; hovering it shows the item's tooltip. */
+const ItemPreview = ({
+  suggestion,
+  onHover,
+}: {
+  suggestion: ChatSuggestion;
+  onHover: (key: string) => void;
+}) => (
+  <Box
+    data-tooltip-id={TOOLTIP_ID}
+    onMouseEnter={() => onHover(suggestion.value)}
+    sx={{ cursor: "help" }}
+  >
+    <ChatItemPreview look={suggestion.look!} />
+  </Box>
+);
+
 /** One way to type a command, as a little keycap next to its name. */
 const AliasChip = ({ alias }: { alias: string }) => (
   <Text
@@ -78,6 +97,7 @@ export const ChatCommandPopover = ({
   onPick: (suggestion: ChatSuggestion) => void;
 }) => {
   const hasPreviews = suggestions.some((s) => s.look || s.icon);
+  const [hoveredItem, setHoveredItem] = useState<string>();
   const highlightedRow = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const roomAbove = useRoomAbove(list);
@@ -144,6 +164,8 @@ export const ChatCommandPopover = ({
             {hasPreviews &&
               (suggestion.actor ? (
                 <ChatActorPreview actorId={suggestion.actor} />
+              ) : suggestion.look?.slot && getCatalogItem(suggestion.value) ? (
+                <ItemPreview suggestion={suggestion} onHover={setHoveredItem} />
               ) : suggestion.look ? (
                 <ChatItemPreview look={suggestion.look} />
               ) : suggestion.icon ? (
@@ -190,6 +212,12 @@ export const ChatCommandPopover = ({
           </Box>
         );
       })}
+      {!isMobile && hoveredItem && (
+        <ItemTooltip
+          item={getCatalogItem(hoveredItem) as BuiltItem | undefined}
+          tooltipId={TOOLTIP_ID}
+        />
+      )}
     </Box>
   );
 };
