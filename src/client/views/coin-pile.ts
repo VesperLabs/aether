@@ -7,9 +7,9 @@
 /** The coin's colours, by the letters the sprites below are drawn in. */
 export const COIN_PALETTE: Record<string, number> = {
   a: 0x140c1c,
-  b: 0xdeeed6,
-  c: 0xdad45e,
-  d: 0xd27d2c,
+  b: 0xfff1a8,
+  c: 0xffd23f,
+  d: 0xe0861e,
   e: 0x854c30,
 };
 

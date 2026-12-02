@@ -39,13 +39,13 @@ const card = (id: string, mod: ModName): CardDefinition & { readonly texture: st
 });
 
 /**
- * Every card, by rarity: plain mobs are common, bosses rare and up. Only mobs have cards; the
+ * Every card, by rarity: plain mobs are magic, bosses rare and up. Only mobs have cards; the
  * rarity sets how often its mob drops it (`CARD_DROPS`). Early mobs carry the plain stats every build wants (damage,
  * defense, its main attribute); later ones speed, elements and spells; bosses the triggers. The
  * strongest plain mods (stat steals, percent HP and MP, crit, block) wait for later mobs.
  */
 export const cardItems = {
-  common: {
+  magic: {
     /* Levels 1–5: the basics */
     crabCard: card("crab", "sturdy"),
     fishCard: card("fish", "agile"),
@@ -57,13 +57,11 @@ export const cardItems = {
     /* Levels 6–11: staying power, spells, elements and speed */
     zombieCard: card("zombie", "sanguine"),
     wraithCard: card("wraith", "scholarly"),
-    mermanCard: card("merman", "frozen"),
-    orchidCard: card("orchid", "mystic"),
+    mermanCard: card("merman", "mystic"),
+    orchidCard: card("orchid", "earthen"),
     iceCrabCard: card("iceCrab", "lunar"),
     wolfCard: card("wolf", "hasty"),
     bearCard: card("bear", "strong"),
-  },
-  magic: {
     hawkwingCard: card("hawkwing", "lucky"),
   },
   rare: {
@@ -73,25 +71,17 @@ export const cardItems = {
     earthElementalCard: card("earthElemental", "stunning"),
   },
   unique: {
-    wyrmCard: card("wyrm", "wyrmscale"),
+    wyrmCard: card("wyrm", "precise"),
     bigMommaCard: card("bigMomma", "venomous"),
   },
 } as const;
 
-/** How often a mob drops its card, out of `chance` (1 in N), by the card's rarity. */
-const DROP_CHANCE: Record<keyof typeof cardItems, number> = {
-  common: 40,
-  magic: 100,
-  rare: 200,
-  unique: 500,
-};
-
-/** Each mob's card drop, by actor id: its card is `<id>Card`. */
-export const CARD_DROPS: ReadonlyMap<string, ItemDrop> = new Map(
+/** Each mob's card drop, by actor id: its card is `<id>Card`, at its rarity's odds. */
+export const CARD_DROPS: ReadonlyMap<string, Omit<ItemDrop, "chance">> = new Map(
   (Object.keys(cardItems) as (keyof typeof cardItems)[]).flatMap((rarity) =>
     Object.keys(cardItems[rarity]).map((key) => [
       key.replace(/Card$/, ""),
-      { item: key as ItemDrop["item"], chance: DROP_CHANCE[rarity] },
+      { item: key as ItemDrop["item"] },
     ]),
   ),
 );

@@ -14,6 +14,7 @@ import {
   seedFrom,
 } from "./coin-pile";
 import type { CoinStack } from "./coin-pile";
+import { startGlints } from "./coin-pile-glint";
 import { FLASH_MS } from "./death-flash";
 import { shadowTexture } from "./shadow";
 
@@ -90,6 +91,7 @@ export class CoinPileArt {
   }[] = [];
   private shadows: PileShadow[] = [];
   private drawQueued = false;
+  private stopGlints: () => void;
 
   constructor(
     readonly scene: Phaser.Scene,
@@ -115,6 +117,7 @@ export class CoinPileArt {
     }
     this.addShadows();
     this.draw();
+    this.stopGlints = startGlints(this);
   }
 
   /** One oval under the heap, sized to its footprint, and one under each loose coin. */
@@ -179,6 +182,7 @@ export class CoinPileArt {
   }
 
   destroy() {
+    this.stopGlints();
     for (const { key, image } of this.rows) {
       image.destroy();
       if (this.scene.textures?.exists(key)) this.scene.textures.remove(key);

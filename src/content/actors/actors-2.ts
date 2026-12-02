@@ -237,7 +237,7 @@ export const actors2 = {
       { item: "ginseng", stock: 1, chance: 0.3 },
       { item: "copperOre", stock: 4, chance: 0.4 },
       { item: "ironOre", stock: 4, chance: 0.4 },
-      { item: "cobaltOre", stock: 2, chance: 0.2 },
+      { item: "ochriteOre", stock: 2, chance: 0.2 },
       { item: "silverOre", stock: 1, chance: 0.15 },
       { item: "topaz", stock: 1, chance: 0.1 },
       { item: "amethyst", stock: 1, chance: 0.1 },

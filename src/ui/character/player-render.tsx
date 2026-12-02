@@ -106,7 +106,11 @@ export const drawLayers = (
       ctx.drawImage(layer, -w / 2, -h / 2, w, h);
       ctx.restore();
     } else {
-      ctx.drawImage(layer, x, y, w, h, (MIN_CANVAS_SIZE - w) / 2, (MIN_CANVAS_SIZE - h) / 2, w, h);
+      /* A small body's taller portrait rect lifts its walk frame, halfway to the still one */
+      const [, , placeW = w, placeH = h] = asset.previewRect;
+      const left = (MIN_CANVAS_SIZE - placeW) / 2;
+      const top = Math.round((MIN_CANVAS_SIZE - (h + placeH) / 2) / 2);
+      ctx.drawImage(layer, x, y, w, h, left, top, w, h);
     }
   });
 };
