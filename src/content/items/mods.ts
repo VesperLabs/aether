@@ -311,14 +311,6 @@ const MODS = {
     types: ["armor", "pants"],
   },
   dawning: { label: "Dawning", power: "major", triggers: onHurt("aureole"), types: ["shield"] },
-
-  /* Unique: only on unique cards */
-  wyrmscale: {
-    label: "Wyrmscale",
-    power: "major",
-    triggers: onHurt("guard"),
-    types: ["armor", "shield"],
-  },
 } as const satisfies Readonly<Record<string, ModDefinition>>;
 
 export type ModName = keyof typeof MODS;
