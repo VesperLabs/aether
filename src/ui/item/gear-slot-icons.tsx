@@ -6,7 +6,7 @@ import { ArtIcon } from "./art-icon";
 const GEAR_ICONS: Record<GearType, string> = {
   weapon: "handRight",
   bow: "ranged",
-  crossbow: "ranged",
+  crossbow: "crossbow",
   shield: "handLeft",
   helmet: "helmet",
   armor: "armor",
