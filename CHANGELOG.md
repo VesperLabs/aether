@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.86.1](https://github.com/VesperLabs/aether/compare/v0.86.0...v0.86.1) (2026-12-02)
+
+
+### Bug Fixes
+
+* cards show a crossbow icon for crossbow slots ([#473](https://github.com/VesperLabs/aether/issues/473)) ([130533c](https://github.com/VesperLabs/aether/commit/130533cbdc313b7b3cdd09c1b46e7f7e8bdad05d))
+
 ## [0.86.0](https://github.com/VesperLabs/aether/compare/v0.85.0...v0.86.0) (2026-12-02)
 
 
