@@ -1,7 +1,8 @@
 import type { BiomeId } from "./biomes";
-import type { MaterialDrops } from "./material-drops";
+import type { MaterialDrop } from "./material-drops";
 import type { BodyData, BodyId } from "../bodies/bodies";
-import type { ItemDrop, ItemRef } from "../items/item-refs";
+import type { DropEntry } from "../items/drop-rates";
+import type { ItemRef } from "../items/item-refs";
 import type { ActorBehaviors } from "./behaviors";
 import type { QuestId } from "../quests/quest-list";
 import type { CharClass, StatName } from "../stats";
@@ -106,11 +107,11 @@ export interface ActorDefinition {
   /** Where it can go, when not where its body can (the body file's `habitat`). */
   readonly habitat?: BodyData["habitat"];
   /** Items it can drop when it dies. */
-  readonly drops?: readonly ItemDrop[];
+  readonly drops?: readonly DropEntry[];
   /** Where it lives: what crafting materials it drops (see `BIOMES`), at its level's grade. */
   readonly biome?: BiomeId;
   /** Its own odds for a material kind, over its biome's. */
-  readonly materials?: MaterialDrops;
+  readonly materials?: readonly MaterialDrop[];
   readonly dialogues?: ActorDialogues;
   readonly shop?: readonly ShopEntry[];
   readonly quests?: readonly QuestId[];

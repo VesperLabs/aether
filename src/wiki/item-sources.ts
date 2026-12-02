@@ -6,6 +6,7 @@ import {
   readRef,
   type ActorDefinition,
   type AnyItemRef,
+  type ItemDrop,
 } from "@/content";
 
 /**
@@ -32,7 +33,9 @@ const sourcesOf = (ref: AnyItemRef) => {
   return sources;
 };
 
-for (const actor of Object.values(actors as Record<string, ActorDefinition>)) {
+for (const actor of Object.values(
+  actors as Record<string, ActorDefinition & { drops?: readonly ItemDrop[] }>,
+)) {
   for (const drop of actor.drops ?? []) {
     sourcesOf(drop.item).drops.push({
       name: actor.profile.userName,

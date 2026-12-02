@@ -58,7 +58,7 @@ export { ItemBuilder, rarityForSlots, takesSlots } from "./items/item-builder";
 export { ITEM_CATALOG, getCatalogItem, type CatalogItem } from "./items/item-catalog";
 export { randomDropLevels, rollSlots } from "./items/item-drops";
 export { ITEM_KEYS, findItemKey, joinItemWords, type ItemLook } from "./items/item-keys";
-export { readRef, type AnyItemRef } from "./items/item-refs";
+export { readRef, type AnyItemRef, type ItemDrop } from "./items/item-refs";
 export { getSetBonus } from "./items/item-sets";
 export { gearFamilies } from "./items/gear-data";
 export { coreMaterial, salvageMaterial } from "./items/core-material";

@@ -1,4 +1,5 @@
 import { randomNumber, type Dice } from "../random";
+import { RARITY_DROP_CHANCE } from "./drop-rates";
 import { MAX_SLOTS } from "./gear-types";
 import { ITEM_CATALOG } from "./item-catalog";
 
@@ -8,23 +9,26 @@ export interface WorldDrop {
   slots: number;
 }
 
-/** "1 in N" chance that a kill drops a random item at all. */
-const WORLD_DROP_CHANCE = 18;
-
-/**
- * How likely each kind of drop is once something drops, out of the total: gear by its number of
- * mod slots, then uniques and sets.
- */
-const DROP_WEIGHTS = [
-  { roll: 1, weight: 710 },
-  { roll: 2, weight: 200 },
-  { roll: 3, weight: 60 },
-  { roll: 4, weight: 15 },
-  { roll: "unique", weight: 10 },
-  { roll: "set", weight: 5 },
+/** What a world drop rolls: gear by its number of mod slots (its rarity), then uniques and sets. */
+const DROP_ROLLS = [
+  { roll: 1, rarity: "common" },
+  { roll: 2, rarity: "magic" },
+  { roll: 3, rarity: "rare" },
+  { roll: 4, rarity: "pristine" },
+  { roll: "unique", rarity: "unique" },
+  { roll: "set", rarity: "set" },
 ] as const;
 
-type DropRoll = (typeof DROP_WEIGHTS)[number]["roll"];
+/** How likely each kind of drop is once something drops: its rarity's per-kill odds. */
+const DROP_WEIGHTS = DROP_ROLLS.map(({ roll, rarity }) => ({
+  roll,
+  weight: 1 / RARITY_DROP_CHANCE[rarity],
+}));
+
+/** "1 in N" chance that a kill drops a random item at all: every rarity's odds together. */
+const WORLD_DROP_CHANCE = Math.round(1 / DROP_WEIGHTS.reduce((sum, { weight }) => sum + weight, 0));
+
+type DropRoll = (typeof DROP_ROLLS)[number]["roll"];
 
 /** What magic find makes more likely: the rare finds, not the filler. */
 const BOOSTED = new Set<DropRoll>([3, 4, "unique", "set"]);

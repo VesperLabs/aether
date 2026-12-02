@@ -3,7 +3,8 @@ import type { ItemDrop } from "../items/item-refs";
 import { CARD_DROPS } from "../items/card";
 import { actorDefs } from "./actor-defs";
 import type { BiomeId } from "./biomes";
-import { materialDrops, type MaterialDrops } from "./material-drops";
+import { withChance, type DropEntry } from "../items/drop-rates";
+import { materialDrops, type MaterialDrop } from "./material-drops";
 
 type Defs = typeof actorDefs;
 
@@ -16,14 +17,14 @@ export const actors = Object.fromEntries(
   Object.entries(actorDefs).map(([id, actor]) => {
     const card = CARD_DROPS.get(id);
     const { drops: own, ...where } = actor as {
-      drops?: readonly ItemDrop[];
+      drops?: readonly DropEntry[];
       biome?: BiomeId;
-      materials?: MaterialDrops;
+      materials?: readonly MaterialDrop[];
     };
     const drops = [
-      ...(own ?? []),
+      ...(own ?? []).map(withChance),
       ...materialDrops(where, actor.baseStats.level),
-      ...(card ? [card] : []),
+      ...(card ? [withChance(card)] : []),
     ];
     return [id, drops.length ? { ...actor, drops } : actor];
   }),

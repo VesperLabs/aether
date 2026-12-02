@@ -8,10 +8,7 @@ export const actors3 = {
     flavor:
       "A shore crab with a mean pinch and a meaner temper. Trista keeps their numbers down, but there are always more.",
     baseStats: { level: 1 },
-    drops: [
-      { item: "crabWalkers", chance: 1000 },
-      { item: "crabClaw", chance: 3 },
-    ],
+    drops: [{ item: "crabWalkers" }, { item: "crabClaw", chance: 3 }],
   },
   raccoon: {
     charClass: "warrior",
@@ -193,12 +190,9 @@ export const actors3 = {
     behaviors: { fight: { starts: "onSight" } },
     baseStats: { level: 11, minFireDamage: 1, maxFireDamage: 2, fireResistance: 50 },
     biome: "waterway",
-    materials: { hide: 8 },
+    materials: [{ line: "hide", chance: 8 }],
     abilities: { "1": "fireball3" },
-    drops: [
-      { item: "wyrmScale", chance: 4 },
-      { item: "wyrmScaleWard", chance: 2000 },
-    ],
+    drops: [{ item: "wyrmScale", chance: 4 }, { item: "wyrmScaleWard" }],
   },
   orchid: {
     charClass: "rogue",
@@ -226,7 +220,7 @@ export const actors3 = {
       waterResistance: -50,
     },
     biome: "cave",
-    materials: { ore: 2 },
+    materials: [{ line: "ore", chance: 2 }],
     drops: [
       { item: "ginseng", chance: 10 },
       { item: "leaves", chance: 4 },
@@ -290,9 +284,6 @@ export const actors3 = {
     baseStats: { level: 9, waterResistance: 50 },
     biome: "mountain",
     abilities: { "1": "waterball", "2": "guard" },
-    drops: [
-      { item: "iceCrabShell", chance: 1000 },
-      { item: "iceCrabClaw", chance: 3 },
-    ],
+    drops: [{ item: "iceCrabShell" }, { item: "iceCrabClaw", chance: 3 }],
   },
 } as const satisfies Readonly<Record<string, ActorDefinition>>;

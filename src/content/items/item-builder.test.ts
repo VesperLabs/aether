@@ -77,7 +77,7 @@ describe("getItemCost", () => {
   const cost = (key: string) => ItemBuilder.getItemCost(ITEM_CATALOG[key]);
 
   it("prices cards by rarity and their mob's level, well above its gear", () => {
-    expect(cost("crabCard")).toBe(15);
+    expect(cost("crabCard")).toBe(40);
     expect(cost("hornetCard")).toBeGreaterThan(cost("crabCard"));
     expect(cost("hoganCard")).toBeGreaterThan(cost("bearCard"));
     expect(cost("wyrmCard")).toBeGreaterThan(cost("hoganCard"));
