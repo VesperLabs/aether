@@ -234,7 +234,7 @@ export const actors3 = {
     behaviors: { fight: { starts: "onSight" } },
     baseStats: {
       level: 13,
-      maxHp: 600,
+      maxHp: 300,
       walkSpeed: 10,
       earthResistance: 50,
       fireResistance: -15,
