@@ -21,6 +21,26 @@ export const PassiveTag = ({ actor }: { actor: ActorDefinition }) =>
     </Box>
   ) : null;
 
+/** The opt-in behaviors, in the words the level line uses. */
+const OPT_IN_TAGS = [
+  ["grow", "grows"],
+  ["loot", "loots"],
+  ["trade", "trades"],
+  ["travel", "travels"],
+] as const;
+
+/** "· loots · travels" after the level line, for actors that opt into more than fighting. */
+export const OptInTags = ({ actor }: { actor: ActorDefinition }) => (
+  <>
+    {OPT_IN_TAGS.filter(([id]) => actor.behaviors?.[id]).map(([id, tag]) => (
+      <Box as="span" key={id} sx={{ color: PAPER.muted }}>
+        {" "}
+        · {tag}
+      </Box>
+    ))}
+  </>
+);
+
 /** What a fighter leaves behind. */
 export const DropsSection = ({ actor }: { actor: ActorDefinition }) =>
   actor.drops ? (

@@ -3,7 +3,7 @@ import { calculateExpValue, npcStats, roundStat } from "@/rules/stats";
 import { Flex, Grid, Icon, Text, Tooltip, TooltipContent } from "@/ui";
 import { useId } from "react";
 import { fights } from "./combat-sections";
-import { Divider } from "./paper";
+import { Divider, PAPER } from "./paper";
 import { ItemHover, ROW_STYLE, Stat } from "./stat-row";
 
 /** What every actor shares, keeper or mob: its stats and resistances. */
@@ -15,6 +15,8 @@ export const StatsSection = ({ actor }: { actor: ActorDefinition }) => {
       <Grid columns={2} sx={{ columnGap: 4, rowGap: 1, fontSize: 1 }}>
         <Stat label="HP" value={Math.round(stats.maxHp)} />
         <Stat label="MP" value={Math.round(stats.maxMp)} />
+        {/* Spells cost NPCs mp as they do players: this is how fast it comes back */}
+        <Stat label="MP regen" value={`${stats.regenMp}/s`} />
         <Stat
           label="Damage"
           value={`${Math.round(stats.minDamage)}–${Math.round(stats.maxDamage)}`}
@@ -45,7 +47,10 @@ export const StatsSection = ({ actor }: { actor: ActorDefinition }) => {
   );
 };
 
-/** The spells an actor casts: icon and name, two to a row, with the game's item tooltip on hover. */
+/**
+ * The spells an actor casts: icon, name and mp cost, two to a row, with the game's item tooltip on
+ * hover. NPCs pay for spells as players do, so a cost it can't meet sends it back to melee.
+ */
 export const AbilitiesSection = ({ actor }: { actor: ActorDefinition }) => {
   const spells = Object.values(actor.abilities ?? {});
   if (!spells.length) return null;
@@ -66,6 +71,9 @@ export const AbilitiesSection = ({ actor }: { actor: ActorDefinition }) => {
                 sx={{ flexShrink: 0, my: "-4px", mr: "-6px" }}
               />
               <Text sx={{ fontWeight: 700, whiteSpace: "nowrap" }}>{item.name}</Text>
+              {!!item.cast?.mpCost && (
+                <Text sx={{ color: PAPER.muted, whiteSpace: "nowrap" }}>{item.cast.mpCost} mp</Text>
+              )}
             </ItemHover>
           );
         })}
