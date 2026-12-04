@@ -260,8 +260,8 @@ describe("deciding what an npc does", () => {
       }),
       never,
     );
-    /* In reach it steps in to touch them, on its side, rather than stand off */
-    expect(decision.movement).toMatchObject({ type: "chase", aim: { x: -16, y: 0 } });
+    /* In reach it holds its ground rather than glue itself to them */
+    expect(decision.movement).toEqual({ type: "standStill" });
     expect(decision.action).toEqual({
       type: "chargeAttack",
       direction: "right",

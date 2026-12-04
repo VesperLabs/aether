@@ -14,4 +14,16 @@ describe("a melee NPC in reach", () => {
     );
     expect(decision.movement).toEqual({ type: "standStill" });
   });
+
+  it("never backs off from a foe charging in while it winds up a swing", () => {
+    const upClose = player({ x: 6 });
+    const decision = decideNpcAction(
+      input({
+        state: { lockedPlayerId: "p1", lastAttack: NOW - 100, isAiming: true },
+        rest: { lockedPlayer: upClose, nearestPlayer: upClose },
+      }),
+      never,
+    );
+    expect(decision.movement).toEqual({ type: "standStill" });
+  });
 });

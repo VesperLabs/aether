@@ -27,7 +27,7 @@ import { decideStepInMovement, type StepInState } from "./step-in";
 import { decideLungeMovement, isRecoveringFromLunge } from "./lunge";
 import type { NpcMovement } from "./movement";
 import { landingDrift } from "./landing";
-import { isTradingBlows, swingApproach } from "./hunter";
+import { isTradingBlows } from "./hunter";
 import type { NpcSenses } from "./senses";
 import { planSpellCast, planSwingHold, planSwingSpell, type NpcAction } from "./intents";
 
@@ -307,7 +307,7 @@ export function decideNpcAction(input: NpcBehaviorInput, rng: Rng): NpcDecision 
     !isRecovering &&
     (weaponBand
       ? isInBand(npc, targetPlayer, weaponBand)
-      : isInMeleeReach(npc, targetPlayer, attackRange + swingApproach(npc, state.chargeStep))) &&
+      : isInMeleeReach(npc, targetPlayer, attackRange)) &&
     npcAttackReady
   ) {
     const charge = getNpcCharge(npc, state.chargeStep);

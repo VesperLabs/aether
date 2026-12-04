@@ -8,7 +8,7 @@ import {
   NPC_STRAFE_SWITCH_MS,
 } from "../constants";
 import type { NpcMovement } from "../decide";
-import { checkInRange, distanceBetween, type Body } from "../range";
+import { checkInRange, distanceBetween } from "../range";
 import { getIdealDistance } from "../reach";
 import { getSwingAim } from "../hand-reach";
 import type { BehaviorContext, NpcBehavior } from "./types";
@@ -29,24 +29,13 @@ export const chase: NpcBehavior = {
   engaged: true,
   score: (ctx) => (ctx.canChase ? 1 : 0),
   move: ({ input, target, standBand, hasClearShot, inMeleeReach }, rng) => {
-    // Aiming a spell or drawing a bow roots it, as it does a player; a melee swing never does
+    // Aiming a shot or a spell roots it, as it does a player; a melee swing doesn't
     const isRooted = input.state.isAiming && (!!standBand || !!input.state.isAimingCast);
-    if (isRooted) return { type: "standStill" };
-    /* In reach with no swing spot of its own: up against them, on the side it's on */
-    const keep = target && inMeleeReach ? besideTarget(input.npc, target) : undefined;
-    // Melee walks its swinging hand, not its body, onto the target. In reach it keeps easing onto
-    // that spot rather than stopping dead: against a moving target, stopping each time it got
-    // there and starting each time they stepped off was a stutter
+    if (inMeleeReach || isRooted) return { type: "standStill" };
+    // Melee walks its swinging hand, not its body, onto the target
     if (!standBand) {
-      const aim = (target && getSwingAim(input.npc, target)) ?? keep;
-      /* Already up against them: it stays put, never backs off from a foe walking up */
-      if (inMeleeReach && !aim) return { type: "standStill" };
+      const aim = target ? getSwingAim(input.npc, target) : undefined;
       return { type: "chase", pathed: needsPath(input, target), ...(aim && { aim }) };
-    }
-    if (inMeleeReach) {
-      return keep
-        ? { type: "chase", pathed: needsPath(input, target), aim: keep }
-        : { type: "standStill" };
     }
     if (!hasClearShot) return { type: "chase", pathed: true };
     // Close in until well inside the band, then sidestep there
@@ -57,22 +46,6 @@ export const chase: NpcBehavior = {
     return decideStrafe(input, ideal, rng);
   },
 };
-
-/** A body's half-width when it doesn't say, px: never walk into the middle of one. */
-const MIN_BODY = 8;
-
-/**
- * A spot touching `target` on the side `self` is on, as an offset from the target: undefined when
- * it's already that close, so it stays put rather than step back.
- */
-function besideTarget(self: Body, target: Body) {
-  const dx = self.x - target.x;
-  const dy = self.y - target.y;
-  const distance = Math.hypot(dx, dy);
-  const touching = (self.bodySize || MIN_BODY) + (target.bodySize || MIN_BODY);
-  if (distance <= touching + 2 || !distance) return undefined;
-  return { x: (dx / distance) * touching, y: (dy / distance) * touching };
-}
 
 /**
  * Whether it must path to `target`: against a wall, or with something in the way. Walking straight

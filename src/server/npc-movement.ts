@@ -9,7 +9,6 @@ import {
   fleeAround,
   getStepInDistance,
   getStepInVelocity,
-  isNpcHunter,
   leadNpcChase,
   nextOutOfStride,
   NPC_CHASE_SPEED_RATIO,
@@ -297,13 +296,11 @@ function checkTalking(npc: Npc) {
 
 /**
  * As a melee swing fires, surges the NPC toward where it aimed, up to the target's body (see
- * `npc-behavior/step-in.ts`). Not for ranged shots, a swing a stun called off, or hunters.
+ * `npc-behavior/step-in.ts`). Not for ranged shots, nor a swing a stun called off.
  */
 export function stepIntoSwing(npc: Npc, target: Point & { bodySize?: number }, angle: number) {
   const now = npc.world.now();
   if (npc.state.lastAttack !== now || npc.hasRangedWeapon() || npc.hasBuff("stun")) return;
-  /* A hunter charges on the move and walks into its swing: a surge on top reads as a lurch */
-  if (isNpcHunter(npc)) return;
   const gap =
     Math.hypot(target.x - npc.x, target.y - npc.y) - npc.bodySize - (target.bodySize ?? 0);
   npc.state.stepInAt = now;

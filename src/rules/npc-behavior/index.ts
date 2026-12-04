@@ -17,7 +17,6 @@ export {
   type NpcTemper,
   behaviorOptions,
   isNpcAggressive,
-  isNpcHunter,
   isNpcSkittish,
   mergeBehaviors,
   shootsOverWalls,
