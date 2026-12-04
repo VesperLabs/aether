@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.88.0](https://github.com/VesperLabs/aether/compare/v0.87.0...v0.88.0) (2026-12-04)
+
+
+### Features
+
+* adventurers live like players ([#477](https://github.com/VesperLabs/aether/issues/477)) ([e8eafd1](https://github.com/VesperLabs/aether/commit/e8eafd19f33332740907349e2e56c4b7a3c6f119))
+
 ## [0.87.0](https://github.com/VesperLabs/aether/compare/v0.86.1...v0.87.0) (2026-12-04)
 
 
