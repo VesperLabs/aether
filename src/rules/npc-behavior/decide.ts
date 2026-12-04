@@ -32,6 +32,7 @@ import { decideStepInMovement, type StepInState } from "./step-in";
 import { decideLungeMovement, isRecoveringFromLunge } from "./lunge";
 import type { NpcMovement } from "./movement";
 import { landingDrift } from "./landing";
+import { isTradingBlows, swingApproach } from "./hunter";
 import type { NpcSenses } from "./senses";
 import { planCast, planSwingHold, type NpcAction } from "./intents";
 
@@ -296,7 +297,7 @@ export function decideNpcAction(input: NpcBehaviorInput, rng: Rng): NpcDecision 
     !isRecovering &&
     (weaponBand
       ? isInBand(npc, targetPlayer, weaponBand)
-      : isInMeleeReach(npc, targetPlayer, attackRange)) &&
+      : isInMeleeReach(npc, targetPlayer, attackRange + swingApproach(npc, state.chargeStep))) &&
     npcAttackReady
   ) {
     const charge = getNpcCharge(npc, state.chargeStep);
@@ -333,7 +334,8 @@ export function decideNpcAction(input: NpcBehaviorInput, rng: Rng): NpcDecision 
       },
       rng,
     );
-    if (ability) action = planCast(npc, state.chargeStep, abilitySlot as string, ability);
+    const cast = ability && planCast(npc, state.chargeStep, abilitySlot as string, ability);
+    if (cast && !(cast.type === "startCast" && isTradingBlows(npc, state, now))) action = cast;
   }
   // Out of a fight, its behavior may use its hands: grab a drop, sell, use a door
   if (action.type === "idle" && behaviorCtx) action = chosen.act?.(behaviorCtx) ?? idle;
