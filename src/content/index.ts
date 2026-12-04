@@ -96,6 +96,7 @@ export type { ActiveTimes, ActorDefinition, MobProfile } from "./actors/actor-ty
 export {
   BEHAVIOR_NEEDS,
   DEFAULT_BEHAVIORS,
+  DEFAULT_HUNT_RANGE,
   DEFAULT_LOOT_RANGE,
   DEFAULT_TRAVEL_STAY,
   DEFAULT_WANDER_RADIUS,

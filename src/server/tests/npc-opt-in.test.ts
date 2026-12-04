@@ -85,6 +85,24 @@ describe("opt-in behaviors", () => {
     expect(npc.baseStats.level).toBe(level);
   });
 
+  it("a hunter goes after a mob on sight, and the mob fights back", async () => {
+    const { socket, world, npc } = await optedIn({ hunt: {}, fight: {} });
+    const prey = Object.values<Anything>(world.npcs).find(
+      (n) =>
+        n !== npc &&
+        n.room?.name === npc.room.name &&
+        !n.state.isDead &&
+        !n.talks &&
+        n.behaviors?.fight !== false,
+    );
+    Object.assign(prey, { x: npc.x + 40, y: npc.y });
+    prey.stats.hp = prey.stats.maxHp = 100000;
+    npc.stats.hp = npc.stats.maxHp = 100000;
+    await server.until(socket, () => prey.stats.hp < 100000, { maxMs: 20000 });
+    expect(npc.threatTargetId()).toBe(prey.id);
+    await server.until(socket, () => prey.threatTargetId() === npc.id, { maxMs: 5000 });
+  });
+
   it("refuses an NPC that trades without looting", () => {
     expect(() => checkBehaviorNeeds("pedlar", { trade: {} })).toThrow(/needs loot/);
     expect(() => checkBehaviorNeeds("pedlar", { trade: {}, loot: {} })).not.toThrow();

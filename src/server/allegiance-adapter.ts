@@ -8,6 +8,7 @@ interface Sided {
   socketId?: string;
   kind: string;
   state?: { ownerId?: string | null } | null;
+  behaviors?: { hunt?: unknown };
 }
 
 /** Are two live characters on the same side? Players in one party are, and so are the NPCs they own. */
@@ -22,4 +23,5 @@ const toSide = (c: Sided) => ({
   id: c.socketId || c.id,
   isPlayer: c.kind === "player",
   ownerId: c.state?.ownerId,
+  isIndependent: !!c.behaviors?.hunt,
 });

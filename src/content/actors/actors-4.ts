@@ -13,7 +13,13 @@ export const actors4 = {
       armor: "linenRobe",
       pants: "rawhidePants",
     },
-    /* Lives like a new player: fights back, loots, sells, roams map to map and levels up */
-    behaviors: { loot: {}, trade: {}, travel: { route: "roam" }, grow: {} },
+    /* Lives like a new player: hunts mobs, loots, sells, roams map to map and levels up */
+    behaviors: {
+      hunt: {},
+      loot: {},
+      trade: {},
+      travel: { route: "roam", stay: 20_000 },
+      grow: {},
+    },
   },
 } as const satisfies Readonly<Record<string, ActorDefinition>>;

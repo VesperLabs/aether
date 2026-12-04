@@ -19,14 +19,19 @@ describe("opt-in behaviors", () => {
     expect(decision.behavior).not.toBe("loot");
   });
 
-  it("a looter walks to a drop it sensed, then picks it up", () => {
+  it("a looter walks onto a drop it sensed, then picks it up", () => {
     const behaviors = { loot: {}, fight: false as const };
     const far = { loot: { id: "l1", x: 100, y: 0 } };
     const walking = decideNpcAction(input({ npc: { behaviors }, rest: { senses: far } }), never);
     expect(walking.behavior).toBe("loot");
     expect(walking.movement).toMatchObject({ type: "walkTo", to: { x: 100, y: 0 } });
-    const near = { loot: { id: "l1", x: 10, y: 0 } };
-    const there = decideNpcAction(input({ npc: { behaviors }, rest: { senses: near } }), never);
+    // Beside it isn't enough: it steps right onto it first
+    const beside = { loot: { id: "l1", x: 10, y: 0 } };
+    const close = decideNpcAction(input({ npc: { behaviors }, rest: { senses: beside } }), never);
+    expect(close.action.type).toBe("idle");
+    expect(close.movement).toMatchObject({ type: "walkTo" });
+    const under = { loot: { id: "l1", x: 2, y: 0 } };
+    const there = decideNpcAction(input({ npc: { behaviors }, rest: { senses: under } }), never);
     expect(there.action).toEqual({ type: "grab", lootId: "l1" });
   });
 

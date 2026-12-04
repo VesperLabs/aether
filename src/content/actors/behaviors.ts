@@ -59,6 +59,14 @@ interface GrowOptions {
   readonly maxLevel?: number;
 }
 
+interface HuntOptions {
+  /** Goes after mobs this close, px. Default: `DEFAULT_HUNT_RANGE`. */
+  readonly range?: number;
+}
+
+/** How far a hunter looks for mobs unless its `hunt` says otherwise, px. */
+export const DEFAULT_HUNT_RANGE = 160;
+
 interface LootOptions {
   /** Walks to drops this close, px. Default: `DEFAULT_LOOT_RANGE`. */
   readonly range?: number;
@@ -95,6 +103,11 @@ export interface BehaviorOptions {
   skittish: SkittishOptions;
   /** Gains exp from what it kills and levels up, as a player does. */
   grow: GrowOptions;
+  /**
+   * Goes after mobs on sight, as an adventurer would. It fights for itself (its own side), so mobs
+   * fight back, and so does any player who hits it.
+   */
+  hunt: HuntOptions;
   /** Picks up drops near it, any drop at all, players' too. Drops what it carries when it dies. */
   loot: LootOptions;
   /** Sells what it looted to the nearest shopkeeper in its room. Needs `loot`. */

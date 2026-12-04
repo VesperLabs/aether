@@ -1,6 +1,6 @@
 /*
  * Who fights whom. Every character is on a side: a player on their own, an owned NPC (pet or follower) on its owner's,
- * and every unowned NPC on the wild side. Hits, heals and targets all ask `areAllies`, so no feature
+ * an independent NPC (one that hunts, like an adventurer) on its own, and every other NPC on the wild side. Hits, heals and targets all ask `areAllies`, so no feature
  * checks "is this a player" or "is this a pet" itself.
  */
 
@@ -13,12 +13,15 @@ interface SideInput {
   isPlayer: boolean;
   /** The player that owns this NPC, if a player owns it. */
   ownerId?: string | null;
+  /** An unowned NPC that fights for itself, as a player does (it `hunt`s). */
+  isIndependent?: boolean;
 }
 
 /** The side a character fights for: its own id for a player, its owner's for an owned NPC, else wild. */
 export function sideOf(character: SideInput): string {
   if (character.isPlayer) return character.id;
-  return character.ownerId ?? WILD_SIDE;
+  if (character.ownerId) return character.ownerId;
+  return character.isIndependent ? character.id : WILD_SIDE;
 }
 
 /**

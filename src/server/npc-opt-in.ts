@@ -1,5 +1,6 @@
 import {
   BEHAVIOR_NEEDS,
+  DEFAULT_HUNT_RANGE,
   DEFAULT_LOOT_RANGE,
   DEFAULT_TRAVEL_STAY,
   type ActorBehaviors,
@@ -13,6 +14,7 @@ import { getBuffCharacterState } from "@/network/sync";
 import type { ServerWorld } from "./server-world";
 import type { Npc } from "./npc";
 import { moveNpc } from "./npc-room";
+import { isAlly } from "./allegiance-adapter";
 
 /*
  * The opt-in behaviors' server side: what they sense from the world, what they carry, and how
@@ -35,7 +37,7 @@ const optIns = new WeakMap<Npc, OptInState>();
 
 /** Whether it has any opt-in behavior at all. */
 function hasOptIns({ behaviors: b }: { behaviors?: ActorBehaviors }) {
-  return !!(b?.grow || b?.loot || b?.trade || b?.travel);
+  return !!(b?.grow || b?.hunt || b?.loot || b?.trade || b?.travel);
 }
 
 /** Refuses a spawn whose behaviors lack one they need (`trade` without `loot`). */
@@ -81,10 +83,37 @@ export function senseOptIns(npc: Npc) {
   const tick = state.ticks++;
   const offset = npc.nid ?? 0;
   const { senses } = state;
+  if (isSenseDue("hunt", tick, offset)) huntNearest(npc);
   if (isSenseDue("loot", tick, offset)) senses.loot = senseLoot(npc);
   if (isSenseDue("trade", tick, offset)) senses.shop = senseShop(npc);
   if (isSenseDue("travel", tick, offset)) senses.door = senseDoor(npc, state);
 }
+
+/**
+ * With nobody to fight yet: takes on the nearest mob in range that fights, by holding a grudge
+ * against it, the way a companion joins its owner's fight. The fight behavior does the rest.
+ */
+function huntNearest(npc: Npc) {
+  const options = behaviorOptions(npc, "hunt");
+  if (!options || npc.threatTargetId()) return;
+  const range = options.range ?? DEFAULT_HUNT_RANGE;
+  let prey: Npc | undefined;
+  let nearest = range;
+  for (const other of Object.values(npc.world.npcs)) {
+    if (other === npc || other.room?.name !== npc.room.name || other.state.isDead) continue;
+    /* Mobs that fight: not keepers, critters that never fight, or anyone on its side */
+    if (other.talks || !behaviorOptions(other, "fight") || isAlly(npc.world, npc, other)) continue;
+    const distance = Math.hypot(other.x - npc.x, other.y - npc.y);
+    if (distance < nearest) {
+      prey = other;
+      nearest = distance;
+    }
+  }
+  if (prey) npc.addThreat(prey.id, HUNT_THREAT);
+}
+
+/** Threat a hunter starts with on its prey: enough to act on before it fades. */
+const HUNT_THREAT = 5;
 
 /** The nearest drop in its room, within range, that it would take and has room for. */
 function senseLoot(npc: Npc): NpcSenses["loot"] {

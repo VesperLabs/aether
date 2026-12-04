@@ -1,3 +1,4 @@
+import type { Point } from "@/rules/world";
 import { checkInRange } from "../range";
 import { NPC_REACH_RANGE } from "../senses";
 import { NPC_TALK_RANGE } from "../constants";
@@ -8,20 +9,23 @@ import type { NpcBehavior } from "./types";
  * them (`input.senses`), walk there, and act through the same intents a player's commands map to.
  */
 
-/** Walks to the nearest drop it would take and picks it up. Never ranks above a fight. */
+/** Close enough to a drop to call it underfoot, px from its middle. */
+const ON_DROP_RANGE = 3;
+const isOnDrop = (npc: Point, drop: Point) =>
+  Math.hypot(drop.x - npc.x, drop.y - npc.y) <= ON_DROP_RANGE;
+
+/** Walks onto the nearest drop it would take, then picks it up. Never ranks above a fight. */
 export const loot: NpcBehavior = {
   optIn: "loot",
   score: ({ input }) => (input.senses?.loot ? 0.5 : 0),
   move: ({ input }) => {
     const drop = input.senses?.loot;
-    if (!drop || checkInRange(input.npc, drop, NPC_REACH_RANGE)) return { type: "standStill" };
+    if (!drop || isOnDrop(input.npc, drop)) return { type: "standStill" };
     return { type: "walkTo", to: drop, pathed: true };
   },
   act: ({ input }) => {
     const drop = input.senses?.loot;
-    return drop && checkInRange(input.npc, drop, NPC_REACH_RANGE)
-      ? { type: "grab", lootId: drop.id }
-      : undefined;
+    return drop && isOnDrop(input.npc, drop) ? { type: "grab", lootId: drop.id } : undefined;
   },
 };
 

@@ -16,6 +16,7 @@ export interface NpcSenses {
 
 /** How often each opt-in behavior's senses run, in ticks: the world changes slower than a tick. */
 const SENSE_EVERY: { readonly [K in BehaviorId]?: number } = {
+  hunt: 10,
   loot: 10,
   trade: 20,
   travel: 20,
