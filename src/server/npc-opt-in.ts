@@ -70,8 +70,12 @@ export function getSenses(npc: Npc): NpcSenses | undefined {
   return optIns.get(npc)?.senses;
 }
 
-/** Away from the room it spawned in, home is wherever it came in: its leash is off there. */
+/**
+ * Where it calls home when that isn't its spawn: a hunter's is wherever it is (it roams free), and a
+ * traveller away from the room it spawned in calls home wherever it came in. Its leash is off.
+ */
 export function homeAwayFromSpawn(npc: Npc): Point | undefined {
+  if (npc.behaviors?.hunt) return { x: npc.x, y: npc.y };
   const state = optIns.get(npc);
   return state && state.spawnRoom !== npc.room.name ? state.arrival : undefined;
 }
@@ -95,7 +99,8 @@ export function senseOptIns(npc: Npc) {
  */
 function huntNearest(npc: Npc) {
   const options = behaviorOptions(npc, "hunt");
-  if (!options || npc.threatTargetId()) return;
+  /* Picks up what the last fight dropped before looking for the next */
+  if (!options || npc.threatTargetId() || optIns.get(npc)?.senses.loot) return;
   const range = options.range ?? DEFAULT_HUNT_RANGE;
   let prey: Npc | undefined;
   let nearest = range;

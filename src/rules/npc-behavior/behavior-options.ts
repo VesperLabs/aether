@@ -31,6 +31,12 @@ export function isNpcAggressive(npc: WithBehaviors) {
 /** Gets away from anyone who comes near (see the `skittish` behavior). */
 export const isNpcSkittish = (npc: WithBehaviors) => !!behaviorOptions(npc, "skittish");
 
+/**
+ * Hunts mobs, as an adventurer does: it has no patch to keep to, so no leash pulls it home and it
+ * doesn't walk back to heal after each fight.
+ */
+export const isNpcHunter = (npc: WithBehaviors) => !!behaviorOptions(npc, "hunt");
+
 /** Never fights, not even when hit. */
 export const isNpcPassive = (npc: WithBehaviors) => !behaviorOptions(npc, "fight");
 

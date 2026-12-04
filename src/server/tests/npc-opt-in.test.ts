@@ -103,6 +103,27 @@ describe("opt-in behaviors", () => {
     await server.until(socket, () => prey.threatTargetId() === npc.id, { maxMs: 5000 });
   });
 
+  it("a hunter's kill drops loot like a player's, and it doesn't walk home after", async () => {
+    const { socket, world, npc } = await optedIn({ hunt: {}, fight: {} });
+    const prey = Object.values<Anything>(world.npcs).find(
+      (n) =>
+        n !== npc &&
+        n.room?.name === npc.room.name &&
+        !n.state.isDead &&
+        !n.talks &&
+        n.behaviors?.fight !== false,
+    );
+    Object.assign(prey, { x: npc.x + 30, y: npc.y });
+    Object.assign(prey.stats, { hp: 1, dodgeChance: 0, blockChance: 0 });
+    npc.stats.hp = npc.stats.maxHp = 100000;
+    const kills: Anything[] = [];
+    world.events.on("mobKilled", (kill: Anything) => kill.mobId === prey.id && kills.push(kill));
+    await server.until(socket, () => prey.state.isDead, { maxMs: 20000 });
+    expect(kills).toEqual([expect.objectContaining({ killerId: npc.id })]);
+    await server.run(socket, 500);
+    expect(npc.state.isResetting).toBeFalsy();
+  });
+
   it("refuses an NPC that trades without looting", () => {
     expect(() => checkBehaviorNeeds("pedlar", { trade: {} })).toThrow(/needs loot/);
     expect(() => checkBehaviorNeeds("pedlar", { trade: {}, loot: {} })).not.toThrow();

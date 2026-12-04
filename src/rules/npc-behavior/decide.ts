@@ -9,7 +9,13 @@ import {
   type NpcAbility,
 } from "./abilities";
 import { decideAggro, isNpcAttackReady, type NpcPlayerView, type NpcSelfView } from "./aggro";
-import { getNpcCharge, isNpcAggressive, isNpcPassive, keepsAway } from "./behavior-options";
+import {
+  getNpcCharge,
+  isNpcAggressive,
+  isNpcHunter,
+  isNpcPassive,
+  keepsAway,
+} from "./behavior-options";
 import { isPastLeash } from "./leash";
 import { NPC_HOME_RANGE } from "./constants";
 import { checkInRange, getShouldAttackRange } from "./range";
@@ -236,7 +242,7 @@ export function decideNpcAction(input: NpcBehaviorInput, rng: Rng): NpcDecision 
       setLockedPlayerId(input.threatTarget.socketId);
     }
     // Pulled too far past where it roams: give up the fight
-    if (lockedPlayerId && isPastLeash(npc, npc.home ?? npc.startingCoords)) {
+    if (lockedPlayerId && !isNpcHunter(npc) && isPastLeash(npc, npc.home ?? npc.startingCoords)) {
       startReset = true;
       setLockedPlayerId(null);
     }
@@ -269,7 +275,8 @@ export function decideNpcAction(input: NpcBehaviorInput, rng: Rng): NpcDecision 
   const lostFoe = !!state.lockedPlayerId && !lockedPlayerId && !isResetting();
   // One that never fights never had a foe to lose: a hit only marks who struck it, so it stays hurt
   const fights = !isNpcPassive(npc);
-  if (lostFoe && fights && !state.ownerId && state.retreatAt === undefined) startReset = true;
+  const keepsGoing = !!state.ownerId || isNpcHunter(npc) || state.retreatAt !== undefined;
+  if (lostFoe && fights && !keepsGoing) startReset = true;
   // Giving up the fight calls it off (an untargeted buff has no fight)
   const chosen = NPC_BEHAVIORS[behaviorId];
   const leftFight = !chosen.engaged && input.isWindupTargeted !== false;

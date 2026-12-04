@@ -1,6 +1,6 @@
 import type { AbilityDetails, AbilitySlot } from "@/rules/spells";
 import { canHitPlayer } from "@/rules/spells";
-import type { Hand } from "@/rules/combat";
+import { mobKilledEvents, type Hand } from "@/rules/combat";
 import { entitiesInRoom } from "@/rules/world";
 import { getHitGraceMs } from "@/rules/movement";
 import { isAlly } from "./allegiance-adapter";
@@ -54,6 +54,8 @@ export function applyNpcHits(npc: Npc, ids: string[], landing: Landing) {
 
   const owner = npc.owner();
   if (owner && kills.length > 0) owner.creditKills(kills, hitList);
+  /* A kill of its own (an adventurer's) drops loot as a player's does; its exp comes from growing */
+  else if (kills.length > 0) creditOwnKills(npc, kills);
   growFromKills(npc, hitList);
 
   sendHits(world, roomName, hitList, landing.shot);
@@ -76,4 +78,12 @@ function landOnPlayer(
   const hits = npc.calculateDamage(victim, abilitySlot, hand, ability, landedAt);
   growFromKills(npc, hits);
   sendHits(npc.world, roomName, hits, shot);
+}
+
+/** Tells the world an unowned NPC killed these mobs, so they drop loot. Nobody else shares it. */
+function creditOwnKills(npc: Npc, kills: Npc[]) {
+  const killer = { id: npc.id, level: npc.stats.level, magicFind: npc.stats.magicFind ?? 0 };
+  for (const kill of mobKilledEvents(killer, [npc.id], npc.room.name, kills)) {
+    npc.world.events.emit("mobKilled", kill);
+  }
 }
