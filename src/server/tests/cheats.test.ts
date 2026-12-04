@@ -120,6 +120,20 @@ describe("cheats", () => {
     expect(left).toHaveLength(0);
   });
 
+  it("/npc spawn's + flags add behaviors over the actor's, anywhere after it", async () => {
+    const socket = await login();
+    const reply = await cheat(socket, "/npc spawn crab +trade wild 2 +grow +travel");
+    expect(reply.message).toMatch(/with \+trade \+grow \+travel/);
+    const crabs = Object.values<Anything>(server.world.npcs).filter(
+      (n) => n.state?.spawnedBy === socket.id,
+    );
+    expect(crabs).toHaveLength(2);
+    expect(crabs[0].behaviors).toMatchObject({ loot: {}, trade: {}, grow: {}, travel: {} });
+    expect((await cheat(socket, "/npc list")).message).toMatch(/\[grow loot trade travel\]/);
+    expect((await cheat(socket, "/npc spawn crab +flying")).type).toBe("error");
+    await cheat(socket, "/npc clear");
+  });
+
   it("/season starts a season and tells every client", async () => {
     const socket = await login();
     const changed = waitFor(socket, "seasonChanged", (season) => season === "winter");

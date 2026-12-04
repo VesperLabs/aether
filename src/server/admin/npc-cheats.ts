@@ -1,6 +1,8 @@
 import { actors, findItemKey, getBody, isActorId } from "@/content";
 import { entitiesInRoom } from "@/rules/world";
-import { EMPTY_HAND, SPAWN_SIDES } from "@/network";
+import { EMPTY_HAND, SPAWN_BEHAVIOR_FLAGS, SPAWN_SIDES } from "@/network";
+import { mergeBehaviors } from "@/rules/npc-behavior";
+import type { ActorBehaviors } from "@/content";
 import { getPublicCharacterState } from "@/network/sync";
 import { catchAsOwned } from "@/server/catching";
 import { canOwn, isFollower, isPet, makeOwned, removeNpc } from "@/server/owned-npcs";
@@ -24,7 +26,7 @@ const SPAWN_DISTANCE = 48;
 /** How close an NPC must be to take it as a follower or catch it. */
 const REACH = 160;
 
-const SPAWN_USAGE = "Usage: /npc spawn <actor> [wild|follower] [count] [right hand] [left hand]";
+const SPAWN_USAGE = `Usage: /npc spawn <actor> [wild|follower] [count] [right hand] [left hand] [${Object.keys(SPAWN_BEHAVIOR_FLAGS).join(" ")}]`;
 /** What a spawn can be handed: anything held. */
 const HELD_TYPES = ["weapon", "bow", "crossbow", "shield"];
 const HANDS = ["handRight", "handLeft"] as const;
@@ -58,7 +60,16 @@ function place(
  * bows go in the hands over the actor's own; `none` leaves a hand as it is. Slots left off take
  * their defaults.
  */
-const spawn: Cheat = (ctx, player, [actor, side = "wild", countArg = "1", ...hands], reply) => {
+const spawn: Cheat = (ctx, player, args, reply) => {
+  /* `+flags` go anywhere after the actor: the rest keep their places */
+  const flags = args.filter((arg) => arg.startsWith("+"));
+  const unknown = flags.find((flag) => !SPAWN_BEHAVIOR_FLAGS[flag.toLowerCase()]);
+  if (unknown) return reply.error(`${unknown} is not a behavior. ${SPAWN_USAGE}`);
+  const extra = flags.reduce<ActorBehaviors>(
+    (merged, flag) => mergeBehaviors(merged, SPAWN_BEHAVIOR_FLAGS[flag.toLowerCase()].behaviors),
+    {},
+  );
+  const [actor, side = "wild", countArg = "1", ...hands] = args.filter((a) => !a.startsWith("+"));
   if (!actor || !isActorId(actor)) return reply.error(SPAWN_USAGE);
   if (!(SPAWN_SIDES as readonly string[]).includes(side.toLowerCase())) {
     return reply.error(SPAWN_USAGE);
@@ -85,10 +96,13 @@ const spawn: Cheat = (ctx, player, [actor, side = "wild", countArg = "1", ...han
     const x = player.x + Math.cos(angle) * SPAWN_DISTANCE;
     const y = player.y + Math.sin(angle) * SPAWN_DISTANCE;
     const npc = place(ctx.world, player, actor, { x, y }, equipment);
-    if (npc) spawned.push(npc);
+    if (!npc) continue;
+    if (flags.length) npc.behaviors = mergeBehaviors(npc.behaviors, extra);
+    spawned.push(npc);
   }
   if (isFollower) for (const npc of spawned) makeOwned(npc, player);
-  reply.info(`Spawned ${count} ${actor}${isFollower ? " as your followers" : ""}.`);
+  const with_ = flags.length ? ` with ${flags.join(" ")}` : "";
+  reply.info(`Spawned ${count} ${actor}${isFollower ? " as your followers" : ""}${with_}.`);
   const body = getBody(actors[actor].profile.race);
   const handless = HANDS.filter((hand) => equipment[hand] && !body[hand]);
   if (handless.length > 0) {
@@ -149,7 +163,14 @@ function describe(world: ServerWorld, npc: Npc) {
   const doing = npc.state.isDead
     ? "dead"
     : `${npc.state.behavior ?? "idle"}${target ? ` ${target.profile?.userName ?? target.id}` : ""}`;
-  return `${name} (${side}, ${npc.stats.hp}/${npc.stats.maxHp} hp, ${npc.room.name}): ${doing}`;
+  const optIns = (["grow", "loot", "trade", "travel"] as const).filter((id) => npc.behaviors?.[id]);
+  const level = `lvl ${npc.stats.level}`;
+  const carrying = optIns.includes("loot")
+    ? `, ${npc.inventory.filter(Boolean).length} items, ${npc.gold || 0}g`
+    : "";
+  const extras = optIns.length ? ` [${optIns.join(" ")}]` : "";
+  const status = `${side}, ${level}, ${npc.stats.hp}/${npc.stats.maxHp} hp${carrying}, ${npc.room.name}`;
+  return `${name}${extras} (${status}): ${doing}`;
 }
 
 /** `/npc list`: what you spawned, your pets and followers, and what each is doing. */
