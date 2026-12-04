@@ -10,6 +10,8 @@ export interface NpcSenses {
   loot?: { id: string; x: number; y: number };
   /** The shopkeeper it would sell to, once it carries enough to sell. */
   shop?: { id: string; x: number; y: number };
+  /** A keeper to take a quest from, or to turn a finished one in to. */
+  quest?: { id: string; x: number; y: number; questId: string; turnIn: boolean };
   /** A hunter hurt in its last fight, resting until it has healed enough to hunt again. */
   recovering?: boolean;
   /** The door it heads for next on its route, once its stay is up. */
@@ -19,7 +21,9 @@ export interface NpcSenses {
 /** How often each opt-in behavior's senses run, in ticks: the world changes slower than a tick. */
 const SENSE_EVERY: { readonly [K in BehaviorId]?: number } = {
   hunt: 10,
-  loot: 10,
+  quest: 20,
+  /* Often: a drop is noticed as it lands, before the next fight or a rest */
+  loot: 4,
   trade: 20,
   travel: 20,
 };

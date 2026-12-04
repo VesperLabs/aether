@@ -124,6 +124,11 @@ export interface BehaviorOptions {
    * it meets the item's requirements. Only like for like: a sword for a sword, never a bow. Needs `loot`.
    */
   equip: Record<string, never>;
+  /**
+   * Takes kill quests from keepers, hunts what they ask for (travelling to where it lives, with
+   * `travel`) and turns them in for the rewards. Needs `hunt`.
+   */
+  quest: Record<string, never>;
   /** Sells what it looted to the nearest shopkeeper in its room. Needs `loot`. */
   trade: TradeOptions;
   /** Walks through doors from map to map along its route. */
@@ -134,6 +139,7 @@ export interface BehaviorOptions {
 export const BEHAVIOR_NEEDS: { readonly [K in BehaviorId]?: readonly BehaviorId[] } = {
   trade: ["loot"],
   equip: ["loot"],
+  quest: ["hunt"],
 };
 
 export type BehaviorId = keyof BehaviorOptions;

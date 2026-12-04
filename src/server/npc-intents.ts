@@ -1,5 +1,6 @@
 import { aimNpcShot, aimNpcSwing, canTalkToNpc, type NpcAction } from "@/rules/npc-behavior";
 import {
+  acceptQuest,
   attack,
   castInstantSpell,
   enterDoor,
@@ -7,6 +8,7 @@ import {
   moveItem,
   releaseCast,
   startCast,
+  turnInQuest,
 } from "./actions";
 import { arrivedInRoom } from "./npc-opt-in";
 import { equipUpgrades } from "./npc-equip";
@@ -28,6 +30,19 @@ export function performNpcAction(npc: Npc, action: NpcAction, target: ServerChar
   if (action.type === "grab" && grab(npc, action.lootId).outcome !== "ignore") equipUpgrades(npc);
   if (action.type === "sell") sellAll(npc, action.npcId);
   if (action.type === "enterDoor" && enterDoor(npc, action.doorName)) arrivedInRoom(npc);
+  if (action.type === "acceptQuest" || action.type === "turnInQuest") questWith(npc, action);
+}
+
+/** Takes or turns in a quest with the keeper it stands next to. */
+function questWith(
+  npc: Npc,
+  { type, npcId, questId }: { type: "acceptQuest" | "turnInQuest"; npcId: string; questId: string },
+) {
+  const keeper = npc.world.npcs[npcId];
+  if (!keeper || !canTalkToNpc(npc, { x: keeper.x, y: keeper.y, roomName: keeper.room.name }))
+    return;
+  if (type === "acceptQuest") acceptQuest(npc, questId);
+  else if (!turnInQuest(npc, questId).error) equipUpgrades(npc);
 }
 
 /** Sells everything it carries to the keeper it stands next to, a whole stack at a time. */

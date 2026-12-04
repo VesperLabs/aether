@@ -18,7 +18,8 @@ import {
   applyExpireBuffs,
   applyRegen,
 } from "./character-buffs";
-import { getPlayerQuests } from "@/rules/quests";
+import { getPlayerQuests, markKeeperObjectivesReady, nextNpcKillCount } from "@/rules/quests";
+import { applyAcceptQuest, applyCompleteQuest } from "./character-quests";
 import { calculateNextMaxExp, classAttributes } from "@/rules/stats";
 import type { ElementalDamages } from "@/rules/combat";
 import type { AbilityDetails } from "@/rules/spells";
@@ -251,5 +252,19 @@ export class ServerCharacter extends CharacterModel {
   }
   clearAbilitySlot(slotName: string) {
     this.abilities = withoutSlot(this.abilities, slotName) as Record<string, Item>;
+  }
+  /* Quests: players and NPCs that `quest` carry them the same way */
+  addNpcKill(npcName: string) {
+    this.npcKills[npcName] = nextNpcKillCount(this.npcKills, npcName);
+  }
+  addQuest(quest: Quest) {
+    applyAcceptQuest(this, quest);
+  }
+  updateChatQuests(npcName: string): Array<PlayerQuest> {
+    this.quests = markKeeperObjectivesReady(this.quests, this.world.quests, npcName);
+    return this.quests;
+  }
+  completeQuest(questId: string) {
+    return applyCompleteQuest(this, this.world.quests?.[questId], this.world.dice.newId);
   }
 }

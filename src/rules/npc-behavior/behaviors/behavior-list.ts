@@ -4,7 +4,7 @@ import { guard } from "./guard";
 import type { NpcBehavior } from "./types";
 import { skittish } from "./skittish";
 import { leash, wander } from "./wander";
-import { loot, recover, trade, travel } from "./opt-in";
+import { loot, quest, recover, trade, travel } from "./opt-in";
 import type { ActorBehaviors } from "@/content";
 
 /** Every behavior, in tie-break order. Each scores 0 when the NPC lacks it or it doesn't apply. */
@@ -21,6 +21,7 @@ export const NPC_BEHAVIORS = {
   kite,
   follow,
   trade,
+  quest,
   loot,
   recover,
   travel,

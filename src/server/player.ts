@@ -13,8 +13,6 @@ import { PLAYER_DEFAULT_SPAWN } from "./auth/character-defaults";
 import { entitiesInRoom } from "@/rules/world";
 import { expForMobKill, withExpGain } from "@/rules/stats";
 import { isPartyMember, sharedRecipientIds } from "@/rules/party";
-import { markKeeperObjectivesReady, nextNpcKillCount } from "@/rules/quests";
-import { applyAcceptQuest, applyCompleteQuest } from "./player-quests";
 
 import { readPetSlots, type PetSlots } from "@/rules/capture";
 /** What a player is created from: the stored user plus the connection it logged in on. */
@@ -57,19 +55,6 @@ export class Player extends ServerCharacter {
     this.expireBuffs(true);
     dropDeathGold(this);
     this.state.isDead = true;
-  }
-  addNpcKill(npcName: string) {
-    this.npcKills[npcName] = nextNpcKillCount(this.npcKills, npcName);
-  }
-  addQuest(quest: Quest) {
-    applyAcceptQuest(this, quest);
-  }
-  updateChatQuests(npcName: string): Array<PlayerQuest> {
-    this.quests = markKeeperObjectivesReady(this.quests, this.world.quests, npcName);
-    return this.quests;
-  }
-  completeQuest(questId: string) {
-    return applyCompleteQuest(this, this.world.quests?.[questId], this.world.dice.newId);
   }
   checkBubbleMessage() {
     const now = this.world.now();

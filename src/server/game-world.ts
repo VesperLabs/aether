@@ -1,3 +1,6 @@
+import { CHAR_CLASSES } from "@/content";
+import { startingKit } from "./auth/character-defaults";
+import { findCharacter } from "./find-character";
 import { rollAppearance } from "@/rules/character";
 import type { ServerWorld } from "./server-world";
 import { ItemBuilder, QuestBuilder, actors, isActorId, mapList, type Dice } from "@/content";
@@ -77,18 +80,25 @@ export function spawnNpc(
   const profile = randomLook ? { ...actorProfile, ...rollAppearance(world.rng) } : actorProfile;
   const rolled = tints?.length ? tints[Math.floor(world.rng() * tints.length)] : undefined;
   const chosenTint = typeof tint === "string" ? tint : rolled;
+  /* A random class starts with its weapon and spell, as a new player of it does */
+  const charClass = npc.randomClass
+    ? CHAR_CLASSES[Math.floor(world.rng() * CHAR_CLASSES.length)]
+    : npc.charClass;
+  const kit = npc.randomClass ? startingKit(charClass) : undefined;
   world.npcs[id] = new Npc(world, {
     id,
     room,
     ...npc,
+    charClass,
+    ...(kit && { abilities: { ...npc.abilities, 1: kit.spell } }),
     profile: chosenTint ? { ...profile, tint: chosenTint } : profile,
-    equipment: { ...npc.equipment, ...equipment },
+    equipment: { ...npc.equipment, ...(kit && { handRight: kit.weapon }), ...equipment },
     behaviors: mergeBehaviors(
       npc.behaviors,
       typeof walkRange === "number" ? { wander: { radius: walkRange } } : {},
     ),
     //need to merge these keys together, but add their values
-    baseStats: npcBaseStats(npc),
+    baseStats: npcBaseStats({ ...npc, charClass }),
     name,
     kind: "npc",
     x,
@@ -156,7 +166,7 @@ export function createServerWorld({
     player?.assignExp(withExpGain(amount, player.stats.expGain));
   });
   subscribeQuests(world.events, (characterId, mobName) => {
-    world.players[characterId]?.addNpcKill(mobName);
+    findCharacter(world, characterId)?.addNpcKill(mobName);
   });
   subscribeLoot(world.events, {
     rng: world.rng,

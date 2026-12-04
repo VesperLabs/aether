@@ -8,7 +8,7 @@ import {
 } from "@/rules/quests";
 import { withExpGain } from "@/rules/stats";
 
-/** The parts of a live player that quest turn-in reads and changes. */
+/** The parts of a live character (player or NPC) that quest turn-in reads and changes. */
 interface QuestPlayer {
   quests: PlayerQuest[];
   npcKills: Record<string, number>;

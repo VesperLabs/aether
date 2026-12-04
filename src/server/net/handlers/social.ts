@@ -12,6 +12,7 @@ import type { ParsedCommand } from "@/network";
 import type { CommandContext } from "@/server/net/command-context";
 import { findNearbyNpc } from "@/server/net/nearby-keeper";
 import { isInRoom } from "@/server/player-room";
+import { acceptQuest as acceptQuestAction, turnInQuest } from "@/server/actions";
 import { restockIfNewDay, restockInMs } from "@/server/shop-stock";
 
 export function chatNpc(ctx: CommandContext, { npcId }: ParsedCommand<"chatNpc"> = {}) {
@@ -43,16 +44,8 @@ export function leaveNpc(ctx: CommandContext) {
 export function acceptQuest(ctx: CommandContext, questId: ParsedCommand<"acceptQuest">) {
   const { world, socketId } = ctx;
   const player: Player = world?.players?.[socketId];
-  const currentQuest = world.quests?.[questId];
-  if (!currentQuest || !isInRoom(player)) return;
-  const foundQuest = player?.getPlayerQuestStatus(currentQuest);
-  /* If the quest wasnt there, we can accept it */
-  if (!foundQuest) {
-    player?.addQuest(currentQuest);
-    /* Save the users data */
-    world.db.updateUser(player);
-    broadcastPlayerUpdate(ctx.world, player);
-  }
+  if (!isInRoom(player)) return;
+  if (acceptQuestAction(player, questId)) broadcastPlayerUpdate(ctx.world, player);
 }
 
 export function completeQuest(ctx: CommandContext, questId: ParsedCommand<"completeQuest">) {
@@ -60,7 +53,7 @@ export function completeQuest(ctx: CommandContext, questId: ParsedCommand<"compl
   const player: Player = world?.players?.[socketId];
   if (!isInRoom(player)) return;
   /* If the quest is ready, we turn it in */
-  const questResults = player?.completeQuest(questId);
+  const questResults = turnInQuest(player, questId);
   /* Quest failed */
   if (questResults?.error) {
     return actor.emit("message", {
@@ -68,9 +61,6 @@ export function completeQuest(ctx: CommandContext, questId: ParsedCommand<"compl
       message: questResults.error,
     });
   }
-  /* Save the users data */
-  player.calculateStats();
-  world.db.updateUser(player);
   broadcastPlayerUpdate(ctx.world, player, {
     didLevel: questResults?.didLevel,
   });

@@ -12,3 +12,4 @@ export type { AttackRequest, CastRequest } from "./swing";
 export { grab } from "./loot";
 export { moveItem } from "./shop";
 export { enterDoor, moveCharacterToRoom, respawn } from "./rooms";
+export { acceptQuest, turnInQuest } from "./quests";

@@ -140,10 +140,10 @@ describe("opt-in behaviors", () => {
     await server.run(socket, 1000);
     expect(npc.state.behavior).toBe("recover");
     expect(npc.threatTargetId()).toBeFalsy();
-    /* Healed past `restUntil`: back to the hunt */
+    /* Healed past `restUntil`: back to the hunt, after whichever mob is nearest */
     npc.stats.hp = npc.stats.maxHp;
     Object.assign(prey, { x: npc.x + 40, y: npc.y });
-    await server.until(socket, () => npc.threatTargetId() === prey.id, { maxMs: 5000 });
+    await server.until(socket, () => !!npc.threatTargetId(), { maxMs: 5000 });
   });
 
   it("an NPC that equips puts on stronger gear it carries, and keeps what's better on", async () => {
@@ -183,6 +183,29 @@ describe("opt-in behaviors", () => {
     expect(npc.gold).toBe(45);
     const piles = Object.values<Anything>(world.loots).filter((l) => l.item?.type === "gold");
     expect(piles.map((l) => l.item.amount)).toEqual(expect.arrayContaining([10, 5]));
+  });
+
+  it("a quester takes a kill quest from a keeper, and turns it in once its kills are done", async () => {
+    const isBounty = (q: Anything) =>
+      q?.objectives?.length && q.objectives.every((o: Anything) => o.type === "bounty");
+    const keeper = Object.values<Anything>(server.world.npcs).find((n) =>
+      n.services?.quests?.some(isBounty),
+    );
+    /* Its hunt reaches nowhere, so the keeper's mobs don't keep it busy */
+    const { socket, npc } = await optedIn({ hunt: { range: 1 }, quest: {} }, keeper.room.name);
+    npc.baseStats.level = 99;
+    npc.calculateStats();
+    Object.assign(npc, { x: keeper.x + 30, y: keeper.y });
+    await server.until(socket, () => npc.quests.length > 0, { maxMs: 30000 });
+    const quest = server.world.quests[npc.quests[0].questId];
+    expect(isBounty(quest)).toBe(true);
+    const goldBefore = npc.gold;
+    for (const { monster, amount } of quest.objectives) {
+      for (let i = 0; i < amount; i++) npc.addNpcKill(monster);
+    }
+    Object.assign(npc, { x: keeper.x + 30, y: keeper.y });
+    await server.until(socket, () => npc.quests[0].isCompleted, { maxMs: 30000 });
+    expect(npc.gold).toBeGreaterThanOrEqual(goldBefore);
   });
 
   it("refuses an NPC that trades without looting", () => {

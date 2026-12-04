@@ -6,16 +6,18 @@ export const actors4 = {
     flavor:
       "Fresh off the road, out to make a name: picks up whatever falls, sells it in town and moves on.",
     charClass: "warrior",
+    randomClass: true,
     profile: { userName: "Adventurer", race: "human", randomLook: true },
     baseStats: { level: 1 },
+    /* Its class's starting weapon and spell come with it (`randomClass`) */
     equipment: {
-      handLeft: "hatchet",
       armor: "linenRobe",
       pants: "rawhidePants",
     },
     /* Lives like a new player: hunts mobs, loots, sells, roams map to map and levels up */
     behaviors: {
       hunt: {},
+      quest: {},
       loot: {},
       equip: {},
       trade: {},

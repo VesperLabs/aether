@@ -92,6 +92,11 @@ export interface ActorDefinition {
   /** A line or two of lore shown in the wiki. */
   readonly flavor: string;
   readonly charClass: CharClass;
+  /**
+   * Each spawn rolls its own class instead, starting with that class's weapon and spell, as a new
+   * player does (adventurers). `charClass` is then only what the wiki shows.
+   */
+  readonly randomClass?: boolean;
   readonly profile: MobProfile;
   readonly baseStats: { readonly level: number } & { readonly [K in StatName]?: number };
   readonly abilities?: MobAbilities;

@@ -43,7 +43,15 @@ describe("adventurers", () => {
     const joined = once(socket, "npcJoin");
     const adventurer = await spawn(socket, "adventurer");
     expect((await joined)[0].profile.race).toBe("human");
-    expect(adventurer.equipment.handLeft?.key).toBe("hatchet");
+    /* A class of its own, with that class's starting weapon and spell */
+    const kit: Record<string, string> = {
+      warrior: "hatchet",
+      mage: "wand",
+      rogue: "katar",
+      cleric: "staff",
+    };
+    expect(adventurer.equipment.handRight?.key).toBe(kit[adventurer.charClass]);
+    expect(adventurer.abilities[1]).toBeTruthy();
   });
 
   it("one that guards stays where it spawned", async () => {

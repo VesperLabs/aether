@@ -110,6 +110,7 @@ export { QuestBuilder } from "./quests/quest-builder";
 export { questList, type QuestId } from "./quests/quest-list";
 export { findSpell, spellDetails } from "./spells/spell-details";
 export type { SpellDefinition, SpellLook } from "./spells/spell-types";
+export { CHAR_CLASSES } from "./stats";
 export type { CharClass } from "./stats";
 export { PREVIEW_DICE, cloneJson, randomNumber, type Dice } from "./random";
 export { toRoman } from "./roman";

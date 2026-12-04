@@ -98,6 +98,8 @@ export class Npc extends Character {
     this.talkingIds = [];
     /* What players get when they talk to it; empty for actors without those parts. */
     this.services = buildServices(world.dice, world.quests, args);
+    /* The quests it hands out live in its services; its own log, for questing, starts empty */
+    this.quests = [];
     this.shopEntries = args.shop;
     this.talks = !!args.dialogues;
     this.rng = createRng(seedFromString(String(this.id ?? this.name)));

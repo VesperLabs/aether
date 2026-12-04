@@ -15,6 +15,7 @@ import { getBuffCharacterState, getPublicCharacterState } from "@/network/sync";
 import type { ServerWorld } from "./server-world";
 import type { Npc } from "./npc";
 import { moveNpc } from "./npc-room";
+import { senseQuest, type QuestPlan } from "./npc-quests";
 import { isAlly } from "./allegiance-adapter";
 
 /*
@@ -32,13 +33,15 @@ interface OptInState {
   /** When and where it came into the room it is in. */
   arrivedAt: number;
   arrival: Point;
+  /** What its quest has it after (see `npc-quests.ts`). */
+  quest?: QuestPlan;
 }
 
 const optIns = new WeakMap<Npc, OptInState>();
 
 /** Whether it has any opt-in behavior at all. */
 function hasOptIns({ behaviors: b }: { behaviors?: ActorBehaviors }) {
-  return !!(b?.grow || b?.hunt || b?.loot || b?.trade || b?.travel);
+  return !!(b?.grow || b?.hunt || b?.loot || b?.trade || b?.travel || b?.quest);
 }
 
 /** Refuses a spawn whose behaviors lack one they need (`trade` without `loot`). */
@@ -88,8 +91,13 @@ export function senseOptIns(npc: Npc) {
   const tick = state.ticks++;
   const offset = npc.nid ?? 0;
   const { senses } = state;
-  if (isSenseDue("hunt", tick, offset)) huntNearest(npc);
+  if (isSenseDue("quest", tick, offset) && npc.behaviors?.quest) {
+    state.quest = senseQuest(npc);
+    senses.quest = state.quest.giver;
+  }
+  /* Drops first: the hunt and the rest wait on them */
   if (isSenseDue("loot", tick, offset)) senses.loot = senseLoot(npc);
+  if (isSenseDue("hunt", tick, offset)) huntNearest(npc);
   if (isSenseDue("trade", tick, offset)) senses.shop = senseShop(npc);
   if (isSenseDue("travel", tick, offset)) senses.door = senseDoor(npc, state);
 }
@@ -106,16 +114,23 @@ function huntNearest(npc: Npc) {
   /* Heals up, and picks up what the last fight dropped, before looking for the next */
   if (senses.recovering || senses.loot) return;
   const range = options.range ?? DEFAULT_HUNT_RANGE;
+  /* Its quest's mobs first, when any are in reach; else whatever fights */
+  const wanted = optIns.get(npc)?.quest?.prey ?? [];
   let prey: Npc | undefined;
   let nearest = range;
+  let preyIsWanted = false;
   for (const other of Object.values(npc.world.npcs)) {
     if (other === npc || other.room?.name !== npc.room.name || other.state.isDead) continue;
     /* Mobs that fight: not keepers, critters that never fight, or anyone on its side */
     if (other.talks || !behaviorOptions(other, "fight") || isAlly(npc.world, npc, other)) continue;
     const distance = Math.hypot(other.x - npc.x, other.y - npc.y);
-    if (distance < nearest) {
+    if (distance > range) continue;
+    const isWanted = wanted.includes(other.name);
+    if (preyIsWanted && !isWanted) continue;
+    if (distance < nearest || (isWanted && !preyIsWanted)) {
       prey = other;
       nearest = distance;
+      preyIsWanted = isWanted;
     }
   }
   if (prey) npc.addThreat(prey.id, HUNT_THREAT);
@@ -186,8 +201,16 @@ function senseDoor(npc: Npc, state: OptInState): NpcSenses["door"] {
   const options = behaviorOptions(npc, "travel");
   if (!options) return undefined;
   const { world } = npc;
-  if (world.now() - state.arrivedAt < (options.stay ?? DEFAULT_TRAVEL_STAY)) return undefined;
   const here = npc.room.name;
+  /* Its quest sends it somewhere: it goes now, whatever its route or stay */
+  const questRoom = state.quest?.headTo;
+  if (questRoom && questRoom !== here) {
+    const door = world.doors[here]?.[nextDoorToward(world.doors, here, questRoom) ?? ""];
+    if (door) return { name: door.name, ...door.centerPos };
+  }
+  /* Its quest's mobs are here: it stays to hunt them */
+  if (state.quest?.prey.length) return undefined;
+  if (world.now() - state.arrivedAt < (options.stay ?? DEFAULT_TRAVEL_STAY)) return undefined;
   let doorName: string | undefined;
   if (options.route === "roam") {
     const out = doorsOutOf(world.doors, here);

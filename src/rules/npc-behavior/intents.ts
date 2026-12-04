@@ -43,6 +43,8 @@ export type NpcAction =
   | { type: "grab"; lootId: string }
   /** Sell what it carries to the shopkeeper it stands next to. */
   | { type: "sell"; npcId: string }
+  /** Take a quest from, or turn one in to, the keeper it stands next to. */
+  | { type: "acceptQuest" | "turnInQuest"; npcId: string; questId: string }
   /** Walk through a door it stands at. */
   | { type: "enterDoor"; doorName: string };
 
