@@ -81,7 +81,7 @@ export function getSenses(npc: Npc): NpcSenses | undefined {
  */
 export function homeAwayFromSpawn(npc: Npc): Point | undefined {
   /* With a player, home is them (`homeOf`) */
-  if (npc.state.ownerId) return undefined;
+  if (npc.state.ownerId || npc.partyId) return undefined;
   if (npc.behaviors?.hunt) return { x: npc.x, y: npc.y };
   const state = optIns.get(npc);
   return state && state.spawnRoom !== npc.room.name ? state.arrival : undefined;

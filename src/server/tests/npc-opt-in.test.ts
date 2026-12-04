@@ -6,6 +6,7 @@ import { moveCharacterToRoom } from "../actions";
 import { spawnLoot } from "../loot-adapter";
 import { checkBehaviorNeeds, growFromKills } from "../npc-opt-in";
 import { equipUpgrades } from "../npc-equip";
+import { isAlly } from "../allegiance-adapter";
 import { senseQuest } from "../npc-quests";
 import { createServerDice } from "../server-dice";
 import { once, startTestServer, TEST_SEED, type TestServer } from "./test-server";
@@ -266,14 +267,17 @@ describe("opt-in behaviors", () => {
     socket.emit("inviteToParty", npc.id);
     await joined;
     await server.run(socket, 50);
+    /* A member of the party, not anyone's companion: allied, and along with whoever invited it */
     expect(npc.partyId).toBe(player.partyId);
-    expect(npc.state.ownerId).toBe(socket.id);
+    expect(npc.state.ownerId).toBeFalsy();
+    expect(isAlly(world, npc, player)).toBe(true);
+    expect(npc.findLeader()).toBe(player);
     expect(npc.behaviors.quest).toBeFalsy();
     expect(world.partyState.parties[0]?.members?.length ?? 0).toBeGreaterThan(0);
     socket.emit("partyLeave");
     await server.run(socket, 100);
-    expect(npc.state.ownerId).toBeFalsy();
     expect(npc.partyId).toBeFalsy();
+    expect(npc.findLeader()).toBeFalsy();
     expect(npc.behaviors.quest).toBeTruthy();
   });
 

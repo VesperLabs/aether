@@ -8,6 +8,7 @@ import type { ServerCharacter } from "./character";
 import type { Npc } from "./npc";
 import { sendHits, type ShotContact } from "./shot-impact";
 import { growFromKills } from "./npc-opt-in";
+import { partyLeadOf } from "./npc-party";
 
 /** What an NPC's hit lands with: the ability and hand behind it, and the shot that carried it. */
 interface Landing {
@@ -53,7 +54,9 @@ export function applyNpcHits(npc: Npc, ids: string[], landing: Landing) {
   }
 
   const owner = npc.owner();
-  if (owner && kills.length > 0) owner.creditKills(kills, hitList);
+  /* An owned NPC's kills are its owner's; a party adventurer's are shared with its party */
+  const creditTo = owner ?? partyLeadOf(npc);
+  if (creditTo && kills.length > 0) creditTo.creditKills(kills, hitList);
   /* A kill of its own (an adventurer's) drops loot as a player's does; its exp comes from growing */
   else if (kills.length > 0) creditOwnKills(npc, kills);
   growFromKills(npc, hitList);

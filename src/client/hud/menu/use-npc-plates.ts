@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { NPC_PLATES_EVENT, type NpcPlates } from "@/client/scenes/npc-plates";
 
-const NONE: NpcPlates = { owned: [], foes: [], hovered: null };
+const NONE: NpcPlates = { owned: [], foes: [], hovered: null, adventurers: [] };
 
 /** The NPCs that get plates beside the hero's: their pets and followers, foes fighting them, and the one hovered. */
 export function useNpcPlates() {

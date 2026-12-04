@@ -216,17 +216,14 @@ export const MenuHud = () => {
     remoteVideoStreams,
     isConnected,
   } = useAppContext();
-  const { owned, foes, hovered } = useNpcPlates();
+  const { owned, foes, hovered, adventurers } = useNpcPlates();
   const [nearbySocketIds, setNearbySocketIds] = useState<string[]>([]);
   const [exitingNearbyIds, setExitingNearbyIds] = useState<Set<string>>(() => new Set());
   const nearbyExitTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
 
-  /* Players only: an adventurer in the party already has its companion plate, with live hp */
   const partyIds = party?.members
     ?.map((p: { id?: string }) => p?.id)
-    ?.filter(
-      (id): id is string => !!id && hero?.id !== id && !!players?.some((pl) => pl?.id === id),
-    );
+    ?.filter((id): id is string => !!id && hero?.id !== id);
   const hasParty = (partyIds?.length ?? 0) > 0;
   const videoChatOn = !!userSettings?.videoChat;
 
@@ -316,7 +313,15 @@ export const MenuHud = () => {
       <Grid sx={PLATE_GRID}>
         {hasParty &&
           partyIds?.map((id: string) => {
+            /* An adventurer in the party, live from the scene while it's in the room */
+            const adventurer = adventurers.find((npc) => npc.id === id);
+            if (adventurer) {
+              return (
+                <PlayerHud player={adventurer as Partial<HudCharacter>} isBig={false} key={id} />
+              );
+            }
             const p = players?.find((pl) => pl?.id === id);
+            if (!p) return null;
             return (
               <PlayerHud
                 isBig={false}
