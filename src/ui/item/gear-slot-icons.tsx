@@ -19,6 +19,15 @@ const GEAR_ICONS: Record<GearType, string> = {
   bag: "bag",
 };
 
+/** The icon for a type of item: a gear type's slot icon, else the type's own (`bow` is `ranged`). */
+export function itemTypeIcon(type: string) {
+  const name =
+    GEAR_ICONS[type as GearType] ??
+    { stackable: "mana", spell: "book" }[type as "stackable" | "spell"] ??
+    type;
+  return `./assets/icons/${name}.png`;
+}
+
 /** The gear a card can socket into, as their slots' icons in grey. Tooltip and wiki alike. */
 export const GearSlotIcons = ({
   types,
