@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { doorsOutOf, nextDoorToward } from "./door-routes";
+import { doorDistances, doorsOutOf, nextDoorToward } from "./door-routes";
 
 const door = (name: string, destMap?: string) => ({ name, destMap, destDoor: "in" });
 /* town ↔ road ↔ meadow, and town → shop (a dead end) */
@@ -27,5 +27,9 @@ describe("door routes", () => {
       "east",
       "shop",
     ]);
+  });
+
+  it("counts how many doors away each map is", () => {
+    expect(doorDistances(doors, "town")).toEqual({ town: 0, road: 1, shop: 1, meadow: 2 });
   });
 });

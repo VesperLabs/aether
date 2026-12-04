@@ -32,3 +32,19 @@ export function doorsOutOf(doors: DoorsByMap, from: string): string[] {
     .filter((door) => door.destMap && doors[door.destMap])
     .map((door) => door.name);
 }
+
+/** How many doors away each map is from `from` (itself 0); maps no door leads to are left out. */
+export function doorDistances(doors: DoorsByMap, from: string): Record<string, number> {
+  const hops: Record<string, number> = { [from]: 0 };
+  const queue = [from];
+  while (queue.length) {
+    const map = queue.shift() as string;
+    for (const door of Object.values(doors[map] ?? {})) {
+      const next = door.destMap;
+      if (!next || !doors[next] || next in hops) continue;
+      hops[next] = hops[map] + 1;
+      queue.push(next);
+    }
+  }
+  return hops;
+}

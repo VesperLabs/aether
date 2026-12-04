@@ -6,6 +6,7 @@ import { moveCharacterToRoom } from "../actions";
 import { spawnLoot } from "../loot-adapter";
 import { checkBehaviorNeeds, growFromKills } from "../npc-opt-in";
 import { equipUpgrades } from "../npc-equip";
+import { senseQuest } from "../npc-quests";
 import { createServerDice } from "../server-dice";
 import { startTestServer, TEST_SEED, type TestServer } from "./test-server";
 
@@ -206,6 +207,23 @@ describe("opt-in behaviors", () => {
     Object.assign(npc, { x: keeper.x + 30, y: keeper.y });
     await server.until(socket, () => npc.quests[0].isCompleted, { maxMs: 30000 });
     expect(npc.gold).toBeGreaterThanOrEqual(goldBefore);
+  });
+
+  it("a quester with nothing to take heads for a map that suits its level", async () => {
+    const { npc } = await optedIn({ hunt: { range: 1 }, quest: {} }, "wildwood");
+    /* Every quest done already, so only the zones are left to choose from */
+    npc.quests = Object.keys(server.world.quests).map((questId) => ({
+      questId,
+      isCompleted: true,
+    }));
+    const at = (level: number) => {
+      npc.baseStats.level = level;
+      npc.calculateStats();
+      return senseQuest(npc);
+    };
+    /* The wildwood's mobs are level 1: a newcomer stays; at 10 it heads for the foothills */
+    expect(at(1)).toMatchObject({ settled: true });
+    expect(at(10)).toMatchObject({ headTo: "foothills" });
   });
 
   it("refuses an NPC that trades without looting", () => {

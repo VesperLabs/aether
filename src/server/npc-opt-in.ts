@@ -208,8 +208,8 @@ function senseDoor(npc: Npc, state: OptInState): NpcSenses["door"] {
     const door = world.doors[here]?.[nextDoorToward(world.doors, here, questRoom) ?? ""];
     if (door) return { name: door.name, ...door.centerPos };
   }
-  /* Its quest's mobs are here: it stays to hunt them */
-  if (state.quest?.prey.length) return undefined;
+  /* Its quest's mobs are here, or this map suits its level: it stays to hunt */
+  if (state.quest?.prey.length || state.quest?.settled) return undefined;
   if (world.now() - state.arrivedAt < (options.stay ?? DEFAULT_TRAVEL_STAY)) return undefined;
   let doorName: string | undefined;
   if (options.route === "roam") {

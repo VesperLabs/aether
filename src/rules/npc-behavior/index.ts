@@ -11,6 +11,7 @@ export type { NpcPlayerView } from "./aggro";
 export { decideNpcAction, shouldRespawn } from "./decide";
 export { SKITTISH_ARRIVED } from "./constants";
 export { isSenseDue, type NpcSenses } from "./senses";
+export { pickZone, zoneLevel } from "./zones";
 export {
   getNpcTemper,
   type NpcTemper,
