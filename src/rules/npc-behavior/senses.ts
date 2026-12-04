@@ -10,6 +10,8 @@ export interface NpcSenses {
   loot?: { id: string; x: number; y: number };
   /** The shopkeeper it would sell to, once it carries enough to sell. */
   shop?: { id: string; x: number; y: number };
+  /** A hunter hurt in its last fight, resting until it has healed enough to hunt again. */
+  recovering?: boolean;
   /** The door it heads for next on its route, once its stay is up. */
   door?: { name: string; x: number; y: number };
 }

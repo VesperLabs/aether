@@ -1,6 +1,7 @@
 import {
   BEHAVIOR_NEEDS,
   DEFAULT_HUNT_RANGE,
+  DEFAULT_HUNT_REST,
   DEFAULT_LOOT_RANGE,
   DEFAULT_TRAVEL_STAY,
   type ActorBehaviors,
@@ -99,8 +100,11 @@ export function senseOptIns(npc: Npc) {
  */
 function huntNearest(npc: Npc) {
   const options = behaviorOptions(npc, "hunt");
-  /* Picks up what the last fight dropped before looking for the next */
-  if (!options || npc.threatTargetId() || optIns.get(npc)?.senses.loot) return;
+  if (!options || npc.threatTargetId()) return;
+  const { senses } = stateOf(npc);
+  senses.recovering = isRecovering(npc, options, senses.recovering);
+  /* Heals up, and picks up what the last fight dropped, before looking for the next */
+  if (senses.recovering || senses.loot) return;
   const range = options.range ?? DEFAULT_HUNT_RANGE;
   let prey: Npc | undefined;
   let nearest = range;
@@ -115,6 +119,18 @@ function huntNearest(npc: Npc) {
     }
   }
   if (prey) npc.addThreat(prey.id, HUNT_THREAT);
+}
+
+/** Out of a fight: hurt below `restBelow`, it rests until back to `restUntil` (shares of max hp). */
+function isRecovering(
+  npc: Npc,
+  options: { restBelow?: number; restUntil?: number },
+  wasRecovering: boolean | undefined,
+) {
+  const share = npc.stats.maxHp ? npc.stats.hp / npc.stats.maxHp : 1;
+  const below = options.restBelow ?? DEFAULT_HUNT_REST.below;
+  const until = Math.max(below, options.restUntil ?? DEFAULT_HUNT_REST.until);
+  return wasRecovering ? share < until : share < below;
 }
 
 /** Threat a hunter starts with on its prey: enough to act on before it fades. */

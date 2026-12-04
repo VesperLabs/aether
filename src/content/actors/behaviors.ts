@@ -62,10 +62,19 @@ interface GrowOptions {
 interface HuntOptions {
   /** Goes after mobs this close, px. Default: `DEFAULT_HUNT_RANGE`. */
   readonly range?: number;
+  /**
+   * Out of a fight below this share of its max hp, it stops hunting and rests to heal (fighting
+   * back if attacked) until it's back to `restUntil`. 0 never rests. Default: `DEFAULT_HUNT_REST`.
+   */
+  readonly restBelow?: number;
+  /** The share of its max hp it rests up to before hunting again. Default: `DEFAULT_HUNT_REST`. */
+  readonly restUntil?: number;
 }
 
 /** How far a hunter looks for mobs unless its `hunt` says otherwise, px. */
 export const DEFAULT_HUNT_RANGE = 160;
+/** When a hunter stops to heal, and how far it heals first, as shares of its max hp. */
+export const DEFAULT_HUNT_REST = { below: 0.5, until: 0.9 };
 
 interface LootOptions {
   /** Walks to drops this close, px. Default: `DEFAULT_LOOT_RANGE`. */

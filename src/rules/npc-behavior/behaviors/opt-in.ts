@@ -62,3 +62,10 @@ export const travel: NpcBehavior = {
       : undefined;
   },
 };
+
+/** A hunter hurt in its last fight stands and rests until it has healed (see `hunt`'s `restBelow`). */
+export const recover: NpcBehavior = {
+  optIn: "hunt",
+  score: ({ input }) => (input.senses?.recovering ? 0.45 : 0),
+  move: () => ({ type: "standStill" }),
+};

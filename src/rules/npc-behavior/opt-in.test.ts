@@ -50,6 +50,24 @@ describe("opt-in behaviors", () => {
     expect(travelling.action).toEqual({ type: "enterDoor", doorName: "east" });
   });
 
+  it("a hurt hunter rests, but still picks up a drop first", () => {
+    const behaviors = { hunt: {}, loot: {} };
+    const resting = decideNpcAction(
+      input({ npc: { behaviors }, rest: { senses: { recovering: true } } }),
+      never,
+    );
+    expect(resting.behavior).toBe("recover");
+    expect(resting.movement).toEqual({ type: "standStill" });
+    const looting = decideNpcAction(
+      input({
+        npc: { behaviors },
+        rest: { senses: { recovering: true, loot: { id: "l", x: 100, y: 0 } } },
+      }),
+      never,
+    );
+    expect(looting.behavior).toBe("loot");
+  });
+
   it("never loots over a fight", () => {
     const foe = { socketId: "p1", x: 20, y: 0, isDead: false, stats: { level: 1 } };
     const decision = decideNpcAction(

@@ -124,6 +124,27 @@ describe("opt-in behaviors", () => {
     expect(npc.state.isResetting).toBeFalsy();
   });
 
+  it("a hurt hunter rests until it has healed before it hunts again", async () => {
+    const { socket, world, npc } = await optedIn({ hunt: { restBelow: 0.5, restUntil: 0.9 } });
+    const prey = Object.values<Anything>(world.npcs).find(
+      (n) =>
+        n !== npc &&
+        n.room?.name === npc.room.name &&
+        !n.state.isDead &&
+        !n.talks &&
+        n.behaviors?.fight !== false,
+    );
+    Object.assign(prey, { x: npc.x + 40, y: npc.y });
+    npc.stats.hp = Math.floor(npc.stats.maxHp * 0.3);
+    await server.run(socket, 1000);
+    expect(npc.state.behavior).toBe("recover");
+    expect(npc.threatTargetId()).toBeFalsy();
+    /* Healed past `restUntil`: back to the hunt */
+    npc.stats.hp = npc.stats.maxHp;
+    Object.assign(prey, { x: npc.x + 40, y: npc.y });
+    await server.until(socket, () => npc.threatTargetId() === prey.id, { maxMs: 5000 });
+  });
+
   it("refuses an NPC that trades without looting", () => {
     expect(() => checkBehaviorNeeds("pedlar", { trade: {} })).toThrow(/needs loot/);
     expect(() => checkBehaviorNeeds("pedlar", { trade: {}, loot: {} })).not.toThrow();
