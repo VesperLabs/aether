@@ -162,6 +162,8 @@ export interface GameEvents {
   /** A keeper's shelves changed (something sold), so everyone browsing them needs the new stock. */
   shopStockChanged: { npcId: string };
   /** A character was moved to another room, or another spot in its own (a door, a respawn). */
+  /** A growing NPC levelled up from its kills. */
+  npcLeveled: { npcId: string; roomName: string };
   characterMovedRoom: { characterId: string; fromRoom: string; toRoom: string; isRespawn: boolean };
   npcRespawned: NpcRespawnedEvent;
   npcWentAway: NpcWentAwayEvent;

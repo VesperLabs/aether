@@ -17,7 +17,7 @@ import { getSwingFacing, isInMeleeReach } from "./hand-reach";
 import { getWeaponBand, isInBand } from "./reach";
 import type { Body, NpcWeaponRanges } from "./range";
 import type { Rng } from "@/rules/world";
-import { NPC_BEHAVIOR_IDS, NPC_BEHAVIORS, type NpcBehaviorId } from "./behaviors/behavior-list";
+import { activeBehaviorIds, NPC_BEHAVIORS, type NpcBehaviorId } from "./behaviors/behavior-list";
 import type { BehaviorContext, NpcBehavior } from "./behaviors/types";
 import { chooseBehavior } from "./brain";
 import type { ActorBehaviors, BodyHabitat } from "@/content";
@@ -26,6 +26,7 @@ import { decideStepInMovement, type StepInState } from "./step-in";
 import { decideLungeMovement, isRecoveringFromLunge } from "./lunge";
 import type { NpcMovement } from "./movement";
 import { landingDrift } from "./landing";
+import type { NpcSenses } from "./senses";
 import { planCast, planSwingHold, type NpcAction } from "./intents";
 
 export type { NpcAction } from "./intents";
@@ -63,6 +64,8 @@ export interface NpcBehaviorInput {
     /** What it does, from content and its map spawn; unset parts come from the defaults. */
     behaviors?: ActorBehaviors;
   };
+  /** What the host sensed for its opt-in behaviors (loot, trade, travel), if it has any. */
+  senses?: NpcSenses;
   state: LungeState &
     KnockbackState &
     StepInState & {
@@ -165,6 +168,7 @@ export function decideNpcAction(input: NpcBehaviorInput, rng: Rng): NpcDecision 
   let resetAttackTimer = false;
   let expireStealthOfPlayerId: string | undefined;
   let behaviorId: NpcBehaviorId = state.behavior ?? "wander";
+  let behaviorCtx: BehaviorContext | undefined;
   let startReset = false;
   let finishReset = false;
   let cancelWindup = false;
@@ -324,6 +328,8 @@ export function decideNpcAction(input: NpcBehaviorInput, rng: Rng): NpcDecision 
     );
     if (ability) action = planCast(npc, state.chargeStep, abilitySlot as string, ability);
   }
+  // Out of a fight, its behavior may use its hands: grab a drop, sell, use a door
+  if (action.type === "idle" && behaviorCtx) action = chosen.act?.(behaviorCtx) ?? idle;
 
   return result(movement, action);
 
@@ -357,7 +363,8 @@ export function decideNpcAction(input: NpcBehaviorInput, rng: Rng): NpcDecision 
       isAttacking,
       isResetting: isResetting(),
     };
-    behaviorId = chooseBehavior(ctx, NPC_BEHAVIOR_IDS, state.behavior) ?? "idle";
+    behaviorCtx = ctx;
+    behaviorId = chooseBehavior(ctx, activeBehaviorIds(npc.behaviors), state.behavior) ?? "idle";
     const behavior: NpcBehavior = NPC_BEHAVIORS[behaviorId];
     habitat = behavior.habitat?.(ctx);
     // Touching down (a bird landing): hop on a little the way it flew, slowing, then carry on

@@ -37,6 +37,7 @@ import {
 import { isRoomWatched } from "./room-index";
 import { cancelWindup, type WindupTrack } from "./npc-windup";
 import { aimAt, performNpcAction } from "./npc-intents";
+import { checkBehaviorNeeds, resetOnRespawn, senseOptIns } from "./npc-opt-in";
 import { habitatMap, isNextToSolidTile, isOutOfHabitat, type Habitat } from "@/rules/movement";
 
 /** What an NPC is created from: a content definition placed in a room. */
@@ -81,7 +82,7 @@ export class Npc extends Character {
   /** Content name of the NPC it follows, from a `leader` map property. */
   public leaderName?: string;
   declare name: string;
-  /** NPCs never leave their room, so unlike players these are always set. */
+  /** Always set: an NPC is always in some room, travellers in whichever they walked into. */
   declare room: RoomData;
   declare roomName: string;
   constructor(world: ServerWorld, { equipment = {}, abilities = {}, ...args }: NpcArgs) {
@@ -102,6 +103,7 @@ export class Npc extends Character {
     /* Followers are picked per spawn: a `leader` map property makes this one follow. */
     this.leaderName = (this.state as { leader?: string }).leader;
     this.behaviors = args.behaviors;
+    checkBehaviorNeeds(this.name, this.behaviors);
     this.habitat = npcHabitat(this, (this.actorHabitat = args.habitat));
     this.calculateStats(true);
   }
@@ -147,6 +149,7 @@ export class Npc extends Character {
         now: this.world.now(),
       })
     ) {
+      resetOnRespawn(this);
       const { x, y } = this.home();
       this.x = x;
       this.y = y;
@@ -212,6 +215,7 @@ export class Npc extends Character {
       delta,
     );
 
+    senseOptIns(this);
     const decision = decideNpcAction(buildNpcBehaviorInput(this, { time, delta, now }), this.rng);
     this.applyDecision(decision);
   }

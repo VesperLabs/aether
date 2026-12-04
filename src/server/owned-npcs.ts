@@ -1,12 +1,11 @@
-import { getPublicCharacterState } from "@/network/sync";
-import { findOpenSpot } from "@/rules/movement";
 import { mergeBehaviors } from "@/rules/npc-behavior";
-import type { GameEventBus, Point, RoomData, System } from "@/rules/world";
+import type { GameEventBus, System } from "@/rules/world";
 import { isAlly } from "./allegiance-adapter";
 import { findCharacter } from "./find-character";
 import type { Npc } from "./npc";
 import type { Player } from "./player";
 import type { ServerWorld } from "./server-world";
+import { moveNpc } from "./npc-room";
 
 /*
  * Owned NPCs: ones a player owns, of two kinds. A *pet* was caught: it has a slot and is saved
@@ -111,25 +110,6 @@ export function removeNpc(npc: Npc) {
   delete world.npcs[npc.id];
   world.netIds.release(npc.id);
   world.io.to(npc.room.name).emit("npcRemove", npc.id);
-}
-
-/**
- * Puts an NPC at `to`, or the nearest spot its body fits (a big body put in its owner's narrow
- * corridor would wedge again), telling both rooms when it changes room.
- */
-function moveNpc(npc: Npc, room: RoomData, to: Point) {
-  const { io } = npc.world;
-  const from = npc.room.name;
-  npc.room = room;
-  npc.roomName = room.name;
-  const spot = findOpenSpot(npc.movementMap(), to, npc.bodySize);
-  npc.x = spot.x;
-  npc.y = spot.y;
-  npc.vx = 0;
-  npc.vy = 0;
-  if (from === room.name) return;
-  io.to(from).emit("npcRemove", npc.id);
-  io.to(room.name).emit("npcJoin", getPublicCharacterState(npc));
 }
 
 /**

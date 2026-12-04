@@ -7,6 +7,7 @@ import { isAlly } from "./allegiance-adapter";
 import type { ServerCharacter } from "./character";
 import type { Npc } from "./npc";
 import { sendHits, type ShotContact } from "./shot-impact";
+import { growFromKills } from "./npc-opt-in";
 
 /** What an NPC's hit lands with: the ability and hand behind it, and the shot that carried it. */
 interface Landing {
@@ -53,6 +54,7 @@ export function applyNpcHits(npc: Npc, ids: string[], landing: Landing) {
 
   const owner = npc.owner();
   if (owner && kills.length > 0) owner.creditKills(kills, hitList);
+  growFromKills(npc, hitList);
 
   sendHits(world, roomName, hitList, landing.shot);
 }
@@ -72,5 +74,6 @@ function landOnPlayer(
   if (!roomName || victim.roomName !== roomName || victim.state.isDead) return;
   /* Judged as it landed: a roll begun after that, by their view, is too late */
   const hits = npc.calculateDamage(victim, abilitySlot, hand, ability, landedAt);
+  growFromKills(npc, hits);
   sendHits(npc.world, roomName, hits, shot);
 }

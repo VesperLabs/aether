@@ -1,0 +1,216 @@
+import {
+  BEHAVIOR_NEEDS,
+  DEFAULT_LOOT_RANGE,
+  DEFAULT_TRAVEL_STAY,
+  type ActorBehaviors,
+} from "@/content";
+import { isGold } from "@/rules/loot";
+import { doorsOutOf, nextDoorToward } from "@/rules/movement";
+import { behaviorOptions, isSenseDue, type NpcSenses } from "@/rules/npc-behavior";
+import { calculateExpValue, calculateNextMaxExp } from "@/rules/stats";
+import type { GameEventBus, Point } from "@/rules/world";
+import { getBuffCharacterState } from "@/network/sync";
+import type { ServerWorld } from "./server-world";
+import type { Npc } from "./npc";
+import { moveNpc } from "./npc-room";
+
+/*
+ * The opt-in behaviors' server side: what they sense from the world, what they carry, and how
+ * growing and travelling are undone. Only NPCs that list one get any of this state: plain mobs
+ * never reach past `hasOptIns`.
+ */
+
+interface OptInState {
+  senses: NpcSenses;
+  ticks: number;
+  /** As it spawned, before it grew. */
+  baseStats: Npc["baseStats"];
+  spawnRoom: string;
+  /** When and where it came into the room it is in. */
+  arrivedAt: number;
+  arrival: Point;
+}
+
+const optIns = new WeakMap<Npc, OptInState>();
+
+/** Whether it has any opt-in behavior at all. */
+function hasOptIns({ behaviors: b }: { behaviors?: ActorBehaviors }) {
+  return !!(b?.grow || b?.loot || b?.trade || b?.travel);
+}
+
+/** Refuses a spawn whose behaviors lack one they need (`trade` without `loot`). */
+export function checkBehaviorNeeds(name: string, behaviors: ActorBehaviors | undefined) {
+  for (const [id, needs] of Object.entries(BEHAVIOR_NEEDS)) {
+    if (!behaviors?.[id as keyof ActorBehaviors]) continue;
+    const missing = (needs ?? []).filter((need) => !behaviors[need]);
+    if (missing.length) throw new Error(`${name}: "${id}" needs ${missing.join(", ")}`);
+  }
+}
+
+function stateOf(npc: Npc): OptInState {
+  let state = optIns.get(npc);
+  if (!state) {
+    state = {
+      senses: {},
+      ticks: 0,
+      baseStats: { ...npc.baseStats },
+      spawnRoom: npc.room.name,
+      arrivedAt: npc.world.now(),
+      arrival: { x: npc.x, y: npc.y },
+    };
+    optIns.set(npc, state);
+  }
+  return state;
+}
+
+/** What it last sensed for its opt-in behaviors, for the brain to read. */
+export function getSenses(npc: Npc): NpcSenses | undefined {
+  return optIns.get(npc)?.senses;
+}
+
+/** Away from the room it spawned in, home is wherever it came in: its leash is off there. */
+export function homeAwayFromSpawn(npc: Npc): Point | undefined {
+  const state = optIns.get(npc);
+  return state && state.spawnRoom !== npc.room.name ? state.arrival : undefined;
+}
+
+/** Each tick it is awake: runs each opt-in behavior's senses when they are due. */
+export function senseOptIns(npc: Npc) {
+  if (!hasOptIns(npc)) return;
+  const state = stateOf(npc);
+  const tick = state.ticks++;
+  const offset = npc.nid ?? 0;
+  const { senses } = state;
+  if (isSenseDue("loot", tick, offset)) senses.loot = senseLoot(npc);
+  if (isSenseDue("trade", tick, offset)) senses.shop = senseShop(npc);
+  if (isSenseDue("travel", tick, offset)) senses.door = senseDoor(npc, state);
+}
+
+/** The nearest drop in its room, within range, that it would take and has room for. */
+function senseLoot(npc: Npc): NpcSenses["loot"] {
+  const options = behaviorOptions(npc, "loot");
+  if (!options) return undefined;
+  const range = options.range ?? DEFAULT_LOOT_RANGE;
+  const take = options.take ?? "all";
+  let best: NpcSenses["loot"];
+  let bestDistance = range;
+  for (const loot of Object.values(npc.world.loots)) {
+    if (loot.roomName !== npc.room.name || loot.expiredSince || !loot.item) continue;
+    const { item } = loot;
+    const wanted =
+      take === "all" || (take === "gold" ? isGold(item) : take.includes(String(item.type)));
+    if (!wanted) continue;
+    if (!isGold(item) && npc.isInventoryFull(item) && !npc.findFirstOpenBag(item)) continue;
+    const distance = Math.hypot(loot.x - npc.x, loot.y - npc.y);
+    if (distance > bestDistance) continue;
+    best = { id: loot.id, x: loot.x, y: loot.y };
+    bestDistance = distance;
+  }
+  return best;
+}
+
+/** Once it carries enough to sell: the nearest shopkeeper in its room. */
+function senseShop(npc: Npc): NpcSenses["shop"] {
+  const options = behaviorOptions(npc, "trade");
+  if (!options) return undefined;
+  const carried = (npc.inventory ?? []).filter(Boolean).length;
+  const sellWhen = options.sellWhen ?? "full";
+  const wantsToSell = sellWhen === "full" ? npc.isInventoryFull() : carried >= sellWhen;
+  if (!wantsToSell || carried === 0) return undefined;
+  let best: NpcSenses["shop"];
+  let bestDistance = Infinity;
+  for (const keeper of Object.values(npc.world.npcs)) {
+    if (keeper === npc || keeper.room?.name !== npc.room.name) continue;
+    if (!keeper.services?.shop || keeper.state.isDead) continue;
+    const distance = Math.hypot(keeper.x - npc.x, keeper.y - npc.y);
+    if (distance < bestDistance) {
+      best = { id: keeper.id, x: keeper.x, y: keeper.y };
+      bestDistance = distance;
+    }
+  }
+  return best;
+}
+
+/** Once its stay is up: the door out toward the next map on its route. */
+function senseDoor(npc: Npc, state: OptInState): NpcSenses["door"] {
+  const options = behaviorOptions(npc, "travel");
+  if (!options) return undefined;
+  const { world } = npc;
+  if (world.now() - state.arrivedAt < (options.stay ?? DEFAULT_TRAVEL_STAY)) return undefined;
+  const here = npc.room.name;
+  let doorName: string | undefined;
+  if (options.route === "roam") {
+    const out = doorsOutOf(world.doors, here);
+    doorName = out[Math.floor(npc.rng() * out.length)];
+  } else {
+    const route = options.route as readonly string[];
+    const at = route.indexOf(here);
+    /* Off its route, it heads back to the start of it */
+    const next = route[at < 0 ? 0 : (at + 1) % route.length];
+    doorName = next ? nextDoorToward(world.doors, here, next) : undefined;
+  }
+  const door = doorName ? world.doors[here]?.[doorName] : undefined;
+  return door && { name: door.name, ...door.centerPos };
+}
+
+/** It came into a new room: its stay starts over and it forgets what it sensed in the last. */
+export function arrivedInRoom(npc: Npc) {
+  const state = optIns.get(npc);
+  if (!state) return;
+  state.arrivedAt = npc.world.now();
+  state.arrival = { x: npc.x, y: npc.y };
+  state.senses = {};
+}
+
+/** A growing NPC gains exp for each foe its hits killed, as a player would, up to its cap. */
+export function growFromKills(npc: Npc, hits: readonly Hit[]) {
+  const grow = behaviorOptions(npc, "grow");
+  if (!grow) return;
+  for (const hit of hits) {
+    if (hit.type !== "death" || hit.to === npc.id) continue;
+    const victim = npc.world.players[hit.to] ?? npc.world.npcs[hit.to];
+    if (!victim || (grow.maxLevel && npc.baseStats.level >= grow.maxLevel)) continue;
+    stateOf(npc);
+    const amount = calculateExpValue({
+      playerLevel: npc.stats.level,
+      mobLevel: victim.stats.level,
+    });
+    npc.baseStats.maxExp ||= calculateNextMaxExp(npc.baseStats.level);
+    if (amount > 0 && npc.assignExp(amount)) {
+      npc.world.events.emit("npcLeveled", { npcId: npc.id, roomName: npc.room.name });
+    }
+  }
+}
+
+/**
+ * As it comes back from death: what it grew is lost (growth isn't saved), what it carried was
+ * dropped, and a traveller is back in the room it spawned in.
+ */
+export function resetOnRespawn(npc: Npc) {
+  const state = optIns.get(npc);
+  if (!state) return;
+  npc.baseStats = { ...state.baseStats };
+  npc.stats.exp = 0;
+  npc.inventory = [];
+  npc.gold = 0;
+  const spawnRoom = npc.world.rooms[state.spawnRoom];
+  if (spawnRoom && npc.room.name !== spawnRoom.name) {
+    const from = npc.room.name;
+    moveNpc(npc, spawnRoom, npc.startingCoords);
+    npc.world.events.emit("characterMovedRoom", {
+      characterId: npc.id,
+      fromRoom: from,
+      toRoom: spawnRoom.name,
+      isRespawn: true,
+    });
+  }
+  arrivedInRoom(npc);
+}
+
+/** A growing NPC levelled: its room sees its new level and stats. */
+export function subscribeGrowthMessages(bus: GameEventBus, world: ServerWorld) {
+  return bus.on("npcLeveled", ({ npcId, roomName }) => {
+    const npc = world.npcs[npcId];
+    if (npc) world.io.to(roomName).emit("buffUpdate", { npcs: [getBuffCharacterState(npc)] });
+  });
+}

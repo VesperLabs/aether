@@ -1,5 +1,14 @@
-import { aimNpcShot, aimNpcSwing, type NpcAction } from "@/rules/npc-behavior";
-import { attack, castInstantSpell, releaseCast, startCast } from "./actions";
+import { aimNpcShot, aimNpcSwing, canTalkToNpc, type NpcAction } from "@/rules/npc-behavior";
+import {
+  attack,
+  castInstantSpell,
+  enterDoor,
+  grab,
+  moveItem,
+  releaseCast,
+  startCast,
+} from "./actions";
+import { arrivedInRoom } from "./npc-opt-in";
 import type { ServerCharacter } from "./character";
 import { findCharacter } from "./find-character";
 import type { Npc } from "./npc";
@@ -15,6 +24,21 @@ export function performNpcAction(npc: Npc, action: NpcAction, target: ServerChar
   if (action.type === "chargeAttack") chargeAttack(npc, action, target);
   if (action.type === "startCast") beginTimedCast(npc, action, target);
   if (action.type === "castSpell") windUpInstantSpell(npc, action, target);
+  if (action.type === "grab") grab(npc, action.lootId);
+  if (action.type === "sell") sellAll(npc, action.npcId);
+  if (action.type === "enterDoor" && enterDoor(npc, action.doorName)) arrivedInRoom(npc);
+}
+
+/** Sells everything it carries to the keeper it stands next to, a whole stack at a time. */
+function sellAll(npc: Npc, keeperId: string) {
+  const keeper = npc.world.npcs[keeperId];
+  if (!keeper || keeper.room?.name !== npc.room.name) return;
+  if (!canTalkToNpc(npc, { x: keeper.x, y: keeper.y, roomName: keeper.room.name })) return;
+  (npc.inventory ?? []).forEach((item: { amount?: number } | null, slot: number) => {
+    if (!item) return;
+    const from = { location: "inventory", slot, amount: item.amount };
+    moveItem(npc, { from, to: { location: "shop" } }, keeper);
+  });
 }
 
 /** Holds a swing as a player would, a tell's worth at least, then lets go at its target. */

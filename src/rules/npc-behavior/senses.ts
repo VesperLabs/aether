@@ -1,0 +1,31 @@
+import type { BehaviorId } from "@/content";
+
+/**
+ * What an NPC has noticed for its opt-in behaviors, sensed by the host from the world (drops,
+ * shops, doors) only for NPCs that have those behaviors, every few ticks, and cached on the NPC.
+ * Behaviors score and move from this cache, so the brain stays pure.
+ */
+export interface NpcSenses {
+  /** The nearest drop it would take, within its loot range. */
+  loot?: { id: string; x: number; y: number };
+  /** The shopkeeper it would sell to, once it carries enough to sell. */
+  shop?: { id: string; x: number; y: number };
+  /** The door it heads for next on its route, once its stay is up. */
+  door?: { name: string; x: number; y: number };
+}
+
+/** How often each opt-in behavior's senses run, in ticks: the world changes slower than a tick. */
+const SENSE_EVERY: { readonly [K in BehaviorId]?: number } = {
+  loot: 10,
+  trade: 20,
+  travel: 20,
+};
+
+/** Whether `id`'s senses are due on tick `tick`. NPCs are spread out by `offset` so they don't all sense at once. */
+export function isSenseDue(id: BehaviorId, tick: number, offset = 0) {
+  const every = SENSE_EVERY[id];
+  return !!every && (tick + offset) % every === 0;
+}
+
+/** Close enough to a point to act on it (grab, talk, use a door), px. */
+export const NPC_REACH_RANGE = 24;

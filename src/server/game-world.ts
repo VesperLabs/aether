@@ -16,6 +16,7 @@ import { subscribeLootMessages } from "./loot-messages";
 import { subscribePlayerSaves } from "./player-saves";
 import { subscribeShopMessages } from "./shop-stock";
 import { subscribeRoomMessages } from "./room-messages";
+import { subscribeGrowthMessages } from "./npc-opt-in";
 import { subscribeKnockbackMessages, subscribePoseForgetting } from "./net/handlers/movement";
 import { subscribeDebugMessages } from "./debug-messages";
 import { Npc } from "./npc";
@@ -140,6 +141,7 @@ export function createServerWorld({
   subscribePlayerSaves(world.events, world);
   subscribeShopMessages(world.events, world);
   subscribeRoomMessages(world.events, world);
+  subscribeGrowthMessages(world.events, world);
   subscribeKnockbackMessages(world.events, world);
   subscribePoseForgetting(world.events, world);
   subscribeDebugMessages(world.events, io);
@@ -167,6 +169,8 @@ export function createServerWorld({
           isOwned: !!npc.state?.ownerId,
           /* Anything that fights carries gold; keepers and dummies that never fight don't */
           dropsGold: npc.behaviors?.fight !== false,
+          carried: (npc.inventory ?? []).filter(Boolean) as LootItem[],
+          carriedGold: npc.gold || 0,
         }
       );
     },

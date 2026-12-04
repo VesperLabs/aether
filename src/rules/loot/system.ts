@@ -12,6 +12,9 @@ interface MobDropInfo {
   isOwned?: boolean;
   /** It fights, so it carries gold. Critters and keepers don't. */
   dropsGold?: boolean;
+  /** What a looter picked up and was carrying: all of it falls where it died. */
+  carried?: LootItem[];
+  carriedGold?: number;
 }
 
 /** How the host game plugs into loot (the rules hold no state and do no I/O). */
@@ -61,14 +64,22 @@ function lootForMobKill(
     item,
     npcId: kill.mobId,
   }));
+  /* What it carried falls too, past the cap: it was someone's to begin with */
+  (mob?.carried ?? []).forEach((item, i) => {
+    const side = i % 2 === 0 ? 1 : -1;
+    const x = kill.x + side * DROP_SPREAD * (2 + Math.floor(i / 2));
+    items.push({ x, y: kill.y, item, npcId: kill.mobId });
+  });
   /* Gold is its own pile, on top of the item cap */
-  const gold = rollGoldDrop(
-    {
-      mobLevel: kill.mobLevel,
-      dropsGold: !!mob?.dropsGold && !kill.noExp,
-    },
-    hooks.rng,
-  );
+  const gold =
+    (mob?.carriedGold ?? 0) +
+    rollGoldDrop(
+      {
+        mobLevel: kill.mobLevel,
+        dropsGold: !!mob?.dropsGold && !kill.noExp,
+      },
+      hooks.rng,
+    );
   if (gold > 0) {
     items.push({ x: kill.x, y: kill.y + GOLD_OFFSET_Y, item: goldItem(gold), npcId: kill.mobId });
   }

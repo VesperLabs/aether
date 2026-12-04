@@ -37,7 +37,13 @@ export type NpcAction =
       extraMs?: number;
     }
   /** Wind up for `windupMs`, then cast an instant spell. */
-  | { type: "castSpell"; abilitySlot: string; ability: NpcAbility; windupMs: number };
+  | { type: "castSpell"; abilitySlot: string; ability: NpcAbility; windupMs: number }
+  /** Pick up a drop it stands at. */
+  | { type: "grab"; lootId: string }
+  /** Sell what it carries to the shopkeeper it stands next to. */
+  | { type: "sell"; npcId: string }
+  /** Walk through a door it stands at. */
+  | { type: "enterDoor"; doorName: string };
 
 /** How it casts `ability`: timed spells through a cast bar, instant ones after a tell. */
 export function planCast(

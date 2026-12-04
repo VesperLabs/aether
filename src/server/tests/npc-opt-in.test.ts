@@ -1,0 +1,92 @@
+// @vitest-environment node
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { ItemBuilder } from "@/content";
+import { nextDoorToward } from "@/rules/movement";
+import { moveCharacterToRoom } from "../actions";
+import { spawnLoot } from "../loot-adapter";
+import { checkBehaviorNeeds, growFromKills } from "../npc-opt-in";
+import { createServerDice } from "../server-dice";
+import { startTestServer, TEST_SEED, type TestServer } from "./test-server";
+
+/** NPCs that opt into looting, trading, travelling and growing, in a real world. */
+let server: TestServer;
+
+type Anything = any;
+
+const dice = createServerDice(TEST_SEED + 4);
+
+beforeAll(async () => {
+  server = await startTestServer();
+}, 60000);
+
+afterAll(() => server?.close());
+
+/** A peaceful NPC in `roomName` (the player's, by default) with these behaviors, the player watching from afar. */
+async function optedIn(behaviors: Record<string, unknown>, roomName?: string) {
+  const { socket, world, player } = await server.login("warrior");
+  const room = roomName ?? player.roomName;
+  if (room !== player.roomName) moveCharacterToRoom(player, room, { x: player.x, y: player.y });
+  /* A mob that walks about all day: not a keeper, a pet, or a critter that goes away at times */
+  const candidates = Object.values<Anything>(world.npcs).filter(
+    (n) => n.room?.name === room && !n.state.isDead && !n.talks && !n.state.ownerId,
+  );
+  const npc = candidates.find((n) => n.aggressive) ?? candidates[0];
+  npc.behaviors = { fight: false, wander: false, ...behaviors };
+  player.stats.hp = player.stats.maxHp = 100000;
+  return { socket, world, player, npc };
+}
+
+describe("opt-in behaviors", () => {
+  it("a looter walks to a drop and picks it up", async () => {
+    const { socket, world, npc } = await optedIn({ loot: {} });
+    const item = ItemBuilder.buildItem(dice, "linenRobe");
+    spawnLoot(world, npc.room.name, { x: npc.x + 40, y: npc.y, item });
+    await server.until(socket, () => npc.inventory.some((i: Anything) => i?.id === item?.id), {
+      maxMs: 20000,
+    });
+    expect(Object.values<Anything>(world.loots).some((l) => l.item?.id === item?.id)).toBe(false);
+  });
+
+  it("a trader sells what it carries to a shopkeeper in its room", async () => {
+    const keeper = Object.values<Anything>(server.world.npcs).find((n) => n.services?.shop);
+    const { socket, npc } = await optedIn({ loot: {}, trade: { sellWhen: 1 } }, keeper.room.name);
+    npc.inventory = [ItemBuilder.buildItem(dice, "linenRobe")];
+    npc.gold = 0;
+    await server.until(socket, () => npc.gold > 0, { maxMs: 30000 });
+    expect(npc.inventory.filter(Boolean)).toHaveLength(0);
+  });
+
+  it("a traveller walks through a door to the next map on its route", async () => {
+    const { socket, world, npc } = await optedIn({});
+    const here = npc.room.name;
+    const doorName = Object.keys(world.doors[here]).find((name) => {
+      const dest = world.doors[here][name].destMap;
+      return dest && world.rooms[dest] && nextDoorToward(world.doors, here, dest) === name;
+    });
+    const next = world.doors[here][doorName as string].destMap;
+    /* Put it by the door so the walk is short */
+    const door = world.doors[here][doorName as string];
+    Object.assign(npc, { x: door.centerPos.x + 30, y: door.centerPos.y });
+    npc.behaviors = { ...npc.behaviors, travel: { route: [here, next], stay: 0 } };
+    await server.until(socket, () => npc.room.name === next, { maxMs: 20000 });
+    expect(npc.roomName).toBe(next);
+  });
+
+  it("a growing NPC levels from its kills, and goes back to its level when it respawns", async () => {
+    const { npc, player } = await optedIn({ grow: {} });
+    const level = npc.baseStats.level;
+    player.stats.level = level + 5;
+    for (let i = 0; i < 20; i++)
+      growFromKills(npc, [{ type: "death", from: npc.id, to: player.id }]);
+    expect(npc.baseStats.level).toBeGreaterThan(level);
+    npc.setDead();
+    npc.state.deadTime = -Infinity;
+    npc.tryRespawn();
+    expect(npc.baseStats.level).toBe(level);
+  });
+
+  it("refuses an NPC that trades without looting", () => {
+    expect(() => checkBehaviorNeeds("pedlar", { trade: {} })).toThrow(/needs loot/);
+    expect(() => checkBehaviorNeeds("pedlar", { trade: {}, loot: {} })).not.toThrow();
+  });
+});

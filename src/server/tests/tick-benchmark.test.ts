@@ -5,7 +5,8 @@ import { startTestServer, type TestServer } from "./test-server";
 /**
  * Ms of work per server tick with every NPC room watched. Off by default; run with
  * `BENCH=1 npx vitest run src/server/tests/tick-benchmark.test.ts` and compare against the
- * baseline recorded in the PR that changes NPC code.
+ * baseline recorded in the PR that changes NPC code. `BENCH=opt-in` gives every NPC the opt-in
+ * behaviors too (loot, trade, travel, grow), for what they cost on top.
  */
 let server: TestServer;
 
@@ -35,6 +36,12 @@ describe.skipIf(!process.env.BENCH)("tick benchmark", () => {
       login.player.state.isDead = true;
     }
 
+    if (process.env.BENCH === "opt-in") {
+      for (const npc of Object.values<Anything>(world.npcs)) {
+        const optIns = { loot: {}, trade: {}, travel: { route: "roam", stay: 0 }, grow: {} };
+        npc.behaviors = { ...npc.behaviors, ...optIns };
+      }
+    }
     world.tickHealth.samples = [];
     const tickMs = world.tickHealth.targetTickMs;
     const works: number[] = [];
@@ -47,7 +54,7 @@ describe.skipIf(!process.env.BENCH)("tick benchmark", () => {
     const mean = works.reduce((sum, w) => sum + w, 0) / works.length;
     const p95 = works[Math.floor(works.length * 0.95)];
     console.log(
-      `tick benchmark: ${Object.keys(world.npcs).length} npcs, ${npcRooms.length} watched rooms, ` +
+      `tick benchmark (${process.env.BENCH}): ${Object.keys(world.npcs).length} npcs, ${npcRooms.length} watched rooms, ` +
         `${works.length} ticks, mean ${mean.toFixed(3)}ms, p95 ${p95.toFixed(3)}ms`,
     );
     expect(works.length).toBeGreaterThan(0);

@@ -1,4 +1,5 @@
 import type { BodyHabitat } from "../bodies/bodies";
+import type { MapName } from "../maps/renamed-maps";
 
 /*
  * What an actor can do, each with its options. Every actor starts with `DEFAULT_BEHAVIORS`; its
@@ -48,6 +49,41 @@ interface SkittishOptions {
   readonly speed?: number;
 }
 
+/*
+ * The opt-in behaviors below are in no actor's defaults. An NPC without them costs exactly what it
+ * did: the brain never scores them and nothing senses for them.
+ */
+
+interface GrowOptions {
+  /** Stops levelling here. Default: no cap. Growth is not saved: a respawn or restart resets it. */
+  readonly maxLevel?: number;
+}
+
+interface LootOptions {
+  /** Walks to drops this close, px. Default: `DEFAULT_LOOT_RANGE`. */
+  readonly range?: number;
+  /** What it picks up: `all` (default), only `gold`, or items of these types (`stackable`, `sword`…). */
+  readonly take?: "all" | "gold" | readonly string[];
+}
+
+/** How far a looter looks for drops unless its `loot` says otherwise, px. */
+export const DEFAULT_LOOT_RANGE = 200;
+
+interface TradeOptions {
+  /** Goes to sell once its bag is `full` (default), or once it carries this many items. */
+  readonly sellWhen?: "full" | number;
+}
+
+interface TravelOptions {
+  /** The maps it walks between, in order and looping, or `roam` to pick a door at random. */
+  readonly route: readonly MapName[] | "roam";
+  /** How long it stays in each map before moving on, ms. Default: `DEFAULT_TRAVEL_STAY`. */
+  readonly stay?: number;
+}
+
+/** How long a traveller stays in a map unless its `travel` says otherwise, ms. */
+export const DEFAULT_TRAVEL_STAY = 60_000;
+
 export interface BehaviorOptions {
   /** Fights foes. `false` never fights, not even back (training dummies). */
   fight: FightOptions;
@@ -57,7 +93,20 @@ export interface BehaviorOptions {
   guard: GuardOptions;
   /** Flees anyone who comes near, taking to another habitat if it has one (birds take off). */
   skittish: SkittishOptions;
+  /** Gains exp from what it kills and levels up, as a player does. */
+  grow: GrowOptions;
+  /** Picks up drops near it, any drop at all, players' too. Drops what it carries when it dies. */
+  loot: LootOptions;
+  /** Sells what it looted to the nearest shopkeeper in its room. Needs `loot`. */
+  trade: TradeOptions;
+  /** Walks through doors from map to map along its route. */
+  travel: TravelOptions;
 }
+
+/** The behaviors each one needs alongside it. */
+export const BEHAVIOR_NEEDS: { readonly [K in BehaviorId]?: readonly BehaviorId[] } = {
+  trade: ["loot"],
+};
 
 export type BehaviorId = keyof BehaviorOptions;
 

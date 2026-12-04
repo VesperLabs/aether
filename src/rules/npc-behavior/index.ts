@@ -10,7 +10,9 @@ export { calculateNpcAggroRange, decideAggro, isNpcAttackReady, isStillAggro } f
 export type { NpcPlayerView } from "./aggro";
 export { decideNpcAction, shouldRespawn } from "./decide";
 export { SKITTISH_ARRIVED } from "./constants";
+export { isSenseDue, type NpcSenses } from "./senses";
 export {
+  behaviorOptions,
   isNpcAggressive,
   isNpcSkittish,
   mergeBehaviors,
