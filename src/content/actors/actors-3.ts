@@ -73,7 +73,8 @@ export const actors3 = {
     state: { noWorldDrops: true },
     behaviors: { fight: { shootsOverWalls: true } },
     abilities: { "1": "waterSpit" },
-    baseStats: { level: 1 },
+    /* Spits cost mp: enough for a handful before it falls back to biting */
+    baseStats: { level: 1, maxMp: 25 },
   },
   hawkwing: {
     charClass: "rogue",
@@ -188,7 +189,8 @@ export const actors3 = {
     flavor:
       "The great serpent of the aqueducts. Its scales are worth a fortune, if you can live long enough to take one.",
     behaviors: { fight: { starts: "onSight" } },
-    baseStats: { level: 11, minFireDamage: 1, maxFireDamage: 2, fireResistance: 50 },
+    /* Its fireballs cost 12 mp: enough for six or so before it has to bite */
+    baseStats: { level: 11, minFireDamage: 1, maxFireDamage: 2, fireResistance: 50, maxMp: 25 },
     biome: "waterway",
     materials: [{ line: "hide", chance: 8 }],
     abilities: { "1": "fireball3" },
