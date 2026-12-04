@@ -14,6 +14,8 @@ import { subscribeNpcMessages } from "./npc-messages";
 import { subscribeCombatMessages } from "./combat-messages";
 import { subscribeLootMessages } from "./loot-messages";
 import { subscribePlayerSaves } from "./player-saves";
+import { subscribeShopMessages } from "./shop-stock";
+import { subscribeRoomMessages } from "./room-messages";
 import { subscribeKnockbackMessages, subscribePoseForgetting } from "./net/handlers/movement";
 import { subscribeDebugMessages } from "./debug-messages";
 import { Npc } from "./npc";
@@ -136,6 +138,8 @@ export function createServerWorld({
   subscribeCombatMessages(world.events, io);
   subscribeLootMessages(world.events, world);
   subscribePlayerSaves(world.events, world);
+  subscribeShopMessages(world.events, world);
+  subscribeRoomMessages(world.events, world);
   subscribeKnockbackMessages(world.events, world);
   subscribePoseForgetting(world.events, world);
   subscribeDebugMessages(world.events, io);

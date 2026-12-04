@@ -1,14 +1,8 @@
-import { broadcastPlayerJoin } from "@/server/net/room-broadcast";
 import type { ServerWorld } from "../../server-world";
 import type { Player } from "../../player";
-import { PLAYER_DEFAULT_SPAWN } from "../../auth/character-defaults";
 import { decodeWireDirection } from "@/network/sync";
-import { getRoomState } from "@/server/net/room-sync";
 import type { ParsedCommand } from "@/network";
 import { isThrowable } from "@/rules/capture";
-import { bringOwned } from "../../owned-npcs";
-import { addPlayerToRoom, removePlayerFromRoom } from "../../player-room";
-import { legacyUpdateMemberRoom } from "../../party-adapter";
 import type { CommandContext } from "@/server/net/command-context";
 import { findNearbyNpc } from "@/server/net/nearby-keeper";
 import {
@@ -17,24 +11,25 @@ import {
   DODGE_DISTANCE,
   checkMove,
   clampRewind,
-  doorArrival,
   grantMoveBudget,
   isDodging,
   isLunging,
-  isWithinDoorRange,
   startMoveTrack,
   type MoveTrack,
 } from "@/rules/movement";
 import { isInRoom } from "@/server/player-room";
-import { dropHeldCharge, faceCastAim } from "@/server/actions";
+import {
+  dropHeldCharge,
+  enterDoor as enterDoorAction,
+  faceCastAim,
+  moveCharacterToRoom,
+  respawn as respawnAction,
+} from "@/server/actions";
 import { isCastRooted } from "@/rules/combat";
 import type { GameEventBus } from "@/rules/world";
 
 /** The last accepted position of each player. Server moves (doors, respawn) restart it. */
 const moveTracks = new WeakMap<Player, MoveTrack>();
-
-const getDoor = (world: ServerWorld, roomName: string, doorName: string) =>
-  world?.doors?.[roomName]?.[doorName];
 
 export function playerInput(ctx: CommandContext, input: ParsedCommand<"playerInput">) {
   const { world, socketId } = ctx;
@@ -131,11 +126,15 @@ function forgetPoses(world: ServerWorld, id: string) {
   for (const room of Object.values(world.rooms)) room.poseHistory.forget(id);
 }
 
-/** Respawned npcs jump home, and owned ones left behind jump to their owner: forget where they stood. */
+/**
+ * Respawned npcs jump home, owned ones left behind jump to their owner, and characters moved
+ * through doors or respawned land elsewhere: forget where they stood.
+ */
 export function subscribePoseForgetting(bus: GameEventBus, world: ServerWorld) {
   const offs = [
     bus.on("npcRespawned", ({ npcId }) => forgetPoses(world, npcId)),
     bus.on("npcWarped", ({ npcId }) => forgetPoses(world, npcId)),
+    bus.on("characterMovedRoom", ({ characterId }) => forgetPoses(world, characterId)),
   ];
   return () => offs.forEach((off) => off());
 }
@@ -184,105 +183,19 @@ export function updateState(ctx: CommandContext, state: ParsedCommand<"updateSta
 }
 
 export function enterDoor(ctx: CommandContext, doorName: ParsedCommand<"enterDoor">) {
-  const { world, socketId } = ctx;
-  const player = world.players[socketId];
-  if (!player?.room || player.state.isDead) return;
-  const oldRoom = player.room.name;
-  const prev = getDoor(world, oldRoom, doorName);
-  if (!prev?.destMap || !prev.destDoor) return;
-  if (!isWithinDoorRange(player, prev)) return;
-  const destMap = prev.destMap;
-  const next = getDoor(world, destMap, prev.destDoor);
-  if (!next || !world.rooms[destMap]) return;
-  teleportPlayer(ctx, destMap, doorArrival(player, prev, next));
+  const player = ctx.world.players[ctx.socketId];
+  if (player) enterDoorAction(player, doorName);
 }
 
 /** Moves a player to a spot in any room, as a door does, and tells both rooms. */
-export function teleportPlayer(
-  ctx: CommandContext,
-  destMap: string,
-  { x, y }: { x: number; y: number },
-) {
-  const { world, actor, socketId } = ctx;
-  const player = world.players[socketId];
-  if (!player?.room || !world.rooms[destMap]) return;
-  const oldRoom = player.room.name;
-
-  if (oldRoom !== destMap) {
-    actor.leave(oldRoom);
-    actor.join(destMap);
-    actor.toOthers(oldRoom).emit("remove", socketId);
-    removePlayerFromRoom(world, socketId);
-    addPlayerToRoom(world, socketId, world.rooms[destMap]);
-  }
-
-  player.x = x;
-  player.y = y;
-  forgetPoses(world, socketId);
-  bringOwned(world, player);
-
-  /* Save the new room */
-  world.db.updateUserMapDetails(player);
-
-  broadcastPlayerJoin(world, destMap, player, {
-    lastTeleport: world.now(),
-  });
-
-  actor.emit("heroInit", {
-    ...getRoomState(world, destMap, socketId),
-    socketId,
-  });
-
-  // announce room has changed to the party
-  // TODO: need a better way of sending a persistant party state instead of this
-  legacyUpdateMemberRoom(world, player);
+export function teleportPlayer(ctx: CommandContext, destMap: string, to: { x: number; y: number }) {
+  const player = ctx.world.players[ctx.socketId];
+  if (player) moveCharacterToRoom(player, destMap, to);
 }
 
 export function respawn(ctx: CommandContext) {
-  const { world, actor, socketId } = ctx;
-  const player = world.players[socketId];
-  if (!player?.room || !player.state.isDead) return;
-  const oldRoom = player.room.name;
-  const { roomName: newRoom, x: newX, y: newY } = player?.spawn ?? PLAYER_DEFAULT_SPAWN;
-  player.state.isDead = false;
-  player.fillHpMp();
-
-  if (oldRoom !== newRoom) {
-    actor.leave(oldRoom);
-    actor.join(newRoom);
-    actor.toOthers(oldRoom).emit("remove", socketId);
-  }
-
-  removePlayerFromRoom(world, socketId);
-  addPlayerToRoom(world, socketId, world.rooms[newRoom]);
-
-  player.x = newX;
-  player.y = newY;
-  forgetPoses(world, socketId);
-  bringOwned(world, player);
-
-  /* Save the new room */
-  world.db.updateUserMapDetails(player);
-
-  broadcastPlayerJoin(world, newRoom, player, {
-    isRespawn: true,
-    lastTeleport: world.now(),
-  });
-
-  actor.emit(
-    "heroInit",
-    {
-      ...getRoomState(world, newRoom, socketId),
-      socketId,
-    },
-    { isRespawn: true },
-  );
-
-  // announce room has changed to the party
-  // TODO: need a better way of sending a persistant party state instead of this
-  legacyUpdateMemberRoom(world, player);
-
-  world.db.updateUser(world.players?.[socketId]);
+  const player = ctx.world.players[ctx.socketId];
+  if (player) respawnAction(player);
 }
 
 export function setSpawn(ctx: CommandContext, _spawn: ParsedCommand<"setSpawn">) {

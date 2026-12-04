@@ -8,7 +8,6 @@ import { canHitNpc, canHitPlayer } from "@/rules/spells";
 import type { Npc } from "./npc";
 import { sendHits, type ShotContact } from "./shot-impact";
 import { isAlly } from "./allegiance-adapter";
-import { updateCast, updateDoubleStrike } from "./actions";
 import { PLAYER_DEFAULT_SPAWN } from "./auth/character-defaults";
 import { entitiesInRoom } from "@/rules/world";
 import { expForMobKill, withExpGain } from "@/rules/stats";
@@ -77,8 +76,6 @@ export class Player extends ServerCharacter {
     }
   }
   update(time: number, delta: number) {
-    updateCast(this);
-    updateDoubleStrike(this);
     this.checkIsResting();
     this.expireBuffs();
     this.doRegen();

@@ -5,9 +5,10 @@ export {
   faceCastAim,
   releaseCast,
   startCast,
-  updateCast,
   type CharacterCast,
 } from "./casting";
-export { updateDoubleStrike } from "./double-strike";
+export { updateActions } from "./system";
 export type { AttackRequest, CastRequest } from "./swing";
 export { grab } from "./loot";
+export { moveItem } from "./shop";
+export { enterDoor, moveCharacterToRoom, respawn } from "./rooms";

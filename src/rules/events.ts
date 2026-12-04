@@ -159,6 +159,10 @@ export interface GameEvents {
   characterInventoryChanged: CharacterCarryChangedEvent;
   characterGoldChanged: CharacterCarryChangedEvent;
   characterLootGrabbed: CharacterLootGrabbedEvent;
+  /** A keeper's shelves changed (something sold), so everyone browsing them needs the new stock. */
+  shopStockChanged: { npcId: string };
+  /** A character was moved to another room, or another spot in its own (a door, a respawn). */
+  characterMovedRoom: { characterId: string; fromRoom: string; toRoom: string; isRespawn: boolean };
   npcRespawned: NpcRespawnedEvent;
   npcWentAway: NpcWentAwayEvent;
   /** An owned NPC left far behind appeared beside its owner, in the same room. */

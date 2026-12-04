@@ -1,3 +1,4 @@
+import { updateActions } from "./actions";
 import type { ServerWorld } from "./server-world";
 import {
   MAX_PUSH_SPEED,
@@ -181,6 +182,7 @@ export const serverSystems: Array<System<ServerWorld>> = [
   indexRooms,
   separateNpcs,
   keepActorsToTheirTimes,
+  updateActions,
   updateEntities,
   recordPoses,
   updateRooms,

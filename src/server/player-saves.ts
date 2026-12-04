@@ -10,6 +10,16 @@ export function subscribePlayerSaves(bus: GameEventBus, world: ServerWorld) {
     const player = world.players[characterId];
     if (player) world.db.updateUser(player);
   };
-  const offs = [bus.on("characterInventoryChanged", save), bus.on("characterGoldChanged", save)];
+  const offs = [
+    bus.on("characterInventoryChanged", save),
+    bus.on("characterGoldChanged", save),
+    /* Save the new room; a respawn saves the whole player, revived */
+    bus.on("characterMovedRoom", ({ characterId, isRespawn }) => {
+      const player = world.players[characterId];
+      if (!player) return;
+      world.db.updateUserMapDetails(player);
+      if (isRespawn) world.db.updateUser(player);
+    }),
+  ];
   return () => offs.forEach((off) => off());
 }
