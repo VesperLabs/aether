@@ -86,7 +86,11 @@ export class Npc extends Character {
   /** Always set: an NPC is always in some room, travellers in whichever they walked into. */
   declare room: RoomData;
   declare roomName: string;
-  constructor(world: ServerWorld, { equipment = {}, abilities = {}, ...args }: NpcArgs) {
+  constructor(
+    world: ServerWorld,
+    /* `quests` are the ones it hands out, for its services: never its own quest log */
+    { equipment = {}, abilities = {}, quests: offered, ...args }: NpcArgs,
+  ) {
     super(world, args);
     this.roomName = this.room?.name;
     this.name = args?.name;
@@ -97,9 +101,7 @@ export class Npc extends Character {
     this.abilities = buildEquipment(world.dice, abilities);
     this.talkingIds = [];
     /* What players get when they talk to it; empty for actors without those parts. */
-    this.services = buildServices(world.dice, world.quests, args);
-    /* The quests it hands out live in its services; its own log, for questing, starts empty */
-    this.quests = [];
+    this.services = buildServices(world.dice, world.quests, { ...args, quests: offered });
     this.shopEntries = args.shop;
     this.talks = !!args.dialogues;
     this.rng = createRng(seedFromString(String(this.id ?? this.name)));

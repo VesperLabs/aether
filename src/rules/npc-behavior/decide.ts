@@ -355,10 +355,13 @@ export function decideNpcAction(input: NpcBehaviorInput, rng: Rng): NpcDecision 
       now,
       stats: npc.stats,
     });
-    const standBand =
-      nextSpellBand ??
-      weaponBand ??
-      (keepsAway(npc) ? getLongestSpellBand(npc.abilities) : undefined);
+    // A hunter fights with its weapon, as a player does, casting when the foe is in range anyway:
+    // it never backs off to a spell's range, so it keeps after its prey
+    const standBand = isNpcHunter(npc)
+      ? weaponBand
+      : (nextSpellBand ??
+        weaponBand ??
+        (keepsAway(npc) ? getLongestSpellBand(npc.abilities) : undefined));
     const ctx: BehaviorContext = {
       input,
       target: targetPlayer,

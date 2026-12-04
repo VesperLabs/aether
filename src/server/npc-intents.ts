@@ -84,7 +84,7 @@ function chargeAttack(
     const { spellName, action: pose } = npc.getAttackActionName({ count });
     // Ranged shots aim from where they spawn, at where the target is now
     const castAngle = npc.hasRangedWeapon()
-      ? aimNpcShot(npc, targetPlayer, spellName)
+      ? aimNpcShot(npc, targetPlayer, spellName, leadRatio(targetPlayer))
       : Math.atan2(target.y - npc.y, target.x - npc.x);
     const direction = `${npc.direction}`;
     const swung = attack(npc, { count, direction, castAngle, heldMs: action.heldMs, target });
@@ -142,6 +142,9 @@ function windUpInstantSpell(
 export function aimAt(npc: Npc, target: ServerCharacter | undefined, spellName?: string) {
   if (!target) return 0;
   npc.faceTarget(target);
-  npc.state.lastAngle = aimNpcShot(npc, target, spellName as string);
+  npc.state.lastAngle = aimNpcShot(npc, target, spellName as string, leadRatio(target));
   return npc.state.lastAngle;
 }
+
+/** Players juke, so shots lead them a little (the default); NPCs never do, so all the way. */
+const leadRatio = (target: ServerCharacter) => (target.kind === "npc" ? 1 : undefined);

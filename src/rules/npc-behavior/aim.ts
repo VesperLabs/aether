@@ -43,9 +43,11 @@ export function aimNpcShot(
   npc: { x: number; y: number; bodyCenterY: number },
   target: CharacterShapeInput & { vx?: number; vy?: number },
   spellName: string,
+  /* How far it leads: a little at players, who can juke; all the way at NPCs, who never do */
+  ratio = NPC_AIM_LEAD_RATIO,
 ): number {
   const spell = getSpell(spellName);
   const { delivery } = spell;
   const projectileSpeed = "speed" in delivery ? delivery.speed : 0;
-  return getAimAngle(npc, target, { projectileSpeed, ratio: NPC_AIM_LEAD_RATIO });
+  return getAimAngle(npc, target, { projectileSpeed, ratio });
 }
