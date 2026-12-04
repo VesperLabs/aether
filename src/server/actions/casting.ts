@@ -37,8 +37,11 @@ export function faceCastAim(player: ServerCharacter) {
 export function startCast(
   player: ServerCharacter,
   abilitySlot: AbilitySlot,
-  /** An NPC's extra beat to dodge on a cast that lands on its own: AI pacing, not a rule. */
-  { extraMs = 0 } = {},
+  /**
+   * NPC pacing, not rules: `extraMs` is an extra beat to dodge on a cast that lands on its own;
+   * `showMs` is how long its bar fills when it lets go of a charged one early.
+   */
+  { extraMs = 0, showMs }: { extraMs?: number; showMs?: number } = {},
 ): boolean {
   const ability = player.getAbilityDetails(abilitySlot);
   const cast = beginCast(
@@ -60,7 +63,7 @@ export function startCast(
     characterId: player.characterId,
     roomName: cast.roomName,
     kind: "cast",
-    castMs: cast.landsAt - player.world.now(),
+    castMs: showMs ?? cast.landsAt - player.world.now(),
     isCharged: cast.isCharged,
   });
   return true;

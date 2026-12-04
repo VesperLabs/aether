@@ -25,7 +25,8 @@ export type NpcAction =
     }
   /**
    * Begin a timed spell. One that isn't charged lands on its own after its cast time plus
-   * `extraMs`; a charged one is let go after `windupMs`, as if held `heldMs`.
+   * `extraMs`; a charged one is let go after `windupMs`, as if held `heldMs`, its bar filling
+   * over exactly that so it never sits full.
    */
   | {
       type: "startCast";
@@ -54,9 +55,9 @@ export function planCast(
 ): NpcAction {
   const castMs = getCastTime(ability, npc.stats ?? {});
   if (castMs && isChargedAbility(ability)) {
-    /* Charged as far as its pattern says, held a beat longer to dodge */
+    /* Charged as far as its pattern says, let go the moment it gets there: never without a tell */
     const heldMs = getNpcCharge(npc, chargeStep) * castMs;
-    const windupMs = heldMs + NPC_EXTRA_CAST_TIME;
+    const windupMs = Math.max(NPC_WARNING_DELAY, heldMs);
     return { type: "startCast", abilitySlot, ability, isCharged: true, heldMs, windupMs };
   }
   if (castMs) {

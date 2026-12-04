@@ -28,13 +28,13 @@ describe("spell windups", () => {
     });
   });
 
-  it("a charged spell holds to its pattern's charge, plus a beat to dodge", () => {
-    // The default half charge of a 3000ms spell, held 1000ms longer than that
+  it("a charged spell lets go as soon as it reaches its pattern's charge", () => {
+    // The default half charge of a 3000ms spell, let go right there
     expect(windupFor({ cast: { castTime: 3000 }, effects: { damage: 1 } })).toMatchObject({
       type: "startCast",
       isCharged: true,
       heldMs: 1500,
-      windupMs: 2500,
+      windupMs: 1500,
     });
   });
 });

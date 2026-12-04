@@ -65,8 +65,6 @@ export const NPC_LUNGE_EXTRA_WINDUP = 250;
 /** NPCs take this much longer than players to cast a spell, so there is time to dodge it, in ms. */
 export const NPC_EXTRA_CAST_TIME = 1000;
 
-/** A pounce lands this far short of where it predicts the target will be, px. */
-export const NPC_POUNCE_STOP_SHORT = 6;
 /** Chasing a foe, an NPC speeds up to this share of its walk speed: still a little slower than a player. */
 export const NPC_CHASE_SPEED_RATIO = 1.2;
 /** A melee swing aims this far ahead of a moving target, ms. */

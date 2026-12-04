@@ -38,6 +38,5 @@ export type { Velocity } from "./steering";
 export { addThreat, decayThreat, pickThreatTarget, pruneThreat } from "./threat";
 export type { ThreatTable } from "./threat";
 export { subscribeThreat } from "./system";
-export { aimPounce } from "./pounce";
 export { getStepInDistance, getStepInVelocity } from "./step-in";
 export type { NpcNextSwing } from "./hand-reach";

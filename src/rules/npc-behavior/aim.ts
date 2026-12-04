@@ -1,3 +1,4 @@
+import type { Point } from "@/rules/world";
 import { getAimAngle, getSpell, type CharacterShapeInput } from "@/rules/spells";
 import {
   NPC_AIM_LEAD_RATIO,
@@ -5,9 +6,22 @@ import {
   NPC_CHASE_LEAD_RATIO,
   NPC_SWING_LEAD_MS,
 } from "./constants";
-import { aimPounce, predictPosition } from "./pounce";
 
-type Mover = { x: number; y: number; vx?: number; vy?: number };
+/** A moving body: where it is and how fast it goes, px/s. */
+interface Mover {
+  x: number;
+  y: number;
+  vx?: number;
+  vy?: number;
+}
+
+/** Where `target` will be in `ms`, if it keeps going the way it is. */
+function predictPosition(target: Mover, ms: number): Point {
+  return {
+    x: target.x + ((target.vx ?? 0) * ms) / 1000,
+    y: target.y + ((target.vy ?? 0) * ms) / 1000,
+  };
+}
 
 /** Where a melee NPC swings at: a beat ahead of a moving target, so a sidestep isn't a free dodge. */
 export const aimNpcSwing = (target: Mover) => predictPosition(target, NPC_SWING_LEAD_MS);
@@ -23,8 +37,7 @@ export function leadNpcChase(self: Mover, target: Mover, walkSpeed: number) {
 }
 
 /**
- * The angle an NPC fires `spellName` at `target`, leading them a little if they are moving. A
- * pounce leads them all the way, to where they will be as it lands.
+ * The angle an NPC fires `spellName` at `target`, leading them a little if they are moving.
  */
 export function aimNpcShot(
   npc: { x: number; y: number; bodyCenterY: number },
@@ -32,7 +45,6 @@ export function aimNpcShot(
   spellName: string,
 ): number {
   const spell = getSpell(spellName);
-  if (spell.pounces) return aimPounce(npc, target).angle;
   const { delivery } = spell;
   const projectileSpeed = "speed" in delivery ? delivery.speed : 0;
   return getAimAngle(npc, target, { projectileSpeed, ratio: NPC_AIM_LEAD_RATIO });

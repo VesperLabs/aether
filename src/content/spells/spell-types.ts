@@ -28,8 +28,6 @@ export interface SpellDefinition {
    * is then how far it has flown, bounces and all.
    */
   readonly ricochet?: Ricochet;
-  /** A dash that touches no one, carrying the caster to where the target will be. */
-  readonly pounces?: boolean;
   /**
    * Waits out only its own `cooldown`: not the caster's cast delay, nor the shared one after any
    * spell, and starts neither, so it goes between other spells (the dodge).

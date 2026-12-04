@@ -92,7 +92,8 @@ function beginTimedCast(
   aimAt(npc, targetPlayer, action.ability.base);
   npc.vx = 0;
   npc.vy = 0;
-  if (!startCast(npc, action.abilitySlot, { extraMs: action.extraMs })) return;
+  const showMs = action.isCharged ? action.windupMs : undefined;
+  if (!startCast(npc, action.abilitySlot, { extraMs: action.extraMs, showMs })) return;
   Object.assign(state, { isAiming: true, isAimingCast: true });
   afterWindup(npc, action.windupMs, targetPlayer?.id, () => {
     state.isAiming = false;

@@ -26,7 +26,7 @@ export interface CastRequest {
   castAngle?: number;
   charge?: number;
   isLanding?: boolean;
-  /** Who an NPC aims at: a pounce or lunge dashes to them. */
+  /** Who an NPC aims at: a lunge dashes to them. */
   target?: SpellTarget;
 }
 
