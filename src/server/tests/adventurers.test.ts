@@ -41,9 +41,9 @@ describe("adventurers", () => {
   it("spawn with the body and gear their actor gives them", async () => {
     const { socket } = await server.login();
     const joined = once(socket, "npcJoin");
-    const traveler = await spawn(socket, "traveler");
+    const adventurer = await spawn(socket, "adventurer");
     expect((await joined)[0].profile.race).toBe("human");
-    expect(traveler.equipment.handLeft?.key).toBe("hatchet");
+    expect(adventurer.equipment.handLeft?.key).toBe("hatchet");
   });
 
   it("one that guards stays where it spawned", async () => {
@@ -58,20 +58,39 @@ describe("adventurers", () => {
     expect(moving).toBe(false);
   });
 
-  it("one with only the default behaviors wanders off", async () => {
+  it("an adventurer goes about on its own", async () => {
     const { socket } = await server.login();
-    const traveler = await spawn(socket, "traveler");
-    const start = { x: traveler.x, y: traveler.y };
-    await server.until(socket, () => Math.hypot(traveler.x - start.x, traveler.y - start.y) > 4, {
-      maxMs: 30000,
-    });
+    const adventurer = await spawn(socket, "adventurer");
+    const start = { x: adventurer.x, y: adventurer.y };
+    await server.until(
+      socket,
+      () => Math.hypot(adventurer.x - start.x, adventurer.y - start.y) > 4,
+      {
+        maxMs: 30000,
+      },
+    );
+  });
+
+  it("each adventurer rolls its own look, and keeps it through a respawn", async () => {
+    const { socket } = await server.login();
+    expect((await cheat(socket, "/npc spawn adventurer wild 6")).type).toBe("system");
+    const crowd = Object.values<Anything>(server.world.npcs).filter(
+      (npc) => npc.name === "adventurer" && npc.state.isCheatSpawned,
+    );
+    const looks = new Set(crowd.map((npc) => JSON.stringify(npc.profile)));
+    expect(looks.size).toBeGreaterThan(1);
+    const [first] = crowd;
+    const look = JSON.stringify(first.profile);
+    first.setDead();
+    await server.until(socket, () => !first.state.isDead, { maxMs: 20000 });
+    expect(JSON.stringify(first.profile)).toBe(look);
   });
 
   it("come back by themselves after dying", async () => {
     const { socket } = await server.login();
-    const traveler = await spawn(socket, "traveler");
-    traveler.setDead();
-    await server.until(socket, () => !traveler.state.isDead, { maxMs: 20000 });
+    const adventurer = await spawn(socket, "adventurer");
+    adventurer.setDead();
+    await server.until(socket, () => !adventurer.state.isDead, { maxMs: 20000 });
   });
 
   it("a follower follows its owner", async () => {

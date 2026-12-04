@@ -19,6 +19,11 @@ export interface MobProfile {
   readonly race: BodyId;
   readonly gender?: "male" | "female";
   readonly tint?: string;
+  /**
+   * Each spawn rolls its own look (gender, skin, face, hair, whiskers) from what players can pick:
+   * a crowd of adventurers rather than one face. It keeps that look through respawns.
+   */
+  readonly randomLook?: boolean;
   /** Colors it may come in: each spawn picks one at random (butterflies). A map's `tint` wins. */
   readonly tints?: readonly string[];
   readonly scale?: number;

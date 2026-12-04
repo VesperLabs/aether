@@ -61,3 +61,23 @@ export function chooseAppearance(look: Appearance, choice: Appearance): Appearan
     ),
   });
 }
+
+/**
+ * A look picked at random from what the profile screen offers: gender, skin, face, hair and its
+ * colour, and whiskers on men. For NPCs that should look like any other newcomer.
+ */
+export function rollAppearance(rng: () => number): Appearance {
+  const o = APPEARANCE_OPTIONS;
+  const pick = <T>(list: readonly T[]) => list[Math.floor(rng() * list.length)] as T;
+  const gender = pick(o.gender);
+  return {
+    gender,
+    tint: pick(o.tint),
+    face: { texture: pick(o.faceTexture) },
+    hair: { texture: pick(o.hairTexture), tint: pick(o.hairTint) },
+    whiskers:
+      gender === "male"
+        ? { texture: pick(o.whiskersTexture), tint: pick(o.whiskersTint) }
+        : undefined,
+  };
+}

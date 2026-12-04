@@ -1,3 +1,4 @@
+import { rollAppearance } from "@/rules/character";
 import type { ServerWorld } from "./server-world";
 import { ItemBuilder, QuestBuilder, actors, isActorId, mapList, type Dice } from "@/content";
 import { createServerDice } from "./server-dice";
@@ -72,7 +73,8 @@ export function spawnNpc(
   const spawn = Object.fromEntries(properties.map((p) => [p.name, p.value]));
   /* A spawn's `walkRange` is its `wander` radius there, and its `tint` colors it over the actor's */
   const { walkRange, tint, ...state } = spawn;
-  const { tints, ...profile } = npc.profile;
+  const { tints, randomLook, ...actorProfile } = npc.profile;
+  const profile = randomLook ? { ...actorProfile, ...rollAppearance(world.rng) } : actorProfile;
   const rolled = tints?.length ? tints[Math.floor(world.rng() * tints.length)] : undefined;
   const chosenTint = typeof tint === "string" ? tint : rolled;
   world.npcs[id] = new Npc(world, {
