@@ -1,4 +1,4 @@
-import { readRef } from "@/content";
+import { readRef, type Quest, type QuestObjective } from "@/content";
 import { doorDistances } from "@/rules/movement";
 import { pickZone, zoneLevel, type NpcSenses } from "@/rules/npc-behavior";
 import type { Npc } from "./npc";
@@ -11,14 +11,7 @@ import type { ServerWorld } from "./server-world";
  * from a keeper who sells it. It only takes a quest it has a way to finish.
  */
 
-type Objective = {
-  type: string;
-  monster?: string;
-  keeper?: string;
-  item?: string;
-  amount?: number;
-};
-type QuestData = { id: string; level?: number; objectives?: Objective[] };
+type Objective = QuestObjective;
 
 /** What it is after on its quest, as of this sensing. */
 export interface QuestPlan {
@@ -47,15 +40,13 @@ const live = (world: ServerWorld) =>
 
 /** The keepers anywhere who hand out `questId`. */
 const giversOf = (world: ServerWorld, questId: string) =>
-  live(world).filter((keeper) =>
-    keeper.services?.quests?.some((q: QuestData) => q?.id === questId),
-  );
+  live(world).filter((keeper) => keeper.services?.quests?.some((q: Quest) => q?.id === questId));
 
 /** Actors that drop `itemKey`, by name. */
 function droppersOf(world: ServerWorld, itemKey: string) {
   const names = new Set<string>();
   for (const npc of live(world)) {
-    if (npc.drops?.some((drop) => readRef(drop.item as never).key === itemKey)) names.add(npc.name);
+    if (npc.drops?.some((drop) => readRef(drop.item).key === itemKey)) names.add(npc.name);
   }
   return [...names];
 }
@@ -106,8 +97,8 @@ export function senseQuest(npc: Npc): QuestPlan {
 /** Its next step on the quest it has. */
 function workOn(npc: Npc, questId: string): QuestPlan {
   const { world } = npc;
-  const quest = world.quests?.[questId] as QuestData | undefined;
-  const status = quest && npc.getPlayerQuestStatus(quest as never);
+  const quest = world.quests?.[questId];
+  const status = quest && npc.getPlayerQuestStatus(quest);
   if (!quest || !status) return NOTHING;
   const objectives = quest.objectives ?? [];
   const keep = objectives.flatMap((o) => (o.type === "item" && o.item ? [o.item] : []));
@@ -166,7 +157,7 @@ function findQuest(npc: Npc): QuestPlan {
   for (const keeper of live(world)) {
     const away = hops[keeper.room.name];
     if (away === undefined) continue;
-    for (const quest of (keeper.services?.quests ?? []) as (QuestData | undefined)[]) {
+    for (const quest of (keeper.services?.quests ?? []) as (Quest | undefined)[]) {
       if (!quest || !canTake(npc, quest)) continue;
       const distance = Math.hypot(keeper.x - npc.x, keeper.y - npc.y);
       if (!best || away < best.hops || (away === best.hops && distance < best.distance)) {
@@ -183,8 +174,8 @@ function findQuest(npc: Npc): QuestPlan {
 }
 
 /** A quest at most a level over its own, not taken before, that it has a way to finish. */
-function canTake(npc: Npc, quest: QuestData) {
-  if (!quest.objectives?.length || npc.getPlayerQuestStatus(quest as never)) return false;
+function canTake(npc: Npc, quest: Quest) {
+  if (!quest.objectives?.length || npc.getPlayerQuestStatus(quest)) return false;
   if ((quest.level ?? 1) > npc.stats.level + QUEST_LEVEL_REACH) return false;
   return quest.objectives.every((objective) => canDo(npc.world, objective));
 }

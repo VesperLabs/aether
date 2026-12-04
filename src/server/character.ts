@@ -18,7 +18,13 @@ import {
   applyExpireBuffs,
   applyRegen,
 } from "./character-buffs";
-import { getPlayerQuests, markKeeperObjectivesReady, nextNpcKillCount } from "@/rules/quests";
+import {
+  getPlayerQuests,
+  markKeeperObjectivesReady,
+  nextNpcKillCount,
+  type PlayerQuestRecord,
+} from "@/rules/quests";
+import type { Quest } from "@/content";
 import { applyAcceptQuest, applyCompleteQuest } from "./character-quests";
 import { calculateNextMaxExp, classAttributes } from "@/rules/stats";
 import type { ElementalDamages } from "@/rules/combat";
@@ -262,7 +268,7 @@ export class ServerCharacter extends CharacterModel {
   addQuest(quest: Quest) {
     applyAcceptQuest(this, quest);
   }
-  updateChatQuests(npcName: string): Array<PlayerQuest> {
+  updateChatQuests(npcName: string): PlayerQuestRecord[] {
     this.quests = markKeeperObjectivesReady(this.quests, this.world.quests, npcName);
     return this.quests;
   }
