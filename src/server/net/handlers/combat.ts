@@ -36,9 +36,16 @@ export function attack(
 
   /* Others draw the shot with its id and pierce; the shooter's own is already flying, so it's told */
   const { pierces, shotId } = swung;
-  actor
-    .toOthers(player?.roomName)
-    .emit("playerAttack", { socketId, count, direction, castAngle, abilitySlot, shotId, pierces });
+  world.events.emit("characterAttacked", {
+    characterId: player.characterId,
+    roomName: player.roomName,
+    count: count ?? 1,
+    direction: direction ?? undefined,
+    castAngle: castAngle ?? undefined,
+    abilitySlot: abilitySlot ?? undefined,
+    shotId,
+    pierces,
+  });
   if (shotId && shotKey != null)
     actor.emit("shotFired", { shotKey, shotId, pierces: pierces || undefined });
 }
@@ -47,7 +54,7 @@ export function castSpell(
   ctx: CommandContext,
   { abilitySlot, castAngle }: ParsedCommand<"castSpell"> = {},
 ) {
-  const { world, actor, socketId } = ctx;
+  const { world, socketId } = ctx;
   const player = world.players[socketId];
   if (!isInRoom(player)) return;
   /* Timed spells only fire through startCast. Instant ones cut in, even mid-cast: they drop a
@@ -63,7 +70,12 @@ export function castSpell(
   if (player.pendingCast) dropHeldCharge(player, world.now());
   // A lunge carries the player further than walking; their client moves them through it
   if (player.state.lungeAt !== lungeAt) grantLungeMove(player);
-  actor.toOthers(player?.roomName).emit("playerCastSpell", { socketId, abilitySlot, castAngle });
+  world.events.emit("characterCast", {
+    characterId: player.characterId,
+    roomName: player.roomName,
+    abilitySlot: abilitySlot ?? 0,
+    castAngle: castAngle ?? 0,
+  });
 }
 
 export function startCast(ctx: CommandContext, { abilitySlot }: ParsedCommand<"startCast">) {

@@ -18,12 +18,15 @@ export function hasCastTime(player: Player, abilitySlot: AbilitySlot | undefined
 
 /** Only the sender hears it, so a client waiting on a cast it won't get is freed without telling the room. */
 export function emitCastRefused(player: Player) {
-  player.world.io.to(player.socketId).emit("playerCastCancelled", { socketId: player.socketId });
+  player.world.io.to(player.socketId).emit("characterCastCancelled", { id: player.socketId });
 }
 
 function emitCancelled(player: Player) {
   if (!player.roomName) return;
-  player.world.io.to(player.roomName).emit("playerCastCancelled", { socketId: player.socketId });
+  player.world.events.emit("characterCastCancelled", {
+    characterId: player.characterId,
+    roomName: player.roomName,
+  });
 }
 
 /** Mid-cast the body faces the aim: the server sets it, so everyone sees the same caster. */
@@ -50,8 +53,10 @@ export function startCast(player: Player, abilitySlot: AbilitySlot) {
   if (!cast?.roomName) return emitCastRefused(player);
   player.pendingCast = cast;
   faceCastAim(player);
-  player.world.io.to(cast.roomName).emit("playerCastStarted", {
-    socketId: player.socketId,
+  player.world.events.emit("characterCastStarted", {
+    characterId: player.characterId,
+    roomName: cast.roomName,
+    kind: "cast",
     castMs: cast.landsAt - player.world.now(),
     isCharged: cast.isCharged,
   });
@@ -66,8 +71,10 @@ export function dropHeldCharge(player: Player, now: number) {
   const cast = player.pendingCast;
   if (!cast || !player.roomName) return;
   player.pendingCast = restartCast(cast, now);
-  player.world.io.to(player.roomName).emit("playerCastStarted", {
-    socketId: player.socketId,
+  player.world.events.emit("characterCastStarted", {
+    characterId: player.characterId,
+    roomName: player.roomName,
+    kind: "cast",
     castMs: cast.landsAt - cast.startedAt,
     isCharged: cast.isCharged,
   });
@@ -119,7 +126,10 @@ function landCast(player: Player, charge?: number) {
     return emitCancelled(player);
   }
   if (!player.roomName) return;
-  player.world.io
-    .to(player.roomName)
-    .emit("playerCastLanded", { socketId: player.socketId, abilitySlot, castAngle });
+  player.world.events.emit("characterCastLanded", {
+    characterId: player.characterId,
+    roomName: player.roomName,
+    abilitySlot,
+    castAngle,
+  });
 }

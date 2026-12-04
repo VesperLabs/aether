@@ -302,7 +302,12 @@ export class Npc extends Character {
         abilitySlot: slot,
       });
 
-    world.events.emit("npcCast", { npcId: id, roomName: room.name, abilitySlot, castAngle });
+    world.events.emit("characterCast", {
+      characterId: id,
+      roomName: room.name,
+      abilitySlot,
+      castAngle,
+    });
   }
   intendCastSpell(
     action: Extract<NpcAction, { type: "cast" }>,
@@ -353,8 +358,8 @@ export class Npc extends Character {
       castAngle,
     });
 
-    world.events.emit("npcAttacked", {
-      npcId: id,
+    world.events.emit("characterAttacked", {
+      characterId: id,
       roomName: room.name,
       count,
       direction,

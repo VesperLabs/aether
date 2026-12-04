@@ -44,6 +44,10 @@ export class ServerCharacter extends CharacterModel {
     this.initCharacter(args, world.now);
     this.room = args?.room;
   }
+  /** Who this is in events and messages: a player's socket id, an NPC's id. */
+  get characterId(): string {
+    return this.kind === "player" ? this.socketId : this.id;
+  }
   /** Runs once per tick. Players and NPCs override it. */
   update(_time: number, _delta: number) {}
   destroy(_fromScene?: boolean) {}

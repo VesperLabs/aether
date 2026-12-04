@@ -182,8 +182,13 @@ export interface ServerToClientEvents {
   spellHitShapes: (payload: { spell: Shape; victim: Box }) => void;
 
   /* Combat */
-  playerAttack: (payload: {
-    socketId: string;
+  /*
+   * Every character's actions share one set of messages: `id` is a player's socket id or an NPC's
+   * id, and the client finds the sprite either way.
+   */
+  /** A swing, or an attack ability. Not sent to the swinger, whose client drew it already. */
+  characterAttack: (payload: {
+    id: string;
     count?: number | null;
     direction?: string | null;
     castAngle?: number | null;
@@ -197,46 +202,35 @@ export interface ServerToClientEvents {
   shotFired: (payload: { shotKey: number; shotId: string; pierces?: number }) => void;
   /** Another player started a dodge roll along `angle` (radians). */
   playerDodge: (payload: { socketId: string; angle: number }) => void;
-  playerCastSpell: (payload: {
-    socketId: string;
+  /** An instant spell. Not sent to the caster, whose client drew it already. */
+  characterCastSpell: (payload: {
+    id: string;
     abilitySlot?: number | string | null;
     castAngle?: number | null;
   }) => void;
-  /** A player began a timed spell; it lands in `castMs` unless cancelled. */
-  playerCastStarted: (payload: { socketId: string; castMs: number; isCharged?: boolean }) => void;
-  playerCastCancelled: (payload: { socketId: string }) => void;
+  /**
+   * A timed spell, or an NPC's windup before a swing (`kind: "attack"`), began: it lands in `castMs`
+   * unless cancelled. A charged one holds full until let go.
+   */
+  characterCastStarted: (payload: {
+    id: string;
+    kind: "attack" | "cast";
+    castMs: number;
+    isCharged?: boolean;
+    targetId?: string;
+    abilitySlot?: string;
+  }) => void;
+  characterCastCancelled: (payload: { id: string }) => void;
   /** A timed spell finished casting and fired. */
-  playerCastLanded: (payload: {
-    socketId: string;
+  characterCastLanded: (payload: {
+    id: string;
     abilitySlot: number | string;
     castAngle: number;
   }) => void;
   /** Something started in flight in the room: a spell on its own. */
   effectStarted: (effect: EffectWire) => void;
-  npcAttack: (payload: {
-    id: string;
-    count?: number;
-    direction?: string;
-    castAngle?: number;
-    /** The shot it loosed, if it flies (see `playerAttack`). */
-    shotId?: string;
-  }) => void;
-  /** An NPC began winding up; its attack or spell lands in `windupMs`. */
-  npcWindup: (payload: {
-    id: string;
-    kind: "attack" | "cast";
-    targetId?: string;
-    abilitySlot?: string;
-    windupMs: number;
-  }) => void;
-  npcWindupCancelled: (payload: { id: string }) => void;
-  npcCastSpell: (payload: {
-    id: string;
-    abilitySlot?: number | string;
-    castAngle?: number;
-  }) => void;
-  /** A player's hp or mp changed by `amount`. The total itself comes with the tick (`v`). */
-  modifyPlayerStat: (payload: { socketId: string; type: string; amount: number }) => void;
+  /** A character's hp or mp changed by `amount`. The total itself comes with the tick (`v`). */
+  characterStatChanged: (payload: { id: string; type: string; amount: number }) => void;
   assignDamage: (hits: HitMessage[]) => void;
 
   /* Social */

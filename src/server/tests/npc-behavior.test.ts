@@ -10,7 +10,7 @@ type Anything = any;
 async function login(charClass: string) {
   const { socket, world, player } = await server.login(charClass);
   const attacks: Anything[] = [];
-  socket.on("npcAttack", (payload: Anything) => attacks.push(payload));
+  socket.on("characterAttack", (payload: Anything) => attacks.push(payload));
   return { socket, world, player, attacks };
 }
 

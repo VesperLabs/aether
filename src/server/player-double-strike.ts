@@ -28,12 +28,16 @@ export function updateDoubleStrike(player: Player) {
   const strike = pending.get(player);
   if (!strike || player.world.now() < strike.at) return;
   pending.delete(player);
-  const { roomName, socketId } = player;
+  const { roomName, characterId } = player;
   const swung = player.doAttack(strike.request);
   if (!swung || !roomName) return;
   const { count, direction, castAngle } = strike.request;
-  player.world.io
-    .to(roomName)
-    .except(socketId)
-    .emit("playerAttack", { socketId, count, direction, castAngle, ...swung });
+  player.world.events.emit("characterAttacked", {
+    characterId,
+    roomName,
+    count: count ?? 1,
+    direction: direction ?? undefined,
+    castAngle: castAngle ?? undefined,
+    ...swung,
+  });
 }

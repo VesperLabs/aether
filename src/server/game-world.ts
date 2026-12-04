@@ -11,6 +11,7 @@ import { addRoom, createRoom, createWorld } from "@/rules/world";
 import { createTickHealth } from "./tick-health";
 import { spawnLoot } from "./loot-adapter";
 import { subscribeNpcMessages } from "./npc-messages";
+import { subscribeCombatMessages } from "./combat-messages";
 import { subscribeKnockbackMessages, subscribePoseForgetting } from "./net/handlers/movement";
 import { subscribeDebugMessages } from "./debug-messages";
 import { Npc } from "./npc";
@@ -130,6 +131,7 @@ export function createServerWorld({
   if (mapNpcs) for (const room of Object.values(world.rooms)) spawnNpcs(world, room);
 
   subscribeNpcMessages(world.events, io);
+  subscribeCombatMessages(world.events, io);
   subscribeKnockbackMessages(world.events, world);
   subscribePoseForgetting(world.events, world);
   subscribeDebugMessages(world.events, io);

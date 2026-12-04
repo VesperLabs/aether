@@ -153,8 +153,9 @@ export class Player extends ServerCharacter {
     if (cost > 0) {
       this.modifyStat(statType, -cost);
       if (!this.roomName) return;
-      this.world.io.to(this.roomName).emit("modifyPlayerStat", {
-        socketId: this.socketId,
+      this.world.events.emit("characterStatChanged", {
+        characterId: this.characterId,
+        roomName: this.roomName,
         type: statType,
         amount: -cost,
       });
