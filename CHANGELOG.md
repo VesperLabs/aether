@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.87.0](https://github.com/VesperLabs/aether/compare/v0.86.1...v0.87.0) (2026-12-04)
+
+
+### Features
+
+* npcs act through players' actions, and adventurers that live like players ([#475](https://github.com/VesperLabs/aether/issues/475)) ([aa4280f](https://github.com/VesperLabs/aether/commit/aa4280fca6d47d7e52c5b3a7919417f259b5e871))
+
 ## [0.86.1](https://github.com/VesperLabs/aether/compare/v0.86.0...v0.86.1) (2026-12-02)
 
 
