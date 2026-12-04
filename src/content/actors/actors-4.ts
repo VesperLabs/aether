@@ -25,6 +25,7 @@ export const actors4 = {
       trade: {},
       travel: { route: "roam", stay: 20_000 },
       grow: {},
+      party: {},
     },
   },
 } as const satisfies Readonly<Record<string, ActorDefinition>>;

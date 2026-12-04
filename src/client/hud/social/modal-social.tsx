@@ -5,11 +5,13 @@ import { PlayerSearch } from "./player-search";
 
 /** Your party and anyone who's invited you, then a search box for everyone else. */
 export const ModalSocial = () => {
-  const { setTabSocial, zoom, bottomOffset, hero, party, partyInvites, players } = useAppContext();
+  const { setTabSocial, zoom, bottomOffset, hero, party, partyInvites, players, adventurers } =
+    useAppContext();
+  /* Adventurers are invited as players are */
+  const roster = [...(players ?? []), ...(adventurers ?? [])];
   const scale = Math.max(1, Number(zoom) || 1);
   const partyIds = party?.members?.map((p: SocialPlayer) => p?.id) ?? [];
-  const otherPlayers =
-    players?.filter((p) => !partyIds.includes(p?.id) && hero?.id !== p?.id) ?? [];
+  const otherPlayers = roster.filter((p) => !partyIds.includes(p?.id) && hero?.id !== p?.id);
   const inviters = otherPlayers.filter((p) =>
     partyInvites?.some((invite) => invite?.inviter?.id === p?.id),
   );

@@ -14,6 +14,7 @@ import { findNearbyNpc } from "@/server/net/nearby-keeper";
 import { isInRoom } from "@/server/player-room";
 import { acceptQuest as acceptQuestAction, turnInQuest } from "@/server/actions";
 import { restockIfNewDay, restockInMs } from "@/server/shop-stock";
+import { joinParty } from "@/server/npc-party";
 
 export function chatNpc(ctx: CommandContext, { npcId }: ParsedCommand<"chatNpc"> = {}) {
   const { world, actor, socketId } = ctx;
@@ -70,6 +71,15 @@ export function inviteToParty(
   ctx: CommandContext,
   inviteeSocketId: ParsedCommand<"inviteToParty">,
 ) {
+  /* An adventurer answers at once, joining as a player who accepted would */
+  const npc = ctx.world.npcs[inviteeSocketId];
+  const player = ctx.world.players[ctx.socketId];
+  if (npc && player) {
+    if (!joinParty(npc, player, ctx.actor)) {
+      ctx.actor.emit("message", { type: "error", message: "They won't join you." });
+    }
+    return;
+  }
   legacyInviteToParty(ctx.world, ctx.socketId, ctx.actor, inviteeSocketId);
 }
 

@@ -109,6 +109,8 @@ export class Npc extends Character {
     this.leaderName = (this.state as { leader?: string }).leader;
     this.behaviors = args.behaviors;
     checkBehaviorNeeds(this.name, this.behaviors);
+    /* Shown in the party screen to invite, as a player is */
+    if (this.behaviors?.party) (this.state as { joinsParty?: boolean }).joinsParty = true;
     this.habitat = npcHabitat(this, (this.actorHabitat = args.habitat));
     this.calculateStats(true);
   }

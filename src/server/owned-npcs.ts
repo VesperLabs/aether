@@ -6,6 +6,7 @@ import type { Npc } from "./npc";
 import type { Player } from "./player";
 import type { ServerWorld } from "./server-world";
 import { moveNpc } from "./npc-room";
+import { isPartyMember, release } from "./npc-party";
 
 /*
  * Owned NPCs: ones a player owns, of two kinds. A *pet* was caught: it has a slot and is saved
@@ -137,9 +138,16 @@ export const keepOwnedNear: System<ServerWorld> = (world) => {
       continue;
     }
     if (!npc.state.ownerId) continue;
+    /* An adventurer whose party broke up goes back to adventuring */
+    if (isPartyMember(npc) && !npc.partyId) {
+      release(npc);
+      continue;
+    }
     const owner = world.players[npc.state.ownerId];
     if (!owner) {
-      removeNpc(npc);
+      /* An adventurer in their party goes back to adventuring; anything else leaves with them */
+      if (isPartyMember(npc)) release(npc);
+      else removeNpc(npc);
       continue;
     }
     const room = owner.roomName ? world.rooms[owner.roomName] : undefined;

@@ -7,6 +7,7 @@ interface HeroSyncDeps {
   addMessage: (payload: ChatMessage) => void;
   setMessages: React.Dispatch<React.SetStateAction<ChatMessage[]>>;
   setPlayers: React.Dispatch<React.SetStateAction<Array<HudCharacter>>>;
+  setAdventurers: React.Dispatch<React.SetStateAction<Array<HudCharacter>>>;
   setHero: React.Dispatch<React.SetStateAction<HudCharacter | null>>;
   setIsLoggedIn: React.Dispatch<React.SetStateAction<boolean>>;
   setUserSettings: React.Dispatch<React.SetStateAction<UserSettings>>;
@@ -20,6 +21,7 @@ export function createHeroSyncHandlers({
   addMessage,
   setMessages,
   setPlayers,
+  setAdventurers,
   setHero,
   setIsLoggedIn,
   setUserSettings,
@@ -46,6 +48,7 @@ export function createHeroSyncHandlers({
     //TODO: get rid of this session storage reference. i think we can just use a state callback here
     sessionStorage.setItem("socketId", socketId);
     setPlayers(players);
+    setAdventurers(payload.npcs.filter(joinsParty) as HudCharacter[]);
     setHero(player);
     if (args?.isLogin) {
       /* Whatever the room said while we watched from the login screen */
@@ -113,5 +116,29 @@ export function createHeroSyncHandlers({
     }
   };
 
-  return { onPlayerJoin, onPlayerLeave, onHeroInit, onBuffUpdate, onPlayerUpdate, onLootGrabbed };
+  /* Adventurers in the room can be invited to a party, so the social screen lists them */
+  const onNpcJoin: Handlers["npcJoin"] = (npc) => {
+    if (!joinsParty(npc)) return;
+    setAdventurers((prev) =>
+      prev.some((a) => a.id === npc.id) ? prev : prev.concat(npc as HudCharacter),
+    );
+  };
+  const onNpcRemove: Handlers["npcRemove"] = (id) => {
+    setAdventurers((prev) => prev.filter((a) => a.id !== id));
+  };
+
+  return {
+    onPlayerJoin,
+    onPlayerLeave,
+    onHeroInit,
+    onBuffUpdate,
+    onPlayerUpdate,
+    onLootGrabbed,
+    onNpcJoin,
+    onNpcRemove,
+  };
 }
+
+/** An NPC that joins a player's party when invited (an adventurer). */
+const joinsParty = (npc: { state?: unknown }) =>
+  !!(npc.state as { joinsParty?: boolean } | undefined)?.joinsParty;

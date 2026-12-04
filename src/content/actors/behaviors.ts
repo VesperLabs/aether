@@ -137,6 +137,11 @@ export interface BehaviorOptions {
    * `travel`) and turns them in for the rewards. Needs `hunt`.
    */
   quest: Record<string, never>;
+  /**
+   * Joins a player who asks (`/recruit`) for a while: it follows them and fights their fights, its
+   * kills theirs, until they `/dismiss` it or leave. Then it goes back to what it was doing.
+   */
+  party: Record<string, never>;
   /** Sells what it looted to the nearest shopkeeper in its room. Needs `loot`. */
   trade: TradeOptions;
   /** Walks through doors from map to map along its route. */

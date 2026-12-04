@@ -8,7 +8,7 @@ import { checkBehaviorNeeds, growFromKills } from "../npc-opt-in";
 import { equipUpgrades } from "../npc-equip";
 import { senseQuest } from "../npc-quests";
 import { createServerDice } from "../server-dice";
-import { startTestServer, TEST_SEED, type TestServer } from "./test-server";
+import { once, startTestServer, TEST_SEED, type TestServer } from "./test-server";
 
 /** NPCs that opt into looting, trading, travelling and growing, in a real world. */
 let server: TestServer;
@@ -251,6 +251,30 @@ describe("opt-in behaviors", () => {
     npc.stats.hp = npc.stats.maxHp;
     await server.until(socket, () => !!npc.threatTargetId(), { maxMs: 3000 });
     expect(npc.threatTargetId()).toBe(lonely.id);
+  });
+
+  it("an adventurer invited to your party joins at once, and goes its way when the party ends", async () => {
+    const { socket, player, world, npc } = await optedIn({
+      hunt: {},
+      quest: {},
+      party: {},
+      fight: {},
+    });
+    /* Set as an adventurer spawns; this one was given its behaviors after */
+    npc.state.joinsParty = true;
+    const joined = once(socket, "partyUpdate");
+    socket.emit("inviteToParty", npc.id);
+    await joined;
+    await server.run(socket, 50);
+    expect(npc.partyId).toBe(player.partyId);
+    expect(npc.state.ownerId).toBe(socket.id);
+    expect(npc.behaviors.quest).toBeFalsy();
+    expect(world.partyState.parties[0]?.members?.length ?? 0).toBeGreaterThan(0);
+    socket.emit("partyLeave");
+    await server.run(socket, 100);
+    expect(npc.state.ownerId).toBeFalsy();
+    expect(npc.partyId).toBeFalsy();
+    expect(npc.behaviors.quest).toBeTruthy();
   });
 
   it("refuses an NPC that trades without looting", () => {

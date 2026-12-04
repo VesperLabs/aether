@@ -29,7 +29,6 @@ export class Player extends ServerCharacter {
   public spawn?: SpawnPoint;
   public userSettings?: UserSettings;
   public pets: PetSlots; // caught and saved to the account (`pets`)
-  public partyId?: string | null;
   /** Who last whispered this player, for `/reply`. */
   public lastWhisperFrom?: string;
   constructor(world: ServerWorld, args: PlayerArgs) {

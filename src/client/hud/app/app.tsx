@@ -73,6 +73,7 @@ export function App({ socket, peer, debug, game, hasTicket }: AppProps) {
   const [partyInvites, setPartyInvites] = useState<Array<PartyInvite>>([]);
   const [party, setParty] = useState<PartyMessage | null>();
   const [players, setPlayers] = useState<Array<HudCharacter>>([]);
+  const [adventurers, setAdventurers] = useState<Array<HudCharacter>>([]);
   const [isConnected, setIsConnected] = useState(true);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
@@ -122,16 +123,25 @@ export function App({ socket, peer, debug, game, hasTicket }: AppProps) {
     setMessages((prev) => [...prev, { ...payload, timestamp: Date.now() }]);
   };
 
-  const { onPlayerJoin, onPlayerLeave, onHeroInit, onBuffUpdate, onPlayerUpdate, onLootGrabbed } =
-    createHeroSyncHandlers({
-      addMessage,
-      setMessages,
-      setPlayers,
-      setHero,
-      setIsLoggedIn,
-      setUserSettings,
-      setCheats,
-    });
+  const {
+    onPlayerJoin,
+    onPlayerLeave,
+    onHeroInit,
+    onBuffUpdate,
+    onPlayerUpdate,
+    onLootGrabbed,
+    onNpcJoin,
+    onNpcRemove,
+  } = createHeroSyncHandlers({
+    addMessage,
+    setMessages,
+    setPlayers,
+    setAdventurers,
+    setHero,
+    setIsLoggedIn,
+    setUserSettings,
+    setCheats,
+  });
 
   const { onDoubleClickItem, onDropItem } = createItemEventHandlers({
     hero,
@@ -214,6 +224,8 @@ export function App({ socket, peer, debug, game, hasTicket }: AppProps) {
     message: (message) => addMessage(message as ChatMessage), // called without one when there is nothing to say
     playerJoin: onPlayerJoin,
     remove: onPlayerLeave,
+    npcJoin: onNpcJoin,
+    npcRemove: onNpcRemove,
     partyInvite: onPartyInvite,
     partyUpdate: onPartyUpdate,
     updateUserSetting: onUpdateUserSetting,
@@ -301,6 +313,7 @@ export function App({ socket, peer, debug, game, hasTicket }: AppProps) {
           cooldowns,
           bagState,
           players,
+          adventurers,
           tabSocial,
           tabQuests,
           tabAbilities,

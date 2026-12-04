@@ -52,6 +52,8 @@ describe("adventurers", () => {
     };
     expect(adventurer.equipment.handRight?.key).toBe(kit[adventurer.charClass]);
     expect(adventurer.abilities[1]).toBeTruthy();
+    /* Listed in the party screen, to invite */
+    expect((await joined)[0].state.joinsParty).toBe(true);
   });
 
   it("one that guards stays where it spawned", async () => {

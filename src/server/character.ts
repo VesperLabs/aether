@@ -60,6 +60,8 @@ export class ServerCharacter extends CharacterModel {
   nid!: number;
   /** How far behind the server this character sees others: players report it, npcs see live. */
   viewLagMs = 0;
+  /** The party it is in: players', and adventurers who joined one. */
+  partyId?: string | null;
   /** The timed spell being cast, if any (see `actions/casting.ts`). */
   pendingCast?: CharacterCast;
   /** Dual-wielding only: the stats the left hand's swings use (see `calculateStats`). */
