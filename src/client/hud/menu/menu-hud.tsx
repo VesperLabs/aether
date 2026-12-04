@@ -221,9 +221,12 @@ export const MenuHud = () => {
   const [exitingNearbyIds, setExitingNearbyIds] = useState<Set<string>>(() => new Set());
   const nearbyExitTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
 
+  /* Players only: an adventurer in the party already has its companion plate, with live hp */
   const partyIds = party?.members
     ?.map((p: { id?: string }) => p?.id)
-    ?.filter((id): id is string => !!id && hero?.id !== id);
+    ?.filter(
+      (id): id is string => !!id && hero?.id !== id && !!players?.some((pl) => pl?.id === id),
+    );
   const hasParty = (partyIds?.length ?? 0) > 0;
   const videoChatOn = !!userSettings?.videoChat;
 
