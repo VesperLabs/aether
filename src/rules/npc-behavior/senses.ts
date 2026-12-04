@@ -7,7 +7,7 @@ import type { BehaviorId } from "@/content";
  */
 export interface NpcSenses {
   /** The nearest drop it would take, within its loot range. */
-  loot?: { id: string; x: number; y: number };
+  loot?: { id: string; x: number; y: number; reach?: boolean };
   /** The shopkeeper it would sell to, once it carries enough to sell. */
   shop?: { id: string; x: number; y: number };
   /**
@@ -23,6 +23,10 @@ export interface NpcSenses {
     slot?: number;
     amount?: number;
   };
+  /** A keeper in its room selling gear it would wear and can afford: what it buys off their `slot`. */
+  gear?: { id: string; x: number; y: number; slot: number };
+  /** Food it carries that it would eat while resting, to heal faster. */
+  snack?: { itemId: string };
   /** A hunter hurt in its last fight, resting until it has healed enough to hunt again. */
   recovering?: boolean;
   /** The door it heads for next on its route, once its stay is up. */
@@ -36,6 +40,8 @@ const SENSE_EVERY: { readonly [K in BehaviorId]?: number } = {
   /* Often: a drop is noticed as it lands, before the next fight or a rest */
   loot: 4,
   trade: 20,
+  /* Shelves change slowly, and so does its gold */
+  equip: 40,
   travel: 20,
 };
 

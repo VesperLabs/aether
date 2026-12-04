@@ -80,4 +80,72 @@ describe("opt-in behaviors", () => {
     );
     expect(decision.behavior).toBe("chase");
   });
+
+  it("a shopper sells before it buys gear, then buys at the keeper", () => {
+    const behaviors = { loot: {}, trade: {}, equip: {}, fight: false as const };
+    const gear = { id: "smith", x: 20, y: 0, slot: 3 };
+    const both = { shop: { id: "smith", x: 200, y: 0 }, gear: { ...gear, x: 200 } };
+    const selling = decideNpcAction(input({ npc: { behaviors }, rest: { senses: both } }), never);
+    expect(selling.behavior).toBe("trade");
+    const buying = decideNpcAction(
+      input({ npc: { behaviors }, rest: { senses: { gear } } }),
+      never,
+    );
+    expect(buying.action).toEqual({ type: "buy", npcId: "smith", slot: 3, amount: 1 });
+  });
+
+  it("a hunter eats while it rests", () => {
+    const behaviors = { hunt: {}, loot: {}, fight: false as const };
+    const senses = { recovering: true, snack: { itemId: "bread" } };
+    const resting = decideNpcAction(input({ npc: { behaviors }, rest: { senses } }), never);
+    expect(resting.behavior).toBe("recover");
+    expect(resting.action).toEqual({ type: "consume", itemId: "bread" });
+  });
+
+  it("a looter stuck beside a drop reaches over for it", () => {
+    const behaviors = { loot: {}, fight: false as const };
+    const senses = { loot: { id: "l1", x: 40, y: 0, reach: true } };
+    const decision = decideNpcAction(input({ npc: { behaviors }, rest: { senses } }), never);
+    expect(decision.movement).toEqual({ type: "standStill" });
+    expect(decision.action).toEqual({ type: "grab", lootId: "l1" });
+  });
+
+  it("one in a party leaves its leader's heel for a drop near them", () => {
+    const behaviors = { loot: {}, fight: false as const };
+    const senses = { loot: { id: "l1", x: 100, y: 0 } };
+    const leader = { x: 20, y: 0 };
+    const decision = decideNpcAction(
+      input({ npc: { behaviors }, rest: { senses, leader } }),
+      never,
+    );
+    expect(decision.behavior).toBe("loot");
+  });
+
+  it("goes to a quest keeper in its room before selling, shopping or looting", () => {
+    const behaviors = {
+      loot: {},
+      trade: {},
+      equip: {},
+      hunt: {},
+      quest: {},
+      fight: false as const,
+    };
+    const senses = {
+      loot: { id: "l1", x: 50, y: 0 },
+      shop: { id: "smith", x: 60, y: 0 },
+      gear: { id: "smith", x: 60, y: 0, slot: 1 },
+      quest: { id: "tudwick", x: 200, y: 0, questId: "q", intent: "accept" as const },
+    };
+    const decision = decideNpcAction(input({ npc: { behaviors }, rest: { senses } }), never);
+    expect(decision.behavior).toBe("quest");
+  });
+
+  it("walks straight to a drop when nothing is in the way, and paths round what is", () => {
+    const behaviors = { loot: {}, fight: false as const };
+    const senses = { loot: { id: "l1", x: 100, y: 0 } };
+    const walk = (canTravel: () => boolean) =>
+      decideNpcAction(input({ npc: { behaviors }, rest: { senses, canTravel } }), never).movement;
+    expect(walk(() => true)).toMatchObject({ type: "walkTo", pathed: false });
+    expect(walk(() => false)).toMatchObject({ type: "walkTo", pathed: true });
+  });
 });

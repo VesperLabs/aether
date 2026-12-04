@@ -141,7 +141,7 @@ describe("aggro", () => {
 describe("abilities", () => {
   const base = {
     self: { x: 0, y: 0 },
-    abilities: { 1: { base: "fireball" }, 2: { base: "haste" } },
+    abilities: { 1: { base: "fireball" } },
     buffs: [],
     lastCast: { global: NOW - 10_000 },
     castDelay: 300,
@@ -243,6 +243,14 @@ describe("deciding what an npc does", () => {
     expect(decision.movement).toEqual({ type: "chase", pathed: true });
   });
 
+  it("paths round an obstacle between it and its target, before it walks into it", () => {
+    const decision = decideNpcAction(
+      input({ rest: { nearestPlayer: player({ x: 40 }), canTravel: () => false } }),
+      never,
+    );
+    expect(decision.movement).toEqual({ type: "chase", pathed: true });
+  });
+
   it("attacks once in range, the attack delay has passed and it is not already attacking", () => {
     const close = player({ x: 20 });
     const decision = decideNpcAction(
@@ -252,7 +260,8 @@ describe("deciding what an npc does", () => {
       }),
       never,
     );
-    expect(decision.movement).toEqual({ type: "standStill" });
+    /* In reach it steps in to touch them, on its side, rather than stand off */
+    expect(decision.movement).toMatchObject({ type: "chase", aim: { x: -16, y: 0 } });
     expect(decision.action).toEqual({
       type: "chargeAttack",
       direction: "right",

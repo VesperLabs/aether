@@ -9,6 +9,7 @@ export {
 } from "./constants";
 export { itemHasRequiredStats } from "./requirements";
 export { consumeItem } from "./consume";
+export type { ConsumeRequest } from "./consume";
 export { dropItem } from "./drop";
 export {
   addInventoryItem,

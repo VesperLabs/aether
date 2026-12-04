@@ -147,6 +147,8 @@ export interface ServerToClientEvents {
     players?: Array<BuffCharacterWire | FullCharacterWire>;
     npcs?: BuffCharacterWire[];
     playerIdsThatLeveled?: string[];
+    /** NPCs that grew a level (adventurers), to play the level up on them. */
+    npcIdsThatLeveled?: string[];
   }) => void;
   lootSpawned: (payload: {
     loot: LootMessage;

@@ -31,8 +31,10 @@ export { resolveAsset } from "./assets/resolve-asset";
 export { soundList } from "./assets/sound-list";
 export { hairTintNames, hairTints, skinTints } from "./assets/tints";
 export {
+  DEFAULT_WHISKERS,
   faceTextures,
   genders,
+  rolledBeardTextures,
   hairTextureNames,
   hairTextures,
   whiskersTextureNames,

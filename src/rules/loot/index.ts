@@ -1,4 +1,5 @@
 export {
+  LOOT_GRAB_RANGE,
   LOOT_SPAWN_CYCLE_TIME,
   addStackAmounts,
   createLoot,

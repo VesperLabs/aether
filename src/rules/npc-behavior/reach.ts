@@ -25,8 +25,9 @@ export function getSpellBand(spellName: string | undefined): ShotBand | undefine
   const [min, max] = spell.npcRange;
   const { delivery } = spell;
   if (delivery.type !== "projectile") {
-    // Spells starting at the caster (quake, tackle): the range is edge to edge
-    return { min: min + BODY_RADII, max: max + BODY_RADII };
+    // Spells starting at the caster (quake, tackle): the range is edge to edge. One with no least
+    // range (quake) still lands on a foe pressed right up against it
+    return { min: min ? min + BODY_RADII : 0, max: max + BODY_RADII };
   }
   return { min, max: Math.min(max, (delivery.range ?? Infinity) * NPC_SHOT_MARGIN) };
 }
@@ -45,4 +46,12 @@ export function isInBand(self: Body, target: Body | null | undefined, band: Shot
 /** Where to stand inside a band: the middle, so a step either way keeps the shot. */
 export function getIdealDistance(band: ShotBand) {
   return (band.min + band.max) / 2;
+}
+
+/**
+ * A ranged hunter's band: its weapon's, or the next spell's when that one reaches less far (quake),
+ * so it steps in to cast it. Never out to a longer one: it keeps after its prey. Melee has none.
+ */
+export function closerOf(weapon: ShotBand | undefined, spell: ShotBand | undefined) {
+  return weapon && spell && spell.max < weapon.max ? spell : weapon;
 }

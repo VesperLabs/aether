@@ -1,16 +1,23 @@
 import type { Npc } from "./npc";
+import { findCharacter } from "./find-character";
 import type { ServerCharacter } from "./character";
 import { getRoomIndex } from "./room-index";
 import {
   arrive,
+  capToReach,
   decideTalkingEnded,
   fleeAround,
   getStepInDistance,
   getStepInVelocity,
+  isNpcHunter,
   leadNpcChase,
+  nextOutOfStride,
   NPC_CHASE_SPEED_RATIO,
   NPC_STRAFE_SPEED_RATIO,
   SKITTISH_ARRIVED,
+  STALL_PATH_MS,
+  trackWalk,
+  type WalkProgress,
   seek,
   separate,
   steerWithSeparation,
@@ -49,6 +56,28 @@ function face(npc: Npc, point: Point) {
   turnedAt.set(npc, now);
 }
 
+/** Where each NPC last made headway, and until when it paths after stalling against a wall. */
+const walks = new WeakMap<Npc, { progress?: WalkProgress; pathUntil?: number }>();
+
+/**
+ * Whether it should path this tick: it meant to walk last tick and has gone nowhere for a moment,
+ * or did so lately. Stalling also drops its old path, so the next search starts from here.
+ */
+function isStalled(npc: Npc) {
+  const now = npc.world.now();
+  const walk = walks.get(npc) ?? {};
+  const walking = !!(npc.vx || npc.vy);
+  const { progress, stalled } = trackWalk(walk.progress, npc, walking, now);
+  walk.progress = progress;
+  /* Only a wall stalls it: shoved about by neighbours in a scrum, pathing won't help */
+  if (stalled && npc.isNearCollideTile()) {
+    walk.pathUntil = now + STALL_PATH_MS;
+    npc.pathPlan = undefined;
+  }
+  walks.set(npc, walk);
+  return (walk.pathUntil ?? -Infinity) > now;
+}
+
 /** Carries out the movement the behavior rules chose, as velocity and facing on the NPC. */
 export function performNpcMovement(
   npc: Npc,
@@ -57,6 +86,8 @@ export function performNpcMovement(
   leader: Point | null | undefined,
 ) {
   endEscapeOnArrival(npc);
+  /* Pressed against a wall it didn't see coming: it paths round, whatever it was asked */
+  const mustPath = isStalled(npc);
   switch (movement.type) {
     case "standStill":
       return standStill(npc);
@@ -67,21 +98,25 @@ export function performNpcMovement(
       const target = { ...targetPlayer, x: targetPlayer.x + ax, y: targetPlayer.y + ay };
       // In the open it heads where the target is going; around walls, straight for them. Lining
       // up a swing, it eases onto its spot instead of overshooting into the target's body.
-      if (movement.pathed) return walkToPathed(npc, target, NPC_CHASE_SPEED_RATIO);
+      if (movement.pathed || mustPath) return walkToPathed(npc, target, NPC_CHASE_SPEED_RATIO);
       const lead = leadNpcChase(npc, target, walkSpeedOf(npc));
       return walkTo(npc, lead, NPC_CHASE_SPEED_RATIO, !!movement.aim);
     }
     case "returnToSpawn":
-      return movement.pathed ? walkToPathed(npc, npc.home()) : walkTo(npc, npc.home());
+      return movement.pathed || mustPath ? walkToPathed(npc, npc.home()) : walkTo(npc, npc.home());
     case "walkTo":
-      return movement.pathed ? walkToPathed(npc, movement.to) : walkTo(npc, movement.to);
+      return movement.pathed || mustPath
+        ? walkToPathed(npc, movement.to)
+        : walkTo(npc, movement.to);
     case "follow":
       if (!leader) return standStill(npc);
       // Paths only when far behind, or when a wall stands right in the way: walking straight at
       // it and only pathing once pressed against it flips between the two, which is the wiggle.
       // It looks at its leader, not the next tile centre, so stepping round a corner never turns
       // it around.
-      return movement.pathed || !hasClearWalk(npc.movementMap().grid, npc, leader, npc.bodySize)
+      return movement.pathed ||
+        mustPath ||
+        !hasClearWalk(npc.movementMap().grid, npc, leader, npc.bodySize)
         ? walkToPathed(npc, leader, 1, leader)
         : walkTo(npc, leader, 1, false, leader);
     case "flee": {
@@ -204,8 +239,12 @@ function strafe(
  */
 function walkTo(npc: Npc, coords: Point, speedRatio = 1, arriving = false, facing?: Point) {
   const speed = walkSpeedOf(npc) * speedRatio;
-  steer(npc, arriving ? arrive(npc, coords, speed) : seek(npc, coords, speed), facing);
+  const base = arriving ? arrive(npc, coords, speed) : seek(npc, coords, speed);
+  steer(npc, capToReach(npc, coords, base, tickSeconds(npc)), facing);
 }
+
+/** How long a tick is, s: how far its velocity carries it before it next decides. */
+const tickSeconds = (npc: Npc) => (npc.world.tickHealth?.targetTickMs ?? 50) / 1000;
 
 /**
  * How fast it walks: its own pace, a companion's too. One left far behind is brought to its owner
@@ -220,7 +259,7 @@ function walkToPathed(npc: Npc, target: Point, speedRatio = 1, facing?: Point) {
   /* Paths are laid for walkers; a swimmer heads straight there and stops at the bank */
   if (npc.habitat === "water") return walkTo(npc, target, speedRatio, false, facing);
   /* The path is kept between ticks and searched again only when stale, or the target moved off it */
-  const { next, plan } = planNextWaypoint(
+  const planned = planNextWaypoint(
     npc.room.pathfinder,
     npc.pathPlan,
     npc,
@@ -228,7 +267,14 @@ function walkToPathed(npc: Npc, target: Point, speedRatio = 1, facing?: Point) {
     npc.world.now(),
     npc.bodySize,
   );
-  npc.pathPlan = plan;
+  const { plan } = planned;
+  let { next } = planned;
+  /* Points within a tick's stride are as good as reached: a fast walker never turns back for one */
+  const waypoints = plan.waypoints ?? [];
+  const stride = walkSpeedOf(npc) * speedRatio * tickSeconds(npc);
+  const skip = next ? nextOutOfStride(npc, waypoints, stride) : 0;
+  npc.pathPlan = skip ? { ...plan, waypoints: waypoints.slice(skip) } : plan;
+  next = skip ? waypoints[skip] : next;
   // No way around (the target stands in a wall, or past the search limit): head straight for it
   if (!next) return walkTo(npc, target, speedRatio, false, facing);
   walkTo(npc, next, speedRatio, false, facing);
@@ -242,7 +288,7 @@ function standStill(npc: Npc) {
 /** Stands still for its talkers, and stops talking to anyone who walked off. */
 function checkTalking(npc: Npc) {
   standStill(npc);
-  const ended = decideTalkingEnded(npc, npc.talkingIds, (id) => npc.world?.players?.[id]);
+  const ended = decideTalkingEnded(npc, npc.talkingIds, (id) => findCharacter(npc.world, id));
   for (const playerId of ended) {
     const index = npc.talkingIds.indexOf(playerId);
     if (index !== -1) npc.talkingIds.splice(index, 1);
@@ -251,11 +297,13 @@ function checkTalking(npc: Npc) {
 
 /**
  * As a melee swing fires, surges the NPC toward where it aimed, up to the target's body (see
- * `npc-behavior/step-in.ts`). Not for ranged shots, nor a swing a stun called off.
+ * `npc-behavior/step-in.ts`). Not for ranged shots, a swing a stun called off, or hunters.
  */
 export function stepIntoSwing(npc: Npc, target: Point & { bodySize?: number }, angle: number) {
   const now = npc.world.now();
   if (npc.state.lastAttack !== now || npc.hasRangedWeapon() || npc.hasBuff("stun")) return;
+  /* A hunter charges on the move and walks into its swing: a surge on top reads as a lurch */
+  if (isNpcHunter(npc)) return;
   const gap =
     Math.hypot(target.x - npc.x, target.y - npc.y) - npc.bodySize - (target.bodySize ?? 0);
   npc.state.stepInAt = now;

@@ -7,9 +7,17 @@ import {
   DEFAULT_TRAVEL_STAY,
   type ActorBehaviors,
 } from "@/content";
-import { isGold } from "@/rules/loot";
+import { isGold, LOOT_GRAB_RANGE } from "@/rules/loot";
 import { doorsOutOf, nextDoorToward } from "@/rules/movement";
-import { behaviorOptions, isNpcAggressive, isSenseDue, type NpcSenses } from "@/rules/npc-behavior";
+import {
+  approachLoot,
+  behaviorOptions,
+  isAvoiding,
+  isNpcAggressive,
+  isSenseDue,
+  type LootApproach,
+  type NpcSenses,
+} from "@/rules/npc-behavior";
 import { calculateExpValue, calculateNextMaxExp } from "@/rules/stats";
 import type { GameEventBus, Point } from "@/rules/world";
 import { getBuffCharacterState, getPublicCharacterState } from "@/network/sync";
@@ -36,6 +44,9 @@ interface OptInState {
   arrival: Point;
   /** What its quest has it after (see `npc-quests.ts`). */
   quest?: QuestPlan;
+  /** How it is getting on with the drop it is after, and drops it gave up on as out of reach. */
+  lootApproach?: LootApproach;
+  unreachableLoot?: Set<string>;
 }
 
 const optIns = new WeakMap<Npc, OptInState>();
@@ -70,6 +81,12 @@ function stateOf(npc: Npc): OptInState {
   return state;
 }
 
+/** Whether `id`'s senses ran this tick for `npc`, so others can sense on the same beat. */
+export function isOptInSenseDue(npc: Npc, id: Parameters<typeof isSenseDue>[0]) {
+  const state = optIns.get(npc);
+  return !!state && isSenseDue(id, state.ticks - 1, npc.nid ?? 0);
+}
+
 /** What it last sensed for its opt-in behaviors, for the brain to read. */
 export function getSenses(npc: Npc): NpcSenses | undefined {
   return optIns.get(npc)?.senses;
@@ -99,10 +116,12 @@ export function senseOptIns(npc: Npc) {
   const { senses } = state;
   if (isSenseDue("quest", tick, offset) && npc.behaviors?.quest) {
     state.quest = senseQuest(npc);
-    senses.quest = state.quest.giver;
+    const giver = state.quest.giver;
+    senses.quest =
+      giver && !isAvoiding(npc.avoiding, giver.id, npc.world.now()) ? giver : undefined;
   }
   /* Drops first: the hunt and the rest wait on them */
-  if (isSenseDue("loot", tick, offset)) senses.loot = senseLoot(npc);
+  if (isSenseDue("loot", tick, offset)) senses.loot = reachLoot(npc, state, senseLoot(npc, state));
   if (isSenseDue("hunt", tick, offset)) huntNearest(npc);
   if (isSenseDue("trade", tick, offset)) senses.shop = senseShop(npc);
   if (isSenseDue("travel", tick, offset)) senses.door = senseDoor(npc, state);
@@ -119,8 +138,9 @@ function huntNearest(npc: Npc) {
   npc.state.retreatAt = undefined;
   const { senses } = stateOf(npc);
   senses.recovering = isRecovering(npc, options, senses.recovering);
-  /* Heals up, and picks up what the last fight dropped, before looking for the next */
-  if (senses.recovering || senses.loot) return;
+  /* Heals up, picks up what the last fight dropped and sees the quest keeper in its room, before
+   * looking for the next */
+  if (senses.recovering || senses.loot || senses.quest) return;
   const range = options.range ?? DEFAULT_HUNT_RANGE;
   /* Its quest's mobs first, when any are in reach; else whatever fights */
   const wanted = optIns.get(npc)?.quest?.prey ?? [];
@@ -133,7 +153,10 @@ function huntNearest(npc: Npc) {
     if (other.talks || !behaviorOptions(other, "fight") || isAlly(npc.world, npc, other)) continue;
     const distance = Math.hypot(other.x - npc.x, other.y - npc.y);
     if (distance > range) continue;
+    /* Nothing behind walls it has no way round, nor far above its level unless its quest asks */
     const isWanted = wanted.includes(other.name);
+    if (!isWanted && other.stats.level > npc.stats.level + HUNT_LEVEL_REACH) continue;
+    if (!npc.canReach(other)) continue;
     if (preyIsWanted && !isWanted) continue;
     if (isCrowded(npc, other, options.maxCrowd ?? DEFAULT_HUNT_CROWD.max)) continue;
     if (distance < nearest || (isWanted && !preyIsWanted)) {
@@ -172,19 +195,32 @@ function isRecovering(
   return wasRecovering ? share < until : share < below;
 }
 
+/** How far from the one it follows a drop may lie for it to go and pick it up, px. */
+const LEADER_LOOT_RANGE = 160;
+
+/** Drops it remembers giving up on, before it forgets them all. */
+const MAX_UNREACHABLE_LOOT = 32;
+
+/** How many levels over its own a mob may be for a hunter to go after it unasked. */
+const HUNT_LEVEL_REACH = 2;
+
 /** Threat a hunter starts with on its prey: enough to act on before it fades. */
 const HUNT_THREAT = 5;
 
 /** The nearest drop in its room, within range, that it would take and has room for. */
-function senseLoot(npc: Npc): NpcSenses["loot"] {
+function senseLoot(npc: Npc, state: OptInState): NpcSenses["loot"] {
   const options = behaviorOptions(npc, "loot");
   if (!options) return undefined;
   const range = options.range ?? DEFAULT_LOOT_RANGE;
   const take = options.take ?? "all";
+  const leader = npc.findLeader();
   let best: NpcSenses["loot"];
   let bestDistance = range;
   for (const loot of Object.values(npc.world.loots)) {
     if (loot.roomName !== npc.room.name || loot.expiredSince || !loot.item) continue;
+    if (state.unreachableLoot?.has(loot.id) || !npc.canReach(loot)) continue;
+    /* Going along with someone: only what lies near them, so it never wanders off for a drop */
+    if (leader && Math.hypot(loot.x - leader.x, loot.y - leader.y) > LEADER_LOOT_RANGE) continue;
     const { item } = loot;
     const wanted =
       take === "all" || (take === "gold" ? isGold(item) : take.includes(String(item.type)));
@@ -196,6 +232,28 @@ function senseLoot(npc: Npc): NpcSenses["loot"] {
     bestDistance = distance;
   }
   return best;
+}
+
+/**
+ * Keeps an eye on its walk to `drop`: stalled against something, it reaches over and grabs from
+ * where it stands, as a player can; too far to reach, it gives that drop up for another.
+ */
+function reachLoot(npc: Npc, state: OptInState, drop: NpcSenses["loot"]): NpcSenses["loot"] {
+  /* Only a walk to it counts: fighting or resting first isn't being stuck */
+  if (!drop || npc.state.behavior !== "loot") {
+    state.lootApproach = undefined;
+    return drop;
+  }
+  const distance = Math.hypot(drop.x - npc.x, drop.y - npc.y);
+  const { approach, stuck } = approachLoot(state.lootApproach, drop.id, distance, npc.world.now());
+  state.lootApproach = approach;
+  if (!stuck) return drop;
+  if (distance <= LOOT_GRAB_RANGE) return { ...drop, reach: true };
+  /* Drops expire, so an old list only grows: start it over now and then */
+  if ((state.unreachableLoot?.size ?? 0) > MAX_UNREACHABLE_LOOT) state.unreachableLoot = undefined;
+  (state.unreachableLoot ??= new Set()).add(drop.id);
+  state.lootApproach = undefined;
+  return senseLoot(npc, state);
 }
 
 /** Once it carries enough to sell: the nearest shopkeeper in its room. */
@@ -210,7 +268,8 @@ function senseShop(npc: Npc): NpcSenses["shop"] {
   let bestDistance = Infinity;
   for (const keeper of Object.values(npc.world.npcs)) {
     if (keeper === npc || keeper.room?.name !== npc.room.name) continue;
-    if (!keeper.services?.shop || keeper.state.isDead) continue;
+    if (!keeper.services?.shop || keeper.state.isDead || !npc.canReach(keeper)) continue;
+    if (isAvoiding(npc.avoiding, keeper.id, npc.world.now())) continue;
     const distance = Math.hypot(keeper.x - npc.x, keeper.y - npc.y);
     if (distance < bestDistance) {
       best = { id: keeper.id, x: keeper.x, y: keeper.y };
@@ -307,7 +366,9 @@ export function subscribeGrowthMessages(bus: GameEventBus, world: ServerWorld) {
   const offs = [
     bus.on("npcLeveled", ({ npcId, roomName }) => {
       const npc = world.npcs[npcId];
-      if (npc) world.io.to(roomName).emit("buffUpdate", { npcs: [getBuffCharacterState(npc)] });
+      if (!npc) return;
+      const npcs = [getBuffCharacterState(npc)];
+      world.io.to(roomName).emit("buffUpdate", { npcs, npcIdsThatLeveled: [npc.id] });
     }),
     bus.on("npcGearChanged", ({ npcId, roomName }) => {
       const npc = world.npcs[npcId];

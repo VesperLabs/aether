@@ -177,7 +177,8 @@ describe("threat, leash and new behaviors", () => {
       }),
       never,
     );
-    expect(decision.movement).toEqual({ type: "standStill" });
+    /* In reach it steps in to touch them rather than stand off: only a spell or a bow roots it */
+    expect(decision.movement).toMatchObject({ type: "chase", aim: { x: -16, y: 0 } });
     expect(decision.action.type).toBe("idle");
   });
 

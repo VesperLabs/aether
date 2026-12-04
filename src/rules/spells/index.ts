@@ -4,6 +4,7 @@ export {
   SHARED_SPELL_COOLDOWN,
   getAbilityDetails,
   getCastReadiness,
+  getCastReadyAt,
   getCastTime,
   getSpellCooldown,
   isChargedAbility,

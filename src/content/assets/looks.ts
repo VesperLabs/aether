@@ -18,4 +18,8 @@ export const whiskersTextureNames: Record<(typeof whiskersTextures)[number], str
   "whiskers-2": "Horseshoe",
   "whiskers-3": "Clean Shaven",
 };
+/** Eyebrows and no beard: everyone's whiskers unless they pick otherwise. */
+export const DEFAULT_WHISKERS = "whiskers-3";
+/** What a man may roll: a beard, or just brows, never "None" (no brows either). */
+export const rolledBeardTextures = ["whiskers-1", "whiskers-2", "whiskers-3"] as const;
 export const genders = ["male", "female"] as const;
