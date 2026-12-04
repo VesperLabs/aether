@@ -16,6 +16,8 @@ export const actors4 = {
     },
     /* Lives like a new player: hunts mobs, loots, sells, roams map to map and levels up */
     behaviors: {
+      /* Gets away once when a fight goes badly, then rests up (`hunt`'s `restBelow`) */
+      fight: { fleeBelow: 0.3 },
       hunt: {},
       quest: {},
       loot: {},

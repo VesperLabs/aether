@@ -1,11 +1,13 @@
 /*
  * Who fights whom. Every character is on a side: a player on their own, an owned NPC (pet or follower) on its owner's,
- * an independent NPC (one that hunts, like an adventurer) on its own, and every other NPC on the wild side. Hits, heals and targets all ask `areAllies`, so no feature
+ * an independent NPC (one that hunts, an adventurer) on the adventurers' side, and every other NPC on the wild side. Hits, heals and targets all ask `areAllies`, so no feature
  * checks "is this a player" or "is this a pet" itself.
  */
 
 /** The side every unowned NPC is on. */
 const WILD_SIDE = "wild";
+/** The side hunting NPCs share: they never hunt or hurt each other. */
+const ADVENTURER_SIDE = "adventurers";
 
 /** What allegiance reads from a character. */
 interface SideInput {
@@ -21,7 +23,7 @@ interface SideInput {
 export function sideOf(character: SideInput): string {
   if (character.isPlayer) return character.id;
   if (character.ownerId) return character.ownerId;
-  return character.isIndependent ? character.id : WILD_SIDE;
+  return character.isIndependent ? ADVENTURER_SIDE : WILD_SIDE;
 }
 
 /**
@@ -36,6 +38,6 @@ export function areAllies(
   const sideA = sideOf(a);
   const sideB = sideOf(b);
   if (sideA === sideB) return true;
-  if (sideA === WILD_SIDE || sideB === WILD_SIDE) return false;
+  if ([sideA, sideB].some((side) => side === WILD_SIDE || side === ADVENTURER_SIDE)) return false;
   return isPartyMember(sideA, sideB);
 }

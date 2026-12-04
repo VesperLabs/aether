@@ -69,7 +69,15 @@ interface HuntOptions {
   readonly restBelow?: number;
   /** The share of its max hp it rests up to before hunting again. Default: `DEFAULT_HUNT_REST`. */
   readonly restUntil?: number;
+  /**
+   * How many other hostile mobs may stand near a mob for it to go after that one: more, and it
+   * picks a lonelier one rather than pull a pack. Default: `DEFAULT_HUNT_CROWD`.
+   */
+  readonly maxCrowd?: number;
 }
+
+/** A hunter takes on a mob with at most this many other hostile mobs near it, and how near counts, px. */
+export const DEFAULT_HUNT_CROWD = { max: 1, range: 96 };
 
 /** How far a hunter looks for mobs unless its `hunt` says otherwise, px. */
 export const DEFAULT_HUNT_RANGE = 160;
@@ -113,8 +121,8 @@ export interface BehaviorOptions {
   /** Gains exp from what it kills and levels up, as a player does. */
   grow: GrowOptions;
   /**
-   * Goes after mobs on sight, as an adventurer would. It fights for itself (its own side), so mobs
-   * fight back, and so does any player who hits it.
+   * Goes after mobs on sight, as an adventurer would. Hunters share a side of their own: mobs fight
+   * back, as does any player who hits one, but hunters never fight each other.
    */
   hunt: HuntOptions;
   /** Picks up drops near it, any drop at all, players' too. Keeps them through death, as a player does. */

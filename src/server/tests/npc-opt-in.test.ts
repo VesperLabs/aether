@@ -226,6 +226,33 @@ describe("opt-in behaviors", () => {
     expect(at(10)).toMatchObject({ headTo: "foothills" });
   });
 
+  it("a hunter leaves a mob in a pack alone and goes after a lonely one", async () => {
+    const { socket, world, npc } = await optedIn({ hunt: { maxCrowd: 1 }, fight: {} });
+    const mobs = Object.values<Anything>(world.npcs).filter(
+      (n) =>
+        n !== npc &&
+        n.room?.name === npc.room.name &&
+        !n.state.isDead &&
+        !n.talks &&
+        n.behaviors?.fight !== false &&
+        !n.behaviors?.hunt,
+    );
+    const [packed, friend1, friend2, lonely] = mobs;
+    for (const mob of [packed, friend1, friend2]) mob.behaviors = { fight: { starts: "onSight" } };
+    /* A pack of three close by, a lone one further off */
+    Object.assign(packed, { x: npc.x + 60, y: npc.y });
+    Object.assign(friend1, { x: npc.x + 70, y: npc.y + 20 });
+    Object.assign(friend2, { x: npc.x + 70, y: npc.y - 20 });
+    Object.assign(lonely, { x: npc.x - 120, y: npc.y });
+    /* Every other mob in the room keeps out of it */
+    for (const mob of mobs.slice(4)) mob.behaviors = { fight: false };
+    npc.threat = {};
+    /* Whole, so it isn't resting from an earlier fight */
+    npc.stats.hp = npc.stats.maxHp;
+    await server.until(socket, () => !!npc.threatTargetId(), { maxMs: 3000 });
+    expect(npc.threatTargetId()).toBe(lonely.id);
+  });
+
   it("refuses an NPC that trades without looting", () => {
     expect(() => checkBehaviorNeeds("pedlar", { trade: {} })).toThrow(/needs loot/);
     expect(() => checkBehaviorNeeds("pedlar", { trade: {}, loot: {} })).not.toThrow();

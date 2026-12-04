@@ -1,5 +1,6 @@
 import {
   BEHAVIOR_NEEDS,
+  DEFAULT_HUNT_CROWD,
   DEFAULT_HUNT_RANGE,
   DEFAULT_HUNT_REST,
   DEFAULT_LOOT_RANGE,
@@ -8,7 +9,7 @@ import {
 } from "@/content";
 import { isGold } from "@/rules/loot";
 import { doorsOutOf, nextDoorToward } from "@/rules/movement";
-import { behaviorOptions, isSenseDue, type NpcSenses } from "@/rules/npc-behavior";
+import { behaviorOptions, isNpcAggressive, isSenseDue, type NpcSenses } from "@/rules/npc-behavior";
 import { calculateExpValue, calculateNextMaxExp } from "@/rules/stats";
 import type { GameEventBus, Point } from "@/rules/world";
 import { getBuffCharacterState, getPublicCharacterState } from "@/network/sync";
@@ -109,6 +110,8 @@ export function senseOptIns(npc: Npc) {
 function huntNearest(npc: Npc) {
   const options = behaviorOptions(npc, "hunt");
   if (!options || npc.threatTargetId()) return;
+  /* Its fight is over: it may get away again in the next one (others reset on walking home) */
+  npc.state.retreatAt = undefined;
   const { senses } = stateOf(npc);
   senses.recovering = isRecovering(npc, options, senses.recovering);
   /* Heals up, and picks up what the last fight dropped, before looking for the next */
@@ -127,6 +130,7 @@ function huntNearest(npc: Npc) {
     if (distance > range) continue;
     const isWanted = wanted.includes(other.name);
     if (preyIsWanted && !isWanted) continue;
+    if (isCrowded(npc, other, options.maxCrowd ?? DEFAULT_HUNT_CROWD.max)) continue;
     if (distance < nearest || (isWanted && !preyIsWanted)) {
       prey = other;
       nearest = distance;
@@ -134,6 +138,21 @@ function huntNearest(npc: Npc) {
     }
   }
   if (prey) npc.addThreat(prey.id, HUNT_THREAT);
+}
+
+/**
+ * Whether more than `max` other hostile mobs that attack on sight stand near `prey`: going after it
+ * would pull them all in.
+ */
+function isCrowded(npc: Npc, prey: Npc, max: number) {
+  let crowd = 0;
+  for (const other of Object.values(npc.world.npcs)) {
+    if (other === prey || other === npc || other.room?.name !== npc.room.name) continue;
+    if (other.state.isDead || !isNpcAggressive(other) || isAlly(npc.world, npc, other)) continue;
+    if (Math.hypot(other.x - prey.x, other.y - prey.y) > DEFAULT_HUNT_CROWD.range) continue;
+    if (++crowd > max) return true;
+  }
+  return false;
 }
 
 /** Out of a fight: hurt below `restBelow`, it rests until back to `restUntil` (shares of max hp). */
