@@ -1,22 +1,14 @@
 import { findSpell } from "@/content";
 import { hasBuff, type ActiveBuff } from "@/rules/buffs";
-import { checkCastReady, isChargedAbility, type LastCast } from "@/rules/spells";
-import { NPC_BUFF_CAST_PROBABILITY, NPC_CHARGED_CAST_TIME } from "./constants";
+import { canAffordCosts, getAbilityCosts } from "@/rules/combat";
+import { checkCastReady, type LastCast } from "@/rules/spells";
+import { NPC_BUFF_CAST_PROBABILITY } from "./constants";
 import type { Body } from "./range";
 import { getSpellBand, isInBand, type ShotBand } from "./reach";
 
 export interface NpcAbility {
   base?: string;
-  cast?: { castTime?: number } | null;
-}
-
-/**
- * How long an NPC takes to cast this, before its extra beat to dodge: 0 for an instant one. A
- * charged spell keeps `NPC_CHARGED_CAST_TIME`, as NPCs don't charge.
- */
-export function getNpcCastTime(ability: NpcAbility) {
-  const castTime = ability.cast?.castTime ?? 0;
-  return castTime && isChargedAbility(ability) ? NPC_CHARGED_CAST_TIME : castTime;
+  cast?: { castTime?: number; mpCost?: number; hpCost?: number } | null;
 }
 
 export interface AbilityChoiceInput {
@@ -28,12 +20,15 @@ export interface AbilityChoiceInput {
   lastCast: LastCast;
   castDelay?: number;
   now: number;
+  /** Its hp and mp, when it pays for spells: it only picks what it can afford, as a player must. */
+  stats?: { hp?: number; mp?: number } | null;
 }
 
 function isSpellCastable(input: AbilityChoiceInput, spell: NpcAbility | null | undefined) {
   const spellName = spell?.base;
   return (
     findSpell(spellName) &&
+    canAfford(input, spell) &&
     checkCastReady({
       spellName,
       lastCast: input.lastCast,
@@ -41,6 +36,13 @@ function isSpellCastable(input: AbilityChoiceInput, spell: NpcAbility | null | u
       now: input.now,
     })
   );
+}
+
+/** Whether it has the mp and hp the spell costs, by the rule players are held to. */
+function canAfford(input: AbilityChoiceInput, spell: NpcAbility | null | undefined) {
+  const costs = getAbilityCosts(spell?.cast);
+  if (!input.stats || (!costs.mp && !costs.hp)) return true;
+  return canAffordCosts(input.stats, costs);
 }
 
 /** Attack spells need the target within their range band, auras need no target (and a lucky roll). */

@@ -16,16 +16,25 @@ describe("spell windups", () => {
     ).action;
 
   it("an instant spell winds up for the warning plus its cast delay", () => {
-    expect(windupFor({})).toMatchObject({ type: "cast", windupMs: 500 });
+    expect(windupFor({})).toMatchObject({ type: "castSpell", windupMs: 500 });
   });
 
-  it("a timed spell winds up for its cast time plus a beat to dodge", () => {
-    expect(windupFor({ cast: { castTime: 700 } })).toMatchObject({ windupMs: 1700 });
+  it("a timed spell casts through its bar for its cast time plus a beat to dodge", () => {
+    expect(windupFor({ cast: { castTime: 700 } })).toMatchObject({
+      type: "startCast",
+      isCharged: false,
+      extraMs: 1000,
+      windupMs: 1700,
+    });
   });
 
-  it("a charged spell winds up at a fixed pace, whatever its cast time", () => {
+  it("a charged spell holds to its pattern's charge, plus a beat to dodge", () => {
+    // The default half charge of a 3000ms spell, held 1000ms longer than that
     expect(windupFor({ cast: { castTime: 3000 }, effects: { damage: 1 } })).toMatchObject({
-      windupMs: 1250,
+      type: "startCast",
+      isCharged: true,
+      heldMs: 1500,
+      windupMs: 2500,
     });
   });
 });

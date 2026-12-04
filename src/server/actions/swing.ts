@@ -3,6 +3,7 @@ import type { AbilitySlot } from "@/rules/spells";
 import type { ServerCharacter } from "../character";
 import { rollShotPierce } from "../shot-pierce";
 import { createSpell } from "../spell-adapter";
+import type { SpellTarget } from "../spell";
 import { vanish } from "../stealth";
 
 /* The two things every character does in a fight, player or NPC: swing, and cast. */
@@ -16,6 +17,8 @@ export interface AttackRequest {
   charge?: number;
   /** How long the swing was held, capped by the server's own timing (see `trustHeldMs`). */
   heldMs?: number | null;
+  /** Who an NPC swings at: its melee hits only them. */
+  target?: SpellTarget;
 }
 
 export interface CastRequest {
@@ -23,6 +26,8 @@ export interface CastRequest {
   castAngle?: number;
   charge?: number;
   isLanding?: boolean;
+  /** Who an NPC aims at: a pounce or lunge dashes to them. */
+  target?: SpellTarget;
 }
 
 /** Takes `cost` of a stat (hp, mp) and tells the room. */
@@ -41,7 +46,7 @@ function payCost(character: ServerCharacter, statType: string, cost: number) {
 /** Swings if the attack is ready and affordable: how it went (a shot's pierce), or undefined. */
 export function swing(
   character: ServerCharacter,
-  { count, direction, castAngle, abilitySlot, charge, heldMs }: AttackRequest,
+  { count, direction, castAngle, abilitySlot, charge, heldMs, target }: AttackRequest,
 ) {
   const { room, roomName, state } = character;
   if (character.hasBuff("stun") || state?.isDead || !roomName) return undefined;
@@ -71,7 +76,14 @@ export function swing(
 
   const pierce = rollShotPierce(character, swingStats);
   const shot = room
-    ? createSpell(room, { caster: character, castAngle, abilitySlot, pierce, ...spellDetails })
+    ? createSpell(room, {
+        caster: character,
+        target,
+        castAngle,
+        abilitySlot,
+        pierce,
+        ...spellDetails,
+      })
     : undefined;
   return { pierces: pierce.count, shotId: shot?.isShot ? shot.id : undefined };
 }
@@ -79,7 +91,7 @@ export function swing(
 /** Casts if the spell is ready and affordable. Returns whether it cast. */
 export function castSpell(
   character: ServerCharacter,
-  { abilitySlot, castAngle, charge, isLanding }: CastRequest,
+  { abilitySlot, castAngle, charge, isLanding, target }: CastRequest,
 ): boolean {
   const { spellName, spell, rank, cast } = character.getAbilityDetails(abilitySlot);
   if (!rank || !spellName) return false;
@@ -93,6 +105,7 @@ export function castSpell(
   if (character.room)
     createSpell(character.room, {
       caster: character,
+      target,
       spellName,
       castAngle,
       rank,

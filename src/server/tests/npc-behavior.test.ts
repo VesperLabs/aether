@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { performNpcAction } from "../npc-intents";
 import { startTestServer, type TestServer } from "./test-server";
 
 /** Mobs deciding what to do, over real sockets against the in-process game server. */
@@ -62,8 +63,8 @@ describe("npc behavior", () => {
     );
     world.loop.pause();
     try {
-      const target = { id: player.id, x: mob.x, y: mob.y };
-      mob.intendAttack({ direction: "down", castAngle: 0, windupMs: 10 }, target);
+      const swing = { direction: "down", castAngle: 0, windupMs: 10, heldMs: 0, charge: 0 };
+      performNpcAction(mob, { type: "chargeAttack", ...swing } as Anything, player);
       expect(mob.state.isAiming).toBe(true);
       await server.run(socket, 50);
       expect(mob.state.isAiming).toBe(true);

@@ -1,0 +1,106 @@
+import { aimNpcShot, aimNpcSwing, type NpcAction } from "@/rules/npc-behavior";
+import { attack, castInstantSpell, releaseCast, startCast } from "./actions";
+import type { ServerCharacter } from "./character";
+import { findCharacter } from "./find-character";
+import type { Npc } from "./npc";
+import { stepIntoSwing } from "./npc-movement";
+import { afterWindup, emitNpcWindup } from "./npc-windup";
+
+/**
+ * Carries out what the brain decided through the same actions players use: costs, cooldowns,
+ * charge-to-damage and cast rooting all come from one place. The NPC's longer holds (its tells)
+ * are timed here; what happens when it lets go is the shared action's.
+ */
+export function performNpcAction(npc: Npc, action: NpcAction, target: ServerCharacter | undefined) {
+  if (action.type === "chargeAttack") chargeAttack(npc, action, target);
+  if (action.type === "startCast") beginTimedCast(npc, action, target);
+  if (action.type === "castSpell") windUpInstantSpell(npc, action, target);
+}
+
+/** Holds a swing as a player would, a tell's worth at least, then lets go at its target. */
+function chargeAttack(
+  npc: Npc,
+  action: Extract<NpcAction, { type: "chargeAttack" }>,
+  targetPlayer: ServerCharacter | undefined,
+) {
+  if (!targetPlayer) return;
+  const { state } = npc;
+  npc.direction = action.direction;
+  Object.assign(state, { isAiming: true, isAimingCast: false });
+  state.lastAngle = action.castAngle;
+  /* The next attack takes the next step of its charge pattern */
+  state.chargeStep = (state.chargeStep ?? 0) + 1;
+  /* Held from now, as a player's press starts the charge its release is timed against */
+  state.chargeStartedAt = npc.world.now();
+  emitNpcWindup(npc, { type: "attack", windupMs: action.windupMs }, targetPlayer.id);
+  // Swings land a beat ahead of where the target is now, so circling it doesn't leave it facing off
+  afterWindup(npc, action.windupMs, targetPlayer.id, () => {
+    state.isAiming = false;
+    const locked = findCharacter(npc.world, state.lockedPlayerId);
+    if (!locked || locked.state?.isDead) return;
+    const target = { id: targetPlayer.id, ...aimNpcSwing(targetPlayer) };
+    npc.faceTarget(target);
+    const count = npc.getNextSwing();
+    const { spellName, action: pose } = npc.getAttackActionName({ count });
+    // Ranged shots aim from where they spawn, at where the target is now
+    const castAngle = npc.hasRangedWeapon()
+      ? aimNpcShot(npc, targetPlayer, spellName)
+      : Math.atan2(target.y - npc.y, target.x - npc.x);
+    const direction = `${npc.direction}`;
+    const swung = attack(npc, { count, direction, castAngle, heldMs: action.heldMs, target });
+    if (!swung) return;
+    npc.action = pose;
+    state.npcAttackReady = false;
+    stepIntoSwing(npc, { ...target, bodySize: targetPlayer.bodySize }, castAngle);
+  });
+}
+
+/**
+ * Starts a timed spell through the cast bar, standing still for it as a player must. One that
+ * isn't charged lands on its own; a charged one is let go after its hold.
+ */
+function beginTimedCast(
+  npc: Npc,
+  action: Extract<NpcAction, { type: "startCast" }>,
+  targetPlayer: ServerCharacter | undefined,
+) {
+  const { state } = npc;
+  aimAt(npc, targetPlayer, action.ability.base);
+  npc.vx = 0;
+  npc.vy = 0;
+  if (!startCast(npc, action.abilitySlot, { extraMs: action.extraMs })) return;
+  Object.assign(state, { isAiming: true, isAimingCast: true });
+  afterWindup(npc, action.windupMs, targetPlayer?.id, () => {
+    state.isAiming = false;
+    if (!action.isCharged) return;
+    aimAt(npc, targetPlayer, action.ability.base);
+    releaseCast(npc, state.lastAngle, action.heldMs);
+  });
+}
+
+/** Winds up an instant spell for its tell, then casts it at its target. */
+function windUpInstantSpell(
+  npc: Npc,
+  action: Extract<NpcAction, { type: "castSpell" }>,
+  targetPlayer: ServerCharacter | undefined,
+) {
+  const { state } = npc;
+  Object.assign(state, { isAiming: true, isAimingCast: true });
+  if (targetPlayer) npc.faceTarget(targetPlayer);
+  const { windupMs, abilitySlot } = action;
+  emitNpcWindup(npc, { type: "cast", windupMs, abilitySlot }, targetPlayer?.id);
+  afterWindup(npc, action.windupMs, targetPlayer?.id, () => {
+    state.isAiming = false;
+    const castAngle = aimAt(npc, targetPlayer, action.ability.base);
+    const target = targetPlayer && { id: targetPlayer.id, x: targetPlayer.x, y: targetPlayer.y };
+    castInstantSpell(npc, { abilitySlot: action.abilitySlot, castAngle, target });
+  });
+}
+
+/** Faces its target and aims a shot at it, keeping the aim on the NPC for a cast that lands later. */
+export function aimAt(npc: Npc, target: ServerCharacter | undefined, spellName?: string) {
+  if (!target) return 0;
+  npc.faceTarget(target);
+  npc.state.lastAngle = aimNpcShot(npc, target, spellName as string);
+  return npc.state.lastAngle;
+}

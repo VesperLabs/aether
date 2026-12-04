@@ -164,7 +164,7 @@ describe("threat, leash and new behaviors", () => {
       }),
       never,
     );
-    expect(decision.action.type).toBe("attack");
+    expect(decision.action.type).toBe("chargeAttack");
   });
 
   it("melee casters swing at a target in reach instead of casting or backing off", () => {
@@ -277,7 +277,7 @@ describe("lunges", () => {
       }),
       never,
     );
-    expect(decision.action).toMatchObject({ type: "cast", abilitySlot: "1", windupMs: 750 });
+    expect(decision.action).toMatchObject({ type: "castSpell", abilitySlot: "1", windupMs: 750 });
   });
 
   it("stand still to recover after a lunge, without attacking or casting", () => {

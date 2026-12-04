@@ -1,23 +1,17 @@
 import type { ActiveBuff } from "@/rules/buffs";
-import { getChargeTime, isRespawnDue } from "@/rules/combat";
+import { isRespawnDue } from "@/rules/combat";
 import { checkCastReady, type LastCast } from "@/rules/spells";
-import type { CardinalDirection, Point } from "@/rules/world";
+import type { Point } from "@/rules/world";
 import {
   findSuitableAbility,
   getLongestSpellBand,
   getNextSpellBand,
-  getNpcCastTime,
   type NpcAbility,
 } from "./abilities";
 import { decideAggro, isNpcAttackReady, type NpcPlayerView, type NpcSelfView } from "./aggro";
 import { getNpcCharge, isNpcAggressive, isNpcPassive, keepsAway } from "./behavior-options";
 import { isPastLeash } from "./leash";
-import {
-  NPC_EXTRA_CAST_TIME,
-  NPC_HOME_RANGE,
-  NPC_LUNGE_EXTRA_WINDUP,
-  NPC_WARNING_DELAY,
-} from "./constants";
+import { NPC_HOME_RANGE } from "./constants";
 import { checkInRange, getShouldAttackRange } from "./range";
 import { getSwingFacing, isInMeleeReach } from "./hand-reach";
 import { getWeaponBand, isInBand } from "./reach";
@@ -29,9 +23,12 @@ import { chooseBehavior } from "./brain";
 import type { ActorBehaviors, BodyHabitat } from "@/content";
 import { isKnockedBack, type KnockbackState, type LungeState } from "@/rules/movement";
 import { decideStepInMovement, type StepInState } from "./step-in";
-import { decideLungeMovement, isLungeSpell, isRecoveringFromLunge } from "./lunge";
+import { decideLungeMovement, isRecoveringFromLunge } from "./lunge";
 import type { NpcMovement } from "./movement";
 import { landingDrift } from "./landing";
+import { planCast, planSwingHold, type NpcAction } from "./intents";
+
+export type { NpcAction } from "./intents";
 
 export interface NpcBehaviorInput {
   /** Wall clock (ms). */
@@ -50,6 +47,7 @@ export interface NpcBehaviorInput {
       castDelay?: number;
       hp?: number;
       maxHp?: number;
+      mp?: number;
     } | null;
     /** How it is moving now, px/s: a bird touching down carries on a little that way. */
     vx?: number;
@@ -122,18 +120,6 @@ export interface NpcBehaviorInput {
 
 export type { NpcMovement } from "./movement";
 
-export type NpcAction =
-  | { type: "idle" }
-  /** Wind up for `windupMs`, then swing at `charge` (0 to 1). */
-  | {
-      type: "attack";
-      direction: CardinalDirection;
-      castAngle: number;
-      windupMs: number;
-      charge: number;
-    }
-  | { type: "cast"; abilitySlot: string; ability: NpcAbility; windupMs: number };
-
 export interface NpcDecision {
   /** What the NPC is locked on to after this tick. */
   lockedPlayerId: string | null | undefined;
@@ -172,7 +158,6 @@ export function shouldRespawn(input: { deadTime: number; respawnTime: number; no
 export function decideNpcAction(input: NpcBehaviorInput, rng: Rng): NpcDecision {
   const { npc, state, now } = input;
   const attackDelay = npc.stats?.attackDelay as number;
-  const warningMs = NPC_WARNING_DELAY;
 
   let npcAttackReady = state.npcAttackReady;
   let isAttacking = state.isAttacking;
@@ -305,11 +290,11 @@ export function decideNpcAction(input: NpcBehaviorInput, rng: Rng): NpcDecision 
   ) {
     const charge = getNpcCharge(npc, state.chargeStep);
     action = {
-      type: "attack",
+      type: "chargeAttack",
       direction: getSwingFacing(npc, targetPlayer),
       castAngle: Math.atan2(targetPlayer.y - npc.y, targetPlayer.x - npc.x),
       /* As long as a player would hold for that charge, but never without a tell */
-      windupMs: Math.max(warningMs, charge * getChargeTime(npc.stats)),
+      ...planSwingHold(npc, charge),
       charge,
     };
   } else if (
@@ -333,23 +318,11 @@ export function decideNpcAction(input: NpcBehaviorInput, rng: Rng): NpcDecision 
         lastCast: state.lastCast,
         castDelay: npc.stats?.castDelay,
         now,
+        stats: npc.stats,
       },
       rng,
     );
-    if (ability) {
-      action = {
-        type: "cast",
-        abilitySlot: abilitySlot as string,
-        ability,
-        /* A spell's cast time plus a beat to dodge; spells without one wind up on the NPC's stats */
-        windupMs:
-          (getNpcCastTime(ability) && getNpcCastTime(ability) + NPC_EXTRA_CAST_TIME) ||
-          warningMs +
-            (isLungeSpell(ability.base)
-              ? attackDelay + NPC_LUNGE_EXTRA_WINDUP
-              : (npc.stats?.castDelay as number)),
-      };
-    }
+    if (ability) action = planCast(npc, state.chargeStep, abilitySlot as string, ability);
   }
 
   return result(movement, action);
@@ -367,6 +340,7 @@ export function decideNpcAction(input: NpcBehaviorInput, rng: Rng): NpcDecision 
       lastCast: state.lastCast,
       castDelay: npc.stats?.castDelay,
       now,
+      stats: npc.stats,
     });
     const standBand =
       nextSpellBand ??

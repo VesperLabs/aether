@@ -34,7 +34,12 @@ export function faceCastAim(player: ServerCharacter) {
  * Starts a timed spell. Nothing is paid until it lands, so a cancelled cast costs nothing. False
  * when refused: a player's client rooted itself when it asked, so its handler must free it.
  */
-export function startCast(player: ServerCharacter, abilitySlot: AbilitySlot): boolean {
+export function startCast(
+  player: ServerCharacter,
+  abilitySlot: AbilitySlot,
+  /** An NPC's extra beat to dodge on a cast that lands on its own: AI pacing, not a rule. */
+  { extraMs = 0 } = {},
+): boolean {
   const ability = player.getAbilityDetails(abilitySlot);
   const cast = beginCast(
     abilitySlot,
@@ -43,7 +48,7 @@ export function startCast(player: ServerCharacter, abilitySlot: AbilitySlot): bo
       isMoving: !!(player.vx || player.vy),
       canAfford: !!player.canCastSpell(abilitySlot, false),
       roomName: player.roomName ?? undefined,
-      castMs: getCastTime(ability, player.stats),
+      castMs: getCastTime(ability, player.stats) + extraMs,
       isCharged: isChargedAbility(ability),
     },
     player.world.now(),

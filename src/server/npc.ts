@@ -1,6 +1,5 @@
 import type { ActorBehaviors } from "@/content";
 import { changeHabitat, npcHabitat } from "./npc-habitat";
-import type { AbilitySlot } from "@/rules/spells";
 import {
   ServerCharacter as Character,
   type CharacterArgs,
@@ -13,7 +12,6 @@ import { applyNpcHits } from "./npc-hits";
 import { findLeader, homeOf } from "./npc-leader";
 import { isAlly } from "./allegiance-adapter";
 import type { Point, RoomData } from "@/rules/world";
-import { createSpell } from "./spell-adapter";
 import { buildNpcBehaviorInput } from "./npc-behavior-adapter";
 import { buildEquipment, buildServices, type ItemRecipe, type ShopEntry } from "./npc-build";
 import {
@@ -25,13 +23,10 @@ import {
   pickThreatTarget,
   pruneThreat,
   shouldRespawn,
-  type NpcAction,
-  type NpcAbility,
   type NpcDecision,
   type ThreatTable,
 } from "@/rules/npc-behavior";
-import { performNpcMovement, stepIntoSwing } from "./npc-movement";
-import { aimNpcShot, aimNpcSwing } from "@/rules/npc-behavior";
+import { performNpcMovement } from "./npc-movement";
 import {
   createRng,
   createTimers,
@@ -40,7 +35,8 @@ import {
   type Rng,
 } from "@/rules/world";
 import { isRoomWatched } from "./room-index";
-import { afterWindup, cancelWindup, emitNpcWindup, type WindupTrack } from "./npc-windup";
+import { cancelWindup, type WindupTrack } from "./npc-windup";
+import { aimAt, performNpcAction } from "./npc-intents";
 import { habitatMap, isNextToSolidTile, isOutOfHabitat, type Habitat } from "@/rules/movement";
 
 /** What an NPC is created from: a content definition placed in a room. */
@@ -56,23 +52,6 @@ type NpcArgs = CharacterArgs &
     behaviors?: ActorBehaviors;
     habitat?: Habitat;
   };
-
-/** What an NPC needs to cast a spell. */
-interface NpcCastRequest {
-  ability: NpcAbility & { rank?: number };
-  abilitySlot: AbilitySlot;
-  targetPlayer?: ServerCharacter;
-  castAngle: number;
-}
-
-/** What an NPC needs to attack. */
-interface NpcAttackRequest {
-  target: { id: string; x: number; y: number };
-  direction: string;
-  castAngle: number;
-  /** How far it charged, 0 to 1: sets the hit's damage. */
-  charge: number;
-}
 
 /**
  * An NPC. What it does each tick is decided by `rules/npc-behavior`; this class builds the input
@@ -107,6 +86,7 @@ export class Npc extends Character {
   declare roomName: string;
   constructor(world: ServerWorld, { equipment = {}, abilities = {}, ...args }: NpcArgs) {
     super(world, args);
+    this.roomName = this.room?.name;
     this.name = args?.name;
     this.respawnTime = 10000;
     /* Actors without a `drops` part drop nothing of their own. */
@@ -204,6 +184,8 @@ export class Npc extends Character {
       this.vx = 0;
       this.vy = 0;
       this.stats.hp = this.stats.maxHp; //heal to full
+      this.stats.mp = this.stats.maxMp;
+      this.pendingCast = undefined;
       /* No buff runs out on its own here, so none lasts: a ball's catch can't come. It rests,
        * so whoever joins sees it resting from the start, not after an update they may miss. */
       if (this.buffs.some((buff) => buff.name !== "rest")) this.expireBuffs(true);
@@ -262,14 +244,15 @@ export class Npc extends Character {
     }
 
     if (decision.cancelWindup) cancelWindup(this);
-    performNpcMovement(this, decision.movement, targetPlayer, this.findLeader());
-    // Winding up a shot or spell: keep facing the target even if movement turned it away
-    if (this.state.isAiming && targetPlayer) this.faceTarget(targetPlayer);
-    this.performAction(decision.action, targetPlayer);
-  }
-  performAction(action: NpcAction, targetPlayer: ServerCharacter | undefined) {
-    if (action.type === "attack") this.intendAttack(action, targetPlayer);
-    if (action.type === "cast") this.intendCastSpell(action, targetPlayer);
+    /* Rooted mid-cast, as a player is */
+    const movement = this.pendingCast ? ({ type: "standStill" } as const) : decision.movement;
+    performNpcMovement(this, movement, targetPlayer, this.findLeader());
+    // Winding up a shot or spell: keep facing the target even if movement turned it away, and
+    // keep a timed spell's aim on it until it lands
+    if (this.pendingCast)
+      aimAt(this, targetPlayer, this.getAbilityDetails(this.pendingCast.abilitySlot).spellName);
+    else if (this.state.isAiming && targetPlayer) this.faceTarget(targetPlayer);
+    performNpcAction(this, decision.action, targetPlayer);
   }
   faceTarget(target: Point) {
     this.direction = getCharacterDirection(this, target);
@@ -281,114 +264,6 @@ export class Npc extends Character {
       this.state.npcAttackReady = false;
     }
     this.state.lockedPlayerId = id;
-  }
-  doCast({ ability, abilitySlot, targetPlayer, castAngle }: NpcCastRequest) {
-    /* Slot keys are numeric strings at runtime; the model types them as numbers. */
-    if (!this.canCastSpell(abilitySlot)) return;
-
-    const { world, room, id } = this ?? {};
-    const spellName = ability?.base as string;
-    const slot = abilitySlot;
-
-    this.dispelBuffsByProperty("dispelBeforeAttack");
-
-    if (room)
-      createSpell(room, {
-        caster: this,
-        target: targetPlayer,
-        spellName,
-        castAngle,
-        rank: ability?.rank,
-        abilitySlot: slot,
-      });
-
-    world.events.emit("characterCast", {
-      characterId: id,
-      roomName: room.name,
-      abilitySlot,
-      castAngle,
-    });
-  }
-  intendCastSpell(
-    action: Extract<NpcAction, { type: "cast" }>,
-    targetPlayer: ServerCharacter | undefined,
-  ) {
-    const { ability, abilitySlot } = action;
-    Object.assign(this.state, { isAiming: true, isAimingCast: true });
-    if (targetPlayer) this.faceTarget(targetPlayer);
-    emitNpcWindup(this, action, targetPlayer?.id);
-    afterWindup(this, action.windupMs, targetPlayer?.id, () => {
-      if (targetPlayer) this.faceTarget(targetPlayer);
-      const castAngle = targetPlayer ? aimNpcShot(this, targetPlayer, ability.base as string) : 0;
-      this.doCast({ targetPlayer, abilitySlot, ability, castAngle });
-      this.state.isAiming = false;
-    });
-  }
-  doAttack({ target, direction, castAngle: aimedAngle, charge }: NpcAttackRequest) {
-    let castAngle = aimedAngle;
-    const { world, room, id, state } = this ?? {};
-    const targetPlayer = findCharacter(world, state?.lockedPlayerId) ?? null;
-    if (state.isAttacking || state?.isDead) return;
-    if (!targetPlayer || targetPlayer?.state?.isDead) return;
-
-    const count = this.action === "attack_right" && this.hasWeaponLeft() ? 2 : 1;
-    // Set state to attacking and record attack time
-    this.state.isAttacking = true;
-    this.state.lastAttack = this.world.now();
-    this.state.npcAttackReady = false;
-    this.state.swingCharge = charge;
-
-    if (this?.hasBuff("stun")) return;
-
-    /* Switch hands if possible */
-    const { spellName, action } = this.getAttackActionName({ count });
-    this.action = action;
-    // Ranged shots aim from where they spawn, at where the target is now
-    if (this.hasRangedWeapon()) castAngle = aimNpcShot(this, targetPlayer, spellName);
-
-    this.dispelBuffsByProperty("dispelBeforeAttack");
-
-    /* Its room is where the attack is announced too */
-    const shot = createSpell(room, {
-      caster: this,
-      target,
-      spellName,
-      direction,
-      action,
-      castAngle,
-    });
-
-    world.events.emit("characterAttacked", {
-      characterId: id,
-      roomName: room.name,
-      count,
-      direction,
-      castAngle,
-      shotId: shot.isShot ? shot.id : undefined,
-    });
-  }
-  intendAttack(
-    action: Extract<NpcAction, { type: "attack" }>,
-    targetPlayer: ServerCharacter | undefined,
-  ) {
-    if (!targetPlayer) return;
-    this.direction = action.direction;
-    Object.assign(this.state, { isAiming: true, isAimingCast: false });
-
-    this.state.lastAngle = action.castAngle;
-    /* The next attack takes the next step of its charge pattern */
-    this.state.chargeStep = (this.state.chargeStep ?? 0) + 1;
-
-    emitNpcWindup(this, action, targetPlayer.id);
-    // Swings land a beat ahead of where the target is now, so circling it doesn't leave it facing off
-    afterWindup(this, action.windupMs, targetPlayer.id, () => {
-      const target = { id: targetPlayer.id, ...aimNpcSwing(targetPlayer) };
-      this.faceTarget(target);
-      const castAngle = Math.atan2(target.y - this.y, target.x - this.x);
-      this.doAttack({ target, direction: `${this.direction}`, castAngle, charge: action.charge });
-      stepIntoSwing(this, { ...target, bodySize: targetPlayer.bodySize }, castAngle);
-      this.state.isAiming = false;
-    });
   }
   doHit(...[ids, abilitySlot, hand, ability, shot]: Parameters<ServerCharacter["doHit"]>) {
     applyNpcHits(this, ids, { abilitySlot, hand, ability, shot });

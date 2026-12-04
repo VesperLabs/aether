@@ -6,7 +6,6 @@ export {
   NPC_CHASE_SPEED_RATIO,
 } from "./constants";
 export { findSuitableAbility } from "./abilities";
-export type { NpcAbility } from "./abilities";
 export { calculateNpcAggroRange, decideAggro, isNpcAttackReady, isStillAggro } from "./aggro";
 export type { NpcPlayerView } from "./aggro";
 export { decideNpcAction, shouldRespawn } from "./decide";
