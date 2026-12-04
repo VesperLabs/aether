@@ -159,6 +159,20 @@ describe("opt-in behaviors", () => {
     expect(npc.equipment.armor.key).toBe("leatherCoat");
   });
 
+  it("an NPC that equips fills a bare slot, but never an empty hand", async () => {
+    const { npc } = await optedIn({ loot: {}, equip: {} });
+    delete npc.equipment.boots;
+    npc.equipment.handRight = null;
+    npc.inventory = [
+      ItemBuilder.buildItem(dice, "rawhideBoots"),
+      ItemBuilder.buildItem(dice, "sword"),
+    ];
+    Object.assign(npc.stats, { dexterity: 999, strength: 999 });
+    equipUpgrades(npc);
+    expect(npc.equipment.boots?.key).toBe("rawhideBoots");
+    expect(npc.equipment.handRight).toBeFalsy();
+  });
+
   it("anyone who dies drops a tenth of their gold where they fell", async () => {
     const { world, player, npc } = await optedIn({});
     player.gold = 100;
