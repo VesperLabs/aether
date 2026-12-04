@@ -1,3 +1,4 @@
+import type { Npc } from "./npc";
 import { updateActions } from "./actions";
 import type { ServerWorld } from "./server-world";
 import {
@@ -70,10 +71,18 @@ const toSeparating = (c: { id: string; x: number; y: number; bodySize: number })
   radius: separationRadius(c.bodySize),
 });
 
+/** Whether either of two NPCs is locked on to the other. */
+const areFighting = (a: Npc, b: Npc) =>
+  a.state.lockedPlayerId === b.id || b.state.lockedPlayerId === a.id;
+
 /** How far around an NPC to look for bodies it overlaps: two body radii, with room to spare. */
 const SEPARATION_RANGE = 24;
 
-/** Eases overlapping NPCs apart, and out from under players. Players are never pushed: the client owns their movement. */
+/**
+ * Eases overlapping NPCs apart, and out from under players. Players are never pushed: the client
+ * owns their movement. Two NPCs fighting each other aren't either, or every step in to swing would
+ * be pushed back out (a stutter); they close in as on a player.
+ */
 const separateNpcs: System<ServerWorld> = (world, { delta }) => {
   const maxPush = (MAX_PUSH_SPEED * Math.min(delta, MAX_STEP_MS)) / 1000;
   for (const npc of Object.values(world.npcs)) {
@@ -81,7 +90,10 @@ const separateNpcs: System<ServerWorld> = (world, { delta }) => {
     const index = getRoomIndex(world, npc.room.name);
     /* A big body reaches further, so it looks further */
     const range = Math.max(SEPARATION_RANGE, separationRadius(npc.bodySize) * 3);
-    const npcs = index.npcs.near(npc, range).map(toSeparating);
+    const npcs = index.npcs
+      .near(npc, range)
+      .filter((other) => !areFighting(npc, other))
+      .map(toSeparating);
     const players = index.players
       .near(npc, range)
       .map((player) => ({ ...toSeparating(player), isFixed: true }));
