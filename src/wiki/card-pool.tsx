@@ -138,7 +138,14 @@ export const MobFace = (props: {
   tint?: string;
   size?: number;
   shadow?: boolean;
-}) => <WalkingSprite {...props} walking={useWalkOnHover()} />;
+}) => (
+  <WalkingSprite
+    {...props}
+    maxScale={getBody(props.asset.texture).portraitMaxScale}
+    shadowTakesRoom={getBody(props.asset.texture).habitat === "air"}
+    walking={useWalkOnHover()}
+  />
+);
 
 /** The sprite sheet for a mob race. */
 export const raceAsset = (race?: string) => assetList.find((a) => a?.texture === race);

@@ -1,5 +1,5 @@
 import { getCatalogItem, readRef, resolveAsset, type ActorDefinition } from "@/content";
-import { isNpcAggressive } from "@/rules/npc-behavior";
+import { getNpcTemper, type NpcTemper } from "@/rules/npc-behavior";
 import { Box, Flex, Text } from "@/ui";
 import { CARD_COLORS, SpriteFace } from "./card-pool";
 import { Divider, PAPER } from "./paper";
@@ -9,17 +9,25 @@ import { ItemHover, ROW_STYLE } from "./stat-row";
 /** Does it fight on its own terms: loot to drop, or its own way of fighting? */
 export const fights = (actor: ActorDefinition) => Boolean(actor.drops || actor.behaviors?.fight);
 
-/** Green for a temper that won't attack first. */
-const PASSIVE_COLOR = "#15803d";
+/** Each temper's word on the level line, and its colour: red for danger, green for none. */
+const TEMPERS: Record<NpcTemper, { label: string; color: string }> = {
+  hostile: { label: "hostile", color: "#b91c1c" },
+  fightsBack: { label: "fights back", color: "#b45309" },
+  skittish: { label: "skittish", color: "#15803d" },
+  harmless: { label: "harmless", color: "#15803d" },
+};
 
-/** "· passive" after the level line, for fighters that leave you be. */
-export const PassiveTag = ({ actor }: { actor: ActorDefinition }) =>
-  fights(actor) && !isNpcAggressive(actor) ? (
-    <Box as="span" sx={{ color: PASSIVE_COLOR }}>
+/** "· hostile" after a mob's level line: how it treats you. Keepers, who talk, go without. */
+export const TemperTag = ({ actor }: { actor: ActorDefinition }) => {
+  if (actor.dialogues) return null;
+  const { label, color } = TEMPERS[getNpcTemper(actor)];
+  return (
+    <Box as="span" sx={{ color }}>
       {" "}
-      · passive
+      · {label}
     </Box>
-  ) : null;
+  );
+};
 
 /** The opt-in behaviors, in the words the level line uses. */
 const OPT_IN_TAGS = [

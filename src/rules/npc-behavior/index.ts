@@ -12,6 +12,8 @@ export { decideNpcAction, shouldRespawn } from "./decide";
 export { SKITTISH_ARRIVED } from "./constants";
 export { isSenseDue, type NpcSenses } from "./senses";
 export {
+  getNpcTemper,
+  type NpcTemper,
   behaviorOptions,
   isNpcAggressive,
   isNpcSkittish,

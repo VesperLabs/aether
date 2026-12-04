@@ -47,6 +47,11 @@ export interface BodyData extends BodyShape {
   readonly habitat: BodyHabitat | readonly BodyHabitat[];
   /** The part of its sheet a portrait shows (inventory, wiki), as `[x, y, width, height]`. */
   readonly portraitRect: readonly number[];
+  /**
+   * The most its portrait grows to fit (wiki cards). Unset grows tiny art until it fills the box;
+   * a butterfly that small should stay small.
+   */
+  readonly portraitMaxScale?: number;
   /** How wide the shadow at its feet is, px; unset is half again its hit box (see `shadowOf`). */
   readonly shadowWidth?: number;
   /** Has `attack_left`/`attack_right` animations; other bodies just stand while attacking. */
