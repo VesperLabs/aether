@@ -28,7 +28,7 @@ export { calculateElementalDamage, calculateWeaponDamage, rollAttack } from "./d
 export type { ElementalDamages, ElementalResult } from "./damage";
 export { calculateDrains, mergeDrainHits } from "./drain";
 export type { DrainResource } from "./drain";
-export { expAfterDeath, isRespawnDue } from "./death";
+export { expAfterDeath, goldDroppedOnDeath, isRespawnDue } from "./death";
 export { modifyStat } from "./resources";
 export { calculateStealthVisibilityPercent, isInStealthGrace } from "./stealth";
 export { mobKilledEvents } from "./kills";

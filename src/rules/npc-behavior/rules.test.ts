@@ -254,11 +254,12 @@ describe("deciding what an npc does", () => {
     );
     expect(decision.movement).toEqual({ type: "standStill" });
     expect(decision.action).toEqual({
-      type: "attack",
+      type: "chargeAttack",
       direction: "right",
       castAngle: 0,
-      // The default half charge: half the charge time
+      // The default half charge: held half the charge time
       windupMs: 500,
+      heldMs: 500,
       charge: 0.5,
     });
   });
@@ -274,8 +275,8 @@ describe("deciding what an npc does", () => {
         }),
         never,
       ).action;
-    expect(attackAt(0)).toMatchObject({ type: "attack", charge: 0.1, windupMs: 200 });
-    expect(attackAt(1)).toMatchObject({ type: "attack", charge: 1, windupMs: 1000 });
+    expect(attackAt(0)).toMatchObject({ type: "chargeAttack", charge: 0.1, windupMs: 200 });
+    expect(attackAt(1)).toMatchObject({ type: "chargeAttack", charge: 1, windupMs: 1000 });
     expect(attackAt(2)).toMatchObject({ charge: 0.1 });
   });
 
@@ -302,7 +303,7 @@ describe("deciding what an npc does", () => {
       never,
     );
     expect(decision.action).toEqual({
-      type: "cast",
+      type: "castSpell",
       abilitySlot: "1",
       ability: { base: "fireball" },
       windupMs: 500,

@@ -31,8 +31,25 @@ export function isNpcAggressive(npc: WithBehaviors) {
 /** Gets away from anyone who comes near (see the `skittish` behavior). */
 export const isNpcSkittish = (npc: WithBehaviors) => !!behaviorOptions(npc, "skittish");
 
+/**
+ * Hunts mobs, as an adventurer does: it has no patch to keep to, so no leash pulls it home and it
+ * doesn't walk back to heal after each fight.
+ */
+export const isNpcHunter = (npc: WithBehaviors) => !!behaviorOptions(npc, "hunt");
+
 /** Never fights, not even when hit. */
 export const isNpcPassive = (npc: WithBehaviors) => !behaviorOptions(npc, "fight");
+
+/**
+ * How an actor treats you, in one word, from its behaviors: `hostile` attacks on sight, `fightsBack`
+ * only when hit, `skittish` flees when you come near, `harmless` never fights.
+ */
+export type NpcTemper = "hostile" | "fightsBack" | "skittish" | "harmless";
+
+export function getNpcTemper(npc: WithBehaviors): NpcTemper {
+  if (isNpcPassive(npc)) return isNpcSkittish(npc) ? "skittish" : "harmless";
+  return isNpcAggressive(npc) ? "hostile" : "fightsBack";
+}
 
 /** Backs off from foes that close in: set by `keepAway`, else on when it holds a ranged weapon. */
 export function keepsAway(npc: WithBehaviors) {

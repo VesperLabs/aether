@@ -72,6 +72,12 @@ export function getNpc(scene: SceneMain, id: string | null | undefined) {
   return lookUp(scene.npcs, "id", id);
 }
 
+/** The player (by socket id) or NPC with this id: every character's actions share one message. */
+export function getCharacter(scene: SceneMain, id: string | null | undefined) {
+  if (!id) return;
+  return getPlayer(scene, id) ?? getNpc(scene, id);
+}
+
 export function getLoot(scene: SceneMain, id: string) {
   if (!scene.loots) return;
   return (scene.loots.getChildren() as LootItem[]).find((loot) => id === loot.id);

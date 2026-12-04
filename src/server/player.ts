@@ -1,53 +1,18 @@
+import { dropDeathGold } from "./death-gold";
 import { broadcastLeveled } from "@/server/net/room-broadcast";
 import type { AbilityDetails, AbilitySlot } from "@/rules/spells";
 import type { Hand } from "@/rules/combat";
 import type { ServerWorld } from "./server-world";
 import { ServerCharacter, type CharacterArgs } from "./character";
-import {
-  expAfterDeath,
-  getAbilityCosts,
-  getHeldCharge,
-  mergeDrainHits,
-  mobKilledEvents,
-  recordSwing,
-} from "@/rules/combat";
+import { expAfterDeath, mergeDrainHits, mobKilledEvents } from "@/rules/combat";
 import { canHitNpc, canHitPlayer } from "@/rules/spells";
 import type { Npc } from "./npc";
 import { sendHits, type ShotContact } from "./shot-impact";
 import { isAlly } from "./allegiance-adapter";
-import { createSpell } from "./spell-adapter";
-import { rollShotPierce } from "./shot-pierce";
-import { vanish } from "./stealth";
-import { updateCast, type PlayerCast } from "./player-cast";
-import { updateDoubleStrike } from "./player-double-strike";
 import { PLAYER_DEFAULT_SPAWN } from "./auth/character-defaults";
 import { entitiesInRoom } from "@/rules/world";
 import { expForMobKill, withExpGain } from "@/rules/stats";
 import { isPartyMember, sharedRecipientIds } from "@/rules/party";
-import { markKeeperObjectivesReady, nextNpcKillCount } from "@/rules/quests";
-import { applyAcceptQuest, applyCompleteQuest } from "./player-quests";
-import {
-  type FoundSlot,
-  addInventoryItem,
-  deleteAbilityAtId,
-  deleteBagItemAtId,
-  deleteInventoryItemAtId,
-  findAbilityById,
-  findBagItemById,
-  findBagItemBySlot,
-  findFirstOpenBag,
-  findEquipmentById,
-  findInventoryItemById,
-  findOpenBagSlot,
-  isInventoryFull,
-  setBagItem,
-  subtractAbilityAtId,
-  subtractBagItemAtId,
-  subtractInventoryItemAtId,
-  updateBagItemAtId,
-  updateInventoryItemAtId,
-  withoutSlot,
-} from "@/rules/inventory";
 
 import { readPetSlots, type PetSlots } from "@/rules/capture";
 /** What a player is created from: the stored user plus the connection it logged in on. */
@@ -58,33 +23,12 @@ export type PlayerArgs = CharacterArgs & {
   spawn?: SpawnPoint;
 };
 
-/** A client's attack request, after the transport has validated it. */
-export interface PlayerAttackRequest {
-  count: number;
-  direction: string;
-  castAngle?: number;
-  abilitySlot?: AbilitySlot;
-  /** A double strike's second swipe keeps the first one's charge (`player-double-strike.ts`). */
-  charge?: number;
-  /** The client's timing of the held charge, capped by the server's own (see `trustHeldMs`). */
-  heldMs?: number | null;
-}
-
-/** A client's spell request, after the transport has validated it. */
-export interface PlayerCastRequest {
-  abilitySlot: AbilitySlot;
-  castAngle?: number;
-  charge?: number;
-  isLanding?: boolean;
-}
-
 export class Player extends ServerCharacter {
   public email?: string;
   public isDemoAccount?: boolean;
   public spawn?: SpawnPoint;
   public userSettings?: UserSettings;
   public pets: PetSlots; // caught and saved to the account (`pets`)
-  public partyId?: string | null;
   /** Who last whispered this player, for `/reply`. */
   public lastWhisperFrom?: string;
   constructor(world: ServerWorld, args: PlayerArgs) {
@@ -108,159 +52,8 @@ export class Player extends ServerCharacter {
       ...spawnPoint,
     });
     this.expireBuffs(true);
+    dropDeathGold(this);
     this.state.isDead = true;
-  }
-  /** The timed spell being cast, if any. */
-  pendingCast?: PlayerCast;
-  /** Swings if the attack is ready and affordable: how it went (a shot's pierce), or undefined. */
-  doAttack({ count, direction, castAngle, abilitySlot, charge, heldMs }: PlayerAttackRequest) {
-    const { room } = this ?? {};
-
-    if (this?.hasBuff("stun")) return undefined;
-    if (this?.state?.isDead) return undefined;
-    const { roomName } = this;
-    if (!roomName) return undefined;
-
-    /* Only a dual-wielder or bare fists have a second hand to swing */
-    const hand = count === 2 && (this.isDualWielding() || this.isBareHanded()) ? 2 : 1;
-    /* Serverside attack may not actually be ready; a double strike's second swipe is the same attack */
-    if (charge === undefined && this.checkAttackReady().percentageRemaining > 5) return undefined;
-
-    const { stats: _, cast, ...spellDetails } = this.getAttackActionName({ count, abilitySlot });
-    const costs = getAbilityCosts(cast);
-    /* The charge is timed on the server's clock, from the press it saw to this release */
-    const now = this.world.now();
-    const swingStats = (count === 2 && this.offHandStats) || this.stats;
-    this.state.swingCharge = charge ?? getHeldCharge(this, count, now, heldMs);
-    this.state.chargeStartedAt = undefined;
-    this.modifyStatIfCostExists("mp", costs.mp);
-    this.modifyStatIfCostExists("hp", costs.hp);
-
-    this.direction = direction;
-    if (castAngle) this.state.lastAngle = castAngle;
-
-    Object.assign(this.state, recordSwing(hand, this.world.now()));
-    this.state.isAttacking = true;
-    this.dispelBuffsByProperty("dispelBeforeAttack");
-
-    const pierce = rollShotPierce(this, swingStats);
-    const shot = room
-      ? createSpell(room, { caster: this, castAngle, abilitySlot, pierce, ...spellDetails })
-      : undefined;
-    return { pierces: pierce.count, shotId: shot?.isShot ? shot.id : undefined };
-  }
-  modifyStatIfCostExists(statType: string, cost: number) {
-    if (cost > 0) {
-      this.modifyStat(statType, -cost);
-      if (!this.roomName) return;
-      this.world.io.to(this.roomName).emit("modifyPlayerStat", {
-        socketId: this.socketId,
-        type: statType,
-        amount: -cost,
-      });
-    }
-  }
-  /** Casts if the spell is ready and affordable. Returns whether it cast. */
-  doCast({ abilitySlot, castAngle, charge, isLanding }: PlayerCastRequest): boolean {
-    const { spellName, spell, rank, cast } = this.getAbilityDetails(abilitySlot);
-    if (!rank || !spellName) return false;
-    if (!this.canCastSpell(abilitySlot, true, isLanding)) return false;
-    this.modifyStatIfCostExists("mp", cast?.mpCost || 0);
-    this.modifyStatIfCostExists("hp", cast?.hpCost || 0);
-
-    this.dispelBuffsByProperty("dispelBeforeAttack");
-    if (spell.vanishes) vanish(this);
-
-    if (this.room)
-      createSpell(this.room, {
-        caster: this,
-        spellName,
-        castAngle,
-        rank,
-        abilitySlot,
-        charge,
-      });
-    return true;
-  }
-  addNpcKill(npcName: string) {
-    this.npcKills[npcName] = nextNpcKillCount(this.npcKills, npcName);
-  }
-  addQuest(quest: Quest) {
-    applyAcceptQuest(this, quest);
-  }
-  updateChatQuests(npcName: string): Array<PlayerQuest> {
-    this.quests = markKeeperObjectivesReady(this.quests, this.world.quests, npcName);
-    return this.quests;
-  }
-  completeQuest(questId: string) {
-    return applyCompleteQuest(this, this.world.quests?.[questId], this.world.dice.newId);
-  }
-  /* Inventory, equipment, bags and abilities: the rules live in rules/inventory */
-  findEquipmentById(id: string): FoundSlot {
-    return findEquipmentById(this.equipment, id);
-  }
-  clearEquipmentSlot(slotName: string) {
-    this.equipment = withoutSlot(this.equipment, slotName) as Record<string, Item>;
-  }
-  findBagItemById(id: string) {
-    return findBagItemById(this.inventory, id);
-  }
-  findBagItemBySlot(bagId: string, slot: string) {
-    return findBagItemBySlot(this.inventory, bagId, slot);
-  }
-  subtractBagItemAtId(id: string, amount: number) {
-    const { result, subtracted } = subtractBagItemAtId(this.inventory, id, amount);
-    this.inventory = result;
-    return subtracted;
-  }
-  updateBagItemAtId(id: string, item: Item) {
-    this.inventory = updateBagItemAtId(this.inventory, id, item);
-  }
-  deleteBagItemAtId(id: string) {
-    this.inventory = deleteBagItemAtId(this.inventory, id);
-  }
-  setBagItem(bagId: string, slot: string | number, item: Item) {
-    this.inventory = setBagItem(this.inventory, bagId, slot, item) ?? this.inventory;
-  }
-  findOpenBagSlot(bagId: string, item: Item) {
-    return findOpenBagSlot(this.inventory, bagId, item);
-  }
-  findFirstOpenBag(item: Item) {
-    return findFirstOpenBag(this.inventory, item);
-  }
-  findInventoryItemById(id: string) {
-    return findInventoryItemById(this.inventory, id);
-  }
-  subtractInventoryItemAtId(id: string, amount: number) {
-    const { result, subtracted } = subtractInventoryItemAtId(this.inventory, id, amount);
-    this.inventory = result;
-    return subtracted;
-  }
-  deleteInventoryItemAtId(id: string) {
-    this.inventory = deleteInventoryItemAtId(this.inventory, id);
-  }
-  isInventoryFull(item?: Item | null) {
-    return isInventoryFull(this.inventory, item);
-  }
-  updateInventoryItemAtId(id: string, item: Item) {
-    this.inventory = updateInventoryItemAtId(this.inventory, id, item);
-  }
-  addInventoryItem(item: Item) {
-    this.inventory = addInventoryItem(this.inventory, item);
-  }
-  findAbilityById(id: string): FoundSlot {
-    return findAbilityById(this.abilities, id);
-  }
-  subtractAbilityAtId(id: string, amount: number) {
-    const { result, subtracted } = subtractAbilityAtId(this.abilities, id, amount);
-    this.abilities = result as Record<string, Item>;
-    return subtracted;
-  }
-  deleteAbilityAtId(id: string) {
-    this.abilities = deleteAbilityAtId(this.abilities, id) as Record<string, Item>;
-  }
-  clearAbilitySlot(slotName: string) {
-    this.abilities = withoutSlot(this.abilities, slotName) as Record<string, Item>;
   }
   checkBubbleMessage() {
     const now = this.world.now();
@@ -269,8 +62,6 @@ export class Player extends ServerCharacter {
     }
   }
   update(time: number, delta: number) {
-    updateCast(this);
-    updateDoubleStrike(this);
     this.checkIsResting();
     this.expireBuffs();
     this.doRegen();

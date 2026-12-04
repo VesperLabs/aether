@@ -2,10 +2,11 @@ import { findPath, hasLineOfSight } from "@/rules/movement";
 import type { Point } from "@/rules/world";
 import type { Npc } from "./npc";
 import { getRoomIndex } from "./room-index";
+import { partyLeadOf } from "./npc-party";
 
 /*
- * Who an NPC follows, one rule for owned NPCs and packs: an owned NPC follows its owner
- * (`state.ownerId`); a pack follower (a `leader` map property naming an actor) follows the
+ * Who an NPC follows, one rule for owned NPCs, party adventurers and packs: an owned NPC follows its
+ * owner (`state.ownerId`), a party adventurer the player it goes with; a pack follower (a `leader` map property naming an actor) follows the
  * nearest living one of those it can walk to, and sticks with it until it dies or leaves.
  */
 
@@ -20,12 +21,15 @@ const packHomes = new WeakMap<Npc, Point>();
 /** Who `npc` follows right now, if anyone. */
 export function findLeader(npc: Npc): Point | null {
   if (npc.state.ownerId) return npc.owner() ?? null;
+  /* An adventurer in a party goes along with whoever invited it */
+  const lead = partyLeadOf(npc);
+  if (lead) return lead;
   return findPackLeader(npc);
 }
 
 /** Where it leashes to and walks back to: its owner, its pack's home, else its own spawn. */
 export function homeOf(npc: Npc): Point {
-  const owner = npc.owner();
+  const owner = npc.owner() ?? partyLeadOf(npc);
   if (owner) return { x: owner.x, y: owner.y };
   return packHomes.get(npc) ?? npc.startingCoords;
 }

@@ -74,16 +74,6 @@ export const spellDetails = {
     look: { visibleMs: 160, layer: "below" },
     description: "Dash forward and tackle whoever you run through with your weapon.",
   },
-  pounce: {
-    delivery: { type: "dash", size: 16, speed: 350, hitMs: 160 },
-    targets: ["enemy"],
-    pounces: true,
-    cooldown: 4000,
-    // Further out than tackle: springs at a foe hovering just out of reach
-    npcRange: [24, 72],
-    look: { visibleMs: 160, layer: "below" },
-    description: "Spring to where your prey is headed.",
-  },
   dodge: {
     /* A shuffle of the feet: 8px back over 160ms */
     delivery: { type: "dash", size: 0, speed: 50, hitMs: 160, direction: "back" },

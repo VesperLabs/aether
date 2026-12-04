@@ -1,12 +1,12 @@
-import { getPublicCharacterState } from "@/network/sync";
-import { findOpenSpot } from "@/rules/movement";
 import { mergeBehaviors } from "@/rules/npc-behavior";
-import type { GameEventBus, Point, RoomData, System } from "@/rules/world";
+import type { GameEventBus, System } from "@/rules/world";
 import { isAlly } from "./allegiance-adapter";
 import { findCharacter } from "./find-character";
 import type { Npc } from "./npc";
 import type { Player } from "./player";
 import type { ServerWorld } from "./server-world";
+import { moveNpc } from "./npc-room";
+import { isPartyMember, partyAdventurers, partyLeadOf, release } from "./npc-party";
 
 /*
  * Owned NPCs: ones a player owns, of two kinds. A *pet* was caught: it has a slot and is saved
@@ -114,32 +114,15 @@ export function removeNpc(npc: Npc) {
 }
 
 /**
- * Puts an NPC at `to`, or the nearest spot its body fits (a big body put in its owner's narrow
- * corridor would wedge again), telling both rooms when it changes room.
- */
-function moveNpc(npc: Npc, room: RoomData, to: Point) {
-  const { io } = npc.world;
-  const from = npc.room.name;
-  npc.room = room;
-  npc.roomName = room.name;
-  const spot = findOpenSpot(npc.movementMap(), to, npc.bodySize);
-  npc.x = spot.x;
-  npc.y = spot.y;
-  npc.vx = 0;
-  npc.vy = 0;
-  if (from === room.name) return;
-  io.to(from).emit("npcRemove", npc.id);
-  io.to(room.name).emit("npcJoin", getPublicCharacterState(npc));
-}
-
-/**
  * Brings a player's owned NPCs to them right away, e.g. as they go through a door, so they are
  * in the room state the player loads instead of joining a scene that isn't ready yet.
  */
 export function bringOwned(world: ServerWorld, owner: Player) {
   const room = owner.roomName ? world.rooms[owner.roomName] : undefined;
   if (!room) return;
-  for (const npc of ownedBy(world, owner.socketId)) {
+  /* Its own NPCs, and the party adventurers going along with it */
+  const along = Object.values(world.npcs).filter((npc) => partyLeadOf(npc) === owner);
+  for (const npc of [...ownedBy(world, owner.socketId), ...along]) {
     if (!npc.state.isDead) moveNpc(npc, room, { x: owner.x, y: owner.y });
   }
 }
@@ -156,8 +139,13 @@ export const keepOwnedNear: System<ServerWorld> = (world) => {
       removeNpc(npc);
       continue;
     }
-    if (!npc.state.ownerId) continue;
-    const owner = world.players[npc.state.ownerId];
+    /* A party adventurer goes back to adventuring once its party is gone or its player leaves */
+    if (isPartyMember(npc) && (!npc.partyId || !partyLeadOf(npc))) {
+      release(npc);
+      continue;
+    }
+    const owner = npc.state.ownerId ? world.players[npc.state.ownerId] : partyLeadOf(npc);
+    if (!npc.state.ownerId && !owner) continue;
     if (!owner) {
       removeNpc(npc);
       continue;
@@ -180,8 +168,8 @@ export const keepOwnedNear: System<ServerWorld> = (world) => {
 };
 
 /**
- * Owned NPCs join their owner's fights: whoever the owner hurts, and whoever hurts the owner, gains
- * threat with each of the owner's NPCs in the room.
+ * Owned NPCs join their owner's fights, and party adventurers their party's: whoever a player or
+ * party member hurts, and whoever hurts them, gains threat with each of their helpers in the room.
  */
 export function subscribeOwnedNpcs(bus: GameEventBus, world: ServerWorld) {
   return bus.on("characterDamaged", ({ victimId, attackerId, amount }) => {
@@ -189,14 +177,17 @@ export function subscribeOwnedNpcs(bus: GameEventBus, world: ServerWorld) {
     const victim = findCharacter(world, victimId);
     if (!attacker || !victim || isAlly(world, attacker, victim)) return;
     const assist = (ownerId: string, foeId: string) => {
-      for (const pet of ownedBy(world, ownerId)) {
+      const partyId = findCharacter(world, ownerId)?.partyId;
+      const helpers = [...ownedBy(world, ownerId), ...partyAdventurers(world, partyId)];
+      for (const pet of helpers) {
+        if (pet.id === ownerId) continue;
         if (pet.room.name !== victim.room?.name) continue;
         /* At least enough to act on: a 1-damage hit's threat would fade before the next tick */
         pet.addThreat(foeId, Math.max(amount, MIN_ASSIST_THREAT));
       }
     };
-    if (attacker.kind === "player") assist(attackerId, victimId);
-    if (victim.kind === "player") assist(victimId, attackerId);
+    if (attacker.kind === "player" || attacker.partyId) assist(attackerId, victimId);
+    if (victim.kind === "player" || victim.partyId) assist(victimId, attackerId);
     /* A companion fights for its owner: its foe resents the owner too, so killing it isn't the end */
     const ownerId = world.npcs[attackerId]?.state.ownerId;
     if (ownerId && world.npcs[victimId]) {

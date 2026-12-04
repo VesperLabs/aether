@@ -1,76 +1,66 @@
 import type { ParsedCommand } from "@/network";
-import type { PlayerAttackRequest, PlayerCastRequest } from "@/server/player";
 import type { CommandContext } from "@/server/net/command-context";
+import type { Player } from "@/server/player";
 import { isInRoom } from "@/server/player-room";
 import {
+  attack as attackAction,
   cancelCast,
-  dropHeldCharge,
-  emitCastRefused,
-  hasCastTime,
+  castInstantSpell,
   releaseCast,
-  startCast as beginCast,
-} from "@/server/player-cast";
-import { queueDoubleStrike } from "@/server/player-double-strike";
+  startCast as startCastAction,
+  type AttackRequest,
+  type CastRequest,
+} from "@/server/actions";
 import { isRollSpell } from "@/rules/movement";
 import { grantLungeMove, startRoll } from "./movement";
+
+/* Transport only: find the player, run the shared action, answer the sender. */
+
+/** Only the sender hears it, so a client waiting on a cast it won't get is freed without telling the room. */
+function emitCastRefused(ctx: CommandContext, player: Player) {
+  ctx.world.io.to(player.socketId).emit("characterCastCancelled", { id: player.socketId });
+}
 
 export function attack(
   ctx: CommandContext,
   { count, direction, castAngle, abilitySlot, shotKey, heldMs }: ParsedCommand<"attack"> = {},
 ) {
-  const { world, actor, socketId } = ctx;
-  const player = world.players[socketId];
+  const player = ctx.world.players[ctx.socketId];
   if (!isInRoom(player)) return;
-
-  cancelCast(player);
-
-  // attack-spells like flame-slash also respect the spell-cooldown...
-  if (abilitySlot && !player.canCastSpell(abilitySlot)) return;
-
-  /* The schema lets these be missing; the player treats a missing value as undefined. */
-  /* Only a swing that happened is shown to others, or spamming attack would spam the animation */
-  const request = { count, direction, castAngle, abilitySlot, heldMs } as PlayerAttackRequest;
-  const swung = player.doAttack(request);
-  if (!swung) return;
-  queueDoubleStrike(player, request);
-
-  /* Others draw the shot with its id and pierce; the shooter's own is already flying, so it's told */
-  const { pierces, shotId } = swung;
-  actor
-    .toOthers(player?.roomName)
-    .emit("playerAttack", { socketId, count, direction, castAngle, abilitySlot, shotId, pierces });
-  if (shotId && shotKey != null)
-    actor.emit("shotFired", { shotKey, shotId, pierces: pierces || undefined });
+  /* The schema lets these be missing; the action treats a missing value as undefined. */
+  const request = { count, direction, castAngle, abilitySlot, heldMs } as AttackRequest;
+  const swung = attackAction(player, request);
+  /* The shooter's own shot is already flying, so it's told the id and pierce to match */
+  if (swung?.shotId && shotKey != null) {
+    const { shotId, pierces } = swung;
+    ctx.actor.emit("shotFired", { shotKey, shotId, pierces: pierces || undefined });
+  }
 }
 
 export function castSpell(
   ctx: CommandContext,
   { abilitySlot, castAngle }: ParsedCommand<"castSpell"> = {},
 ) {
-  const { world, actor, socketId } = ctx;
-  const player = world.players[socketId];
+  const player = ctx.world.players[ctx.socketId];
   if (!isInRoom(player)) return;
-  /* Timed spells only fire through startCast. Instant ones cut in, even mid-cast: they drop a
-   * held charge, which starts over, but leave the cast going */
-  if (hasCastTime(player, abilitySlot ?? undefined)) return;
+  const slot = abilitySlot ?? undefined;
   /* A roll is movement, not a spell in the world: nothing flies, and stealth holds through it */
-  if (isRollSpell(player.getAbilityDetails(abilitySlot ?? undefined).spell)) {
-    if (!player.canCastSpell(abilitySlot ?? undefined)) return;
+  if (isRollSpell(player.getAbilityDetails(slot).spell)) {
+    if (!player.canCastSpell(slot)) return;
     return startRoll(ctx, player, castAngle ?? player.state.lastAngle ?? 0);
   }
   const lungeAt = player.state.lungeAt;
-  if (!player.doCast({ abilitySlot, castAngle } as PlayerCastRequest)) return;
-  if (player.pendingCast) dropHeldCharge(player, world.now());
+  const request = { abilitySlot: slot, castAngle: castAngle ?? undefined } as CastRequest;
+  if (!castInstantSpell(player, request)) return;
   // A lunge carries the player further than walking; their client moves them through it
   if (player.state.lungeAt !== lungeAt) grantLungeMove(player);
-  actor.toOthers(player?.roomName).emit("playerCastSpell", { socketId, abilitySlot, castAngle });
 }
 
 export function startCast(ctx: CommandContext, { abilitySlot }: ParsedCommand<"startCast">) {
   const player = ctx.world.players[ctx.socketId];
   if (!player) return;
-  if (isInRoom(player)) beginCast(player, abilitySlot);
-  else emitCastRefused(player);
+  /* The client rooted itself when it asked, so every refusal answers it or it stays stuck */
+  if (!isInRoom(player) || !startCastAction(player, abilitySlot)) emitCastRefused(ctx, player);
 }
 
 export function cancelCastCommand(ctx: CommandContext) {
@@ -78,7 +68,7 @@ export function cancelCastCommand(ctx: CommandContext) {
   if (!player) return;
   /* A client that thinks it is casting when the server has nothing pending still needs freeing */
   if (isInRoom(player) && player.pendingCast) cancelCast(player);
-  else emitCastRefused(player);
+  else emitCastRefused(ctx, player);
 }
 
 /** Lets go of a charged spell: it fires at the aim sent, as full as the client held it (capped). */

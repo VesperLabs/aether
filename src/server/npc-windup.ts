@@ -13,13 +13,13 @@ export function emitNpcWindup(
   action: { type: "attack" | "cast"; windupMs: number; abilitySlot?: string },
   targetId?: string,
 ) {
-  npc.world.events.emit("npcWindupStarted", {
-    npcId: npc.id,
+  npc.world.events.emit("characterCastStarted", {
+    characterId: npc.id,
     roomName: npc.room.name,
     kind: action.type,
     targetId,
     abilitySlot: action.abilitySlot,
-    windupMs: action.windupMs,
+    castMs: action.windupMs,
   });
 }
 
@@ -50,7 +50,7 @@ export function cancelWindup(
   npc.windup.seq++;
   npc.windup.targetId = undefined;
   npc.state.isAiming = false;
-  npc.world.events.emit("npcWindupCancelled", { npcId: npc.id, roomName: npc.room.name });
+  npc.world.events.emit("characterCastCancelled", { characterId: npc.id, roomName: npc.room.name });
 }
 
 /** Calls off a windup aimed at `targetId`. True if there was one. */

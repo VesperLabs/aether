@@ -136,26 +136,10 @@ interface FullCharacterState {
   kind: string;
   charClass: CharClass;
   npcKills: Record<string, integer>;
-  quests: Array<PlayerQuest>;
+  quests: Array<import("./rules/quests").PlayerQuestRecord>;
   activeItemSlots: Array<string>;
   gold: integer;
   services?: NpcServices;
-}
-
-interface Quest {
-  id: string;
-  name: string;
-  dialogues: any;
-  rewards: Record<string, any>;
-  objectives: Array<QuestObjective>;
-}
-
-interface PlayerQuest {
-  questId: string;
-  isCompleted?: boolean;
-  isReady?: boolean;
-  rewards?: Record<string, any>;
-  objectives?: Array<PlayerQuestObjective>;
 }
 
 interface NpcServices {

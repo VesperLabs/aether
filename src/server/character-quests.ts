@@ -4,13 +4,15 @@ import {
   completeQuest,
   getPlayerQuestStatus,
   takeQuestItems,
+  type PlayerQuestRecord,
   type QuestProgressInput,
 } from "@/rules/quests";
+import type { Quest } from "@/content";
 import { withExpGain } from "@/rules/stats";
 
-/** The parts of a live player that quest turn-in reads and changes. */
+/** The parts of a live character (player or NPC) that quest turn-in reads and changes. */
 interface QuestPlayer {
-  quests: PlayerQuest[];
+  quests: PlayerQuestRecord[];
   npcKills: Record<string, number>;
   inventory: QuestProgressInput["inventory"];
   abilities: QuestProgressInput["abilities"];
@@ -63,6 +65,6 @@ export function applyCompleteQuest(
   }
   const didLevel = player.assignExp(withExpGain(result.exp ?? 0, player.stats.expGain));
   player.gold += result.gold;
-  (player.quests.find((q) => q?.questId === quest?.id) as PlayerQuest).isCompleted = true;
+  (player.quests.find((q) => q?.questId === quest?.id) as PlayerQuestRecord).isCompleted = true;
   return { didLevel };
 }

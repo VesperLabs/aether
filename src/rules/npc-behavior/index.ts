@@ -6,12 +6,16 @@ export {
   NPC_CHASE_SPEED_RATIO,
 } from "./constants";
 export { findSuitableAbility } from "./abilities";
-export type { NpcAbility } from "./abilities";
 export { calculateNpcAggroRange, decideAggro, isNpcAttackReady, isStillAggro } from "./aggro";
 export type { NpcPlayerView } from "./aggro";
 export { decideNpcAction, shouldRespawn } from "./decide";
 export { SKITTISH_ARRIVED } from "./constants";
+export { isSenseDue, type NpcSenses } from "./senses";
+export { pickZone, zoneLevel } from "./zones";
 export {
+  getNpcTemper,
+  type NpcTemper,
+  behaviorOptions,
   isNpcAggressive,
   isNpcSkittish,
   mergeBehaviors,
@@ -37,6 +41,5 @@ export type { Velocity } from "./steering";
 export { addThreat, decayThreat, pickThreatTarget, pruneThreat } from "./threat";
 export type { ThreatTable } from "./threat";
 export { subscribeThreat } from "./system";
-export { aimPounce } from "./pounce";
 export { getStepInDistance, getStepInVelocity } from "./step-in";
 export type { NpcNextSwing } from "./hand-reach";

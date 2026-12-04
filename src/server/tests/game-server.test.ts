@@ -166,7 +166,7 @@ describe("game server", () => {
     const grabbed = once(socket, "lootGrabbed");
     socket.emit("grabLoot", { lootId: loot.id, direction: "left" });
     const [result] = await grabbed;
-    expect(result.socketId).toBe(socket.id);
+    expect(result.id).toBe(socket.id);
     expect(result.loot.id).toBe(loot.id);
     expect(result.player.inventory.some((i: Anything) => i?.id === armorId)).toBe(true);
     expect(serverLoots()[loot.id]).toBeUndefined();

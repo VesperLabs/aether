@@ -21,6 +21,7 @@ export interface QuestObjective {
 export interface QuestArgs {
   id: string;
   name: string;
+  level?: number;
   dialogues: { description: string };
   objectives: QuestObjective[];
   rewards?: Partial<QuestRewards>;
@@ -30,6 +31,8 @@ export interface QuestArgs {
 export class Quest {
   id: string;
   name: string;
+  /** Who it's meant for: rewards scale with it, and adventurers take ones near their own level. */
+  level: number;
   dialogues: { description: string };
   objectives: QuestObjective[];
   rewards: Partial<QuestRewards>;
@@ -37,6 +40,7 @@ export class Quest {
   constructor(args: QuestArgs) {
     this.id = args?.id;
     this.name = args?.name;
+    this.level = args?.level ?? 1;
     this.dialogues = args?.dialogues;
     this.rewards = {
       exp: args?.rewards?.exp,

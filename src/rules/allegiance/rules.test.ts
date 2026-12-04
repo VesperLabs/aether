@@ -18,6 +18,15 @@ describe("allegiance", () => {
     expect(areAllies(wild("a"), pet("crab", "ann"))).toBe(false);
   });
 
+  it("puts independent NPCs on the adventurers' side, against wild NPCs and players alike", () => {
+    const adventurer = { id: "adv", isPlayer: false, isIndependent: true };
+    expect(sideOf(adventurer)).toBe("adventurers");
+    expect(areAllies(adventurer, { ...adventurer, id: "other" })).toBe(true);
+    expect(areAllies(adventurer, wild("crab"))).toBe(false);
+    expect(areAllies(adventurer, player("ann"))).toBe(false);
+    expect(areAllies(adventurer, { ...adventurer, ownerId: "ann" })).toBe(false);
+  });
+
   it("allies a pet with its owner and not with strangers", () => {
     expect(areAllies(pet("crab", "ann"), player("ann"))).toBe(true);
     expect(areAllies(pet("crab", "ann"), player("bob"))).toBe(false);

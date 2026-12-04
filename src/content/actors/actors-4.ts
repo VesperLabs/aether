@@ -1,40 +1,31 @@
 import type { ActorDefinition } from "./actor-types";
 
-/** Adventurers: actors with no shop or quests of their own, out and about like players. */
+/** Adventurers: no shop or quests of their own, out and about like players. */
 export const actors4 = {
-  traveler: {
-    flavor: "Another adventurer passing through, seeing the sights and minding their own business.",
+  adventurer: {
+    flavor:
+      "Fresh off the road, out to make a name: picks up whatever falls, sells it in town and moves on.",
     charClass: "warrior",
-    profile: {
-      userName: "Traveler",
-      race: "human",
-      gender: "male",
-      face: { texture: "face-1" },
-      hair: { texture: "hair-3", tint: "0x886644" },
-    },
+    randomClass: true,
+    profile: { userName: "Adventurer", race: "human", randomLook: true },
     baseStats: { level: 1 },
+    /* Its class's starting weapon and spell come with it (`randomClass`) */
     equipment: {
-      handLeft: "hatchet",
       armor: "linenRobe",
       pants: "rawhidePants",
     },
-  },
-  loiterer: {
-    flavor: "An apprentice mage who would rather people-watch than study.",
-    charClass: "mage",
-    profile: {
-      userName: "Loiterer",
-      race: "human",
-      gender: "female",
-      face: { texture: "face-1" },
-      hair: { texture: "hair-4", tint: "0x88FFFF" },
+    /* Lives like a new player: hunts mobs, loots, sells, roams map to map and levels up */
+    behaviors: {
+      /* Gets away once when a fight goes badly, then rests up (`hunt`'s `restBelow`) */
+      fight: { fleeBelow: 0.3 },
+      hunt: {},
+      quest: {},
+      loot: {},
+      equip: {},
+      trade: {},
+      travel: { route: "roam", stay: 20_000 },
+      grow: {},
+      party: {},
     },
-    baseStats: { level: 1 },
-    equipment: {
-      handLeft: "wand",
-      armor: "linenRobe",
-      pants: "rawhidePants",
-    },
-    behaviors: { guard: {} },
   },
 } as const satisfies Readonly<Record<string, ActorDefinition>>;

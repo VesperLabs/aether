@@ -11,6 +11,8 @@ import {
   type PartyResult,
 } from "@/rules/party";
 import { getRoomMateState } from "@/network/sync";
+import type { ServerCharacter } from "./character";
+import { findCharacter } from "./find-character";
 
 /**
  * Legacy adapter between the party rules and the server world: copies players into the rules'
@@ -18,7 +20,7 @@ import { getRoomMateState } from "@/network/sync";
  * Goes away in Phase 4 when entities become plain data.
  */
 
-function toPartyPlayer(player?: Player): PartyPlayer | undefined {
+function toPartyPlayer(player?: ServerCharacter): PartyPlayer | undefined {
   if (!player) return undefined;
   return {
     id: player.id,
@@ -48,8 +50,9 @@ function applyEffects(
         socketFor(effect.socketId)?.leave(effect.room);
         break;
       case "setPartyId": {
-        const player = world.players?.[effect.playerId];
-        if (player) player.partyId = effect.partyId;
+        /* A player, or an adventurer that joined one (see `npc-party.ts`) */
+        const member = findCharacter(world, effect.playerId);
+        if (member) member.partyId = effect.partyId;
         break;
       }
       case "partyUpdate":
@@ -136,4 +139,39 @@ export function legacyUpdateMemberRoom(world: ServerWorld, player: Player) {
       roomName: player.roomName,
     }),
   );
+}
+
+/**
+ * An adventurer (an NPC that `party`s) invited by `inviterId` joins their party at once, as if it
+ * had accepted. True when it did.
+ */
+export function joinPartyAsNpc(
+  world: ServerWorld,
+  inviterId: string,
+  actor: Actor,
+  npc: ServerCharacter,
+) {
+  run(
+    world,
+    inviteToParty(world.partyState, {
+      inviter: toPartyPlayer(world.players?.[inviterId]),
+      inviterId,
+      invitee: toPartyPlayer(npc),
+      newPartyId: world.dice.newId(),
+    }),
+    { id: inviterId, actor },
+  );
+  const partyId = world.players[inviterId]?.partyId;
+  if (!partyId) return false;
+  run(
+    world,
+    acceptPartyInvite(world.partyState, { player: toPartyPlayer(npc), playerId: npc.id, partyId }),
+  );
+  return npc.partyId === partyId;
+}
+
+/** An adventurer leaves the party it joined. */
+export function leavePartyAsNpc(world: ServerWorld, npc: ServerCharacter) {
+  if (!npc.partyId) return;
+  run(world, leaveParty(world.partyState, { player: toPartyPlayer(npc), playerId: npc.id }));
 }

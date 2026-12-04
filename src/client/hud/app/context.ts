@@ -155,6 +155,8 @@ interface AppContextValue {
   /** The HUD only renders once the hero exists (after login), so this is never null in it. */
   hero: HudCharacter;
   players: Array<HudCharacter>;
+  /** Adventurers in the room: NPCs that join a party when invited, listed with the players. */
+  adventurers: Array<HudCharacter>;
   partyInvites: Array<PartyInvite>;
   setPartyInvites: SetState<Array<PartyInvite>>;
   party: PartyMessage | null | undefined;

@@ -43,40 +43,78 @@ interface BuffExpiredEvent {
   level: number;
 }
 
-/** An NPC swung at its target. `count` is which hand (1 or 2). */
-interface NpcAttackedEvent {
-  npcId: string;
+/**
+ * A player or NPC swung (or used an attack ability). `characterId` is a player's socket id or an
+ * NPC's id. The swinger's own client already drew it, so it is shown to everyone else.
+ */
+interface CharacterAttackedEvent {
+  characterId: string;
   roomName: string;
+  /** Which hand, 1 or 2. */
   count: number;
-  direction: string;
-  castAngle: number;
+  direction?: string;
+  castAngle?: number;
+  abilitySlot?: string | number;
   /** The shot it loosed, if it flies. */
   shotId?: string;
+  pierces?: number;
 }
 
-/** An NPC cast the spell in one of its ability slots. */
-interface NpcCastEvent {
-  npcId: string;
+/** A player or NPC cast an instant spell. Its own client already drew it. */
+interface CharacterCastEvent {
+  characterId: string;
   roomName: string;
   abilitySlot: string | number;
   castAngle: number;
 }
 
-/** An NPC began winding up an attack or spell that lands in `windupMs`. */
-interface NpcWindupStartedEvent {
-  npcId: string;
+/**
+ * A player or NPC began something that lands in `castMs`: a timed spell, or an NPC's windup before
+ * a swing (`kind: "attack"`). A charged one holds full until let go.
+ */
+interface CharacterCastStartedEvent {
+  characterId: string;
   roomName: string;
   kind: "attack" | "cast";
-  /** Socket id of the player it is aimed at. */
+  castMs: number;
+  isCharged?: boolean;
+  /** Socket id of the player it is aimed at, if any. */
   targetId?: string;
   abilitySlot?: string;
-  windupMs: number;
 }
 
-/** An NPC gave up the fight mid-windup, so it never lands. */
-interface NpcWindupCancelledEvent {
-  npcId: string;
+/** A cast or windup was called off, so it never lands. */
+interface CharacterCastCancelledEvent {
+  characterId: string;
   roomName: string;
+}
+
+/** A timed spell finished casting and fired. */
+interface CharacterCastLandedEvent {
+  characterId: string;
+  roomName: string;
+  abilitySlot: string | number;
+  castAngle: number;
+}
+
+/** A character's hp or mp changed by `amount` (a cost paid, say). */
+interface CharacterStatChangedEvent {
+  characterId: string;
+  roomName: string;
+  type: string;
+  amount: number;
+}
+
+/** What a character carries changed, so a player's save is due. */
+interface CharacterCarryChangedEvent {
+  characterId: string;
+}
+
+/** A player or NPC picked loot up off the ground. `loot` is a plain copy of it as it lay. */
+interface CharacterLootGrabbedEvent {
+  characterId: string;
+  roomName: string;
+  loot: { id: string } & Record<string, unknown>;
 }
 
 /** A dead NPC came back at its spawn point. */
@@ -112,10 +150,23 @@ interface PlayerKnockedBackEvent {
 export interface GameEvents {
   mobKilled: MobKilledEvent;
   characterDamaged: CharacterDamagedEvent;
-  npcAttacked: NpcAttackedEvent;
-  npcCast: NpcCastEvent;
-  npcWindupStarted: NpcWindupStartedEvent;
-  npcWindupCancelled: NpcWindupCancelledEvent;
+  characterAttacked: CharacterAttackedEvent;
+  characterCast: CharacterCastEvent;
+  characterCastStarted: CharacterCastStartedEvent;
+  characterCastCancelled: CharacterCastCancelledEvent;
+  characterCastLanded: CharacterCastLandedEvent;
+  characterStatChanged: CharacterStatChangedEvent;
+  characterInventoryChanged: CharacterCarryChangedEvent;
+  characterGoldChanged: CharacterCarryChangedEvent;
+  characterLootGrabbed: CharacterLootGrabbedEvent;
+  /** A keeper's shelves changed (something sold), so everyone browsing them needs the new stock. */
+  shopStockChanged: { npcId: string };
+  /** A character was moved to another room, or another spot in its own (a door, a respawn). */
+  /** An NPC put on different gear: its room redraws it. */
+  npcGearChanged: { npcId: string; roomName: string };
+  /** A growing NPC levelled up from its kills. */
+  npcLeveled: { npcId: string; roomName: string };
+  characterMovedRoom: { characterId: string; fromRoom: string; toRoom: string; isRespawn: boolean };
   npcRespawned: NpcRespawnedEvent;
   npcWentAway: NpcWentAwayEvent;
   /** An owned NPC left far behind appeared beside its owner, in the same room. */

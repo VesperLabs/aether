@@ -7,7 +7,8 @@ Aether is a server-authoritative online game.
 - **Commands in, events and snapshots out.** Clients send intents. The server validates them, applies them, and sends back events plus snapshots and deltas.
 - **Content is typed code.** Items, mobs, spells, quests and maps are TypeScript data, so bad references fail to compile. Ids are typed so a quest pointing at a missing item is a compile error and editors autocomplete them.
 - **Features talk through events.** `mobKilled` is handled by loot, stats and quests; features never call each other's internals.
-- **Actors are made of parts, not kinds.** Every non-player is an actor in `content/actors`. What it can do comes from the parts it has (`dialogues`, `shop`, `quests`, `drops`, equipment and abilities), and how it acts from its `behaviors` (`fight`, `wander`, `guard`, each with typed options), never from being a "keeper", a "monster" or a body type. One brain (`rules/npc-behavior`) runs them all. Who fights whom is one rule, `rules/allegiance`: players on their own side, companions (`state.ownerId`) on their owner's, everyone else wild.
+- **Actors are made of parts, not kinds.** Every non-player is an actor in `content/actors`. What it can do comes from the parts it has (`dialogues`, `shop`, `quests`, `drops`, equipment and abilities), and how it acts from its `behaviors` (`fight`, `wander`, `guard`, each with typed options, plus the opt-in `grow`, `loot`, `trade` and `travel`), never from being a "keeper", a "monster" or a body type. One brain (`rules/npc-behavior`) runs them all, and NPCs act through the same `server/actions` as players. Who fights whom is one rule, `rules/allegiance`: players on their own side, companions (`state.ownerId`) on their owner's, everyone else wild.
+- **Players and NPCs share their actions.** `server/actions` (attack, cast, grab, move items and trade, change rooms) take any character, never a socket: they change state and emit events. A player's command handler looks the player up, calls the action and answers the sender; the NPC brain returns **intents** in the same shape (`chargeAttack`, `startCast`, `castSpell`, `grab`, `sell`, `enterDoor`) and `server/npc-intents.ts` runs them through the same actions. Costs, cooldowns, charging and cast rooting live in one place. Messages and saves are event subscribers (`combat-messages.ts`, `player-saves.ts`, ...): an action never calls `io` or `db`.
 
 > Migration in progress: older code doesn't match this yet. All new code does.
 
@@ -64,9 +65,11 @@ Rules are **pure and deterministic**: no `Date.now()`, `Math.random()` or global
 A player action flows:
 
 ```
-client/input → command → server/net (zod) → rules/<feature>/commands.ts
-  → world state + events → messages + snapshots → client/views
+client/input → command → server/net (zod) → server/actions/<feature>(character, intent)
+  → rules (pure) → world state + events → messages + snapshots → client/views
 ```
+
+An NPC's comes from its brain instead: `rules/npc-behavior` decides an intent, `server/npc-intents.ts` runs it through the same action. Combat messages name the character by one `id` (a player's socket id or an NPC's id), so the client has one handler per message for both.
 
 ## Conventions
 

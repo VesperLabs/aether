@@ -43,6 +43,13 @@ export async function startTestServer(): Promise<TestServer> {
   const dice = createServerDice(TEST_SEED);
   const httpServer = http.createServer();
   const gameServer = new GameServer({ httpServer, db: await initFakeDatabase(dice), clock, dice });
+  /* Map-placed hunters (adventurers) roam and fight whatever they meet, so no test could count
+   * on its mobs: they're left out. A test that wants one spawns it. */
+  for (const npc of Object.values(gameServer.world.npcs)) {
+    if (!npc.behaviors?.hunt) continue;
+    delete gameServer.world.npcs[npc.id];
+    gameServer.world.netIds.release(npc.id);
+  }
   await new Promise<void>((resolve) => httpServer.listen(0, "127.0.0.1", resolve));
   const url = `http://127.0.0.1:${(httpServer.address() as AddressInfo).port}`;
   const sockets: Socket[] = [];

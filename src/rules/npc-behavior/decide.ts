@@ -1,37 +1,42 @@
 import type { ActiveBuff } from "@/rules/buffs";
-import { getChargeTime, isRespawnDue } from "@/rules/combat";
+import { isRespawnDue } from "@/rules/combat";
 import { checkCastReady, type LastCast } from "@/rules/spells";
-import type { CardinalDirection, Point } from "@/rules/world";
+import type { Point } from "@/rules/world";
 import {
   findSuitableAbility,
   getLongestSpellBand,
   getNextSpellBand,
-  getNpcCastTime,
   type NpcAbility,
 } from "./abilities";
 import { decideAggro, isNpcAttackReady, type NpcPlayerView, type NpcSelfView } from "./aggro";
-import { getNpcCharge, isNpcAggressive, isNpcPassive, keepsAway } from "./behavior-options";
-import { isPastLeash } from "./leash";
 import {
-  NPC_EXTRA_CAST_TIME,
-  NPC_HOME_RANGE,
-  NPC_LUNGE_EXTRA_WINDUP,
-  NPC_WARNING_DELAY,
-} from "./constants";
+  getNpcCharge,
+  isNpcAggressive,
+  isNpcHunter,
+  isNpcPassive,
+  keepsAway,
+} from "./behavior-options";
+import { isPastLeash } from "./leash";
+import { NPC_HOME_RANGE } from "./constants";
 import { checkInRange, getShouldAttackRange } from "./range";
 import { getSwingFacing, isInMeleeReach } from "./hand-reach";
 import { getWeaponBand, isInBand } from "./reach";
 import type { Body, NpcWeaponRanges } from "./range";
 import type { Rng } from "@/rules/world";
-import { NPC_BEHAVIOR_IDS, NPC_BEHAVIORS, type NpcBehaviorId } from "./behaviors/behavior-list";
+import { activeBehaviorIds, NPC_BEHAVIORS, type NpcBehaviorId } from "./behaviors/behavior-list";
 import type { BehaviorContext, NpcBehavior } from "./behaviors/types";
 import { chooseBehavior } from "./brain";
 import type { ActorBehaviors, BodyHabitat } from "@/content";
 import { isKnockedBack, type KnockbackState, type LungeState } from "@/rules/movement";
 import { decideStepInMovement, type StepInState } from "./step-in";
-import { decideLungeMovement, isLungeSpell, isRecoveringFromLunge } from "./lunge";
+import { decideLungeMovement, isRecoveringFromLunge } from "./lunge";
 import type { NpcMovement } from "./movement";
 import { landingDrift } from "./landing";
+import { isTradingBlows, swingApproach } from "./hunter";
+import type { NpcSenses } from "./senses";
+import { planCast, planSwingHold, type NpcAction } from "./intents";
+
+export type { NpcAction } from "./intents";
 
 export interface NpcBehaviorInput {
   /** Wall clock (ms). */
@@ -50,6 +55,7 @@ export interface NpcBehaviorInput {
       castDelay?: number;
       hp?: number;
       maxHp?: number;
+      mp?: number;
     } | null;
     /** How it is moving now, px/s: a bird touching down carries on a little that way. */
     vx?: number;
@@ -65,6 +71,8 @@ export interface NpcBehaviorInput {
     /** What it does, from content and its map spawn; unset parts come from the defaults. */
     behaviors?: ActorBehaviors;
   };
+  /** What the host sensed for its opt-in behaviors (loot, trade, travel), if it has any. */
+  senses?: NpcSenses;
   state: LungeState &
     KnockbackState &
     StepInState & {
@@ -122,18 +130,6 @@ export interface NpcBehaviorInput {
 
 export type { NpcMovement } from "./movement";
 
-export type NpcAction =
-  | { type: "idle" }
-  /** Wind up for `windupMs`, then swing at `charge` (0 to 1). */
-  | {
-      type: "attack";
-      direction: CardinalDirection;
-      castAngle: number;
-      windupMs: number;
-      charge: number;
-    }
-  | { type: "cast"; abilitySlot: string; ability: NpcAbility; windupMs: number };
-
 export interface NpcDecision {
   /** What the NPC is locked on to after this tick. */
   lockedPlayerId: string | null | undefined;
@@ -172,7 +168,6 @@ export function shouldRespawn(input: { deadTime: number; respawnTime: number; no
 export function decideNpcAction(input: NpcBehaviorInput, rng: Rng): NpcDecision {
   const { npc, state, now } = input;
   const attackDelay = npc.stats?.attackDelay as number;
-  const warningMs = NPC_WARNING_DELAY;
 
   let npcAttackReady = state.npcAttackReady;
   let isAttacking = state.isAttacking;
@@ -180,6 +175,7 @@ export function decideNpcAction(input: NpcBehaviorInput, rng: Rng): NpcDecision 
   let resetAttackTimer = false;
   let expireStealthOfPlayerId: string | undefined;
   let behaviorId: NpcBehaviorId = state.behavior ?? "wander";
+  let behaviorCtx: BehaviorContext | undefined;
   let startReset = false;
   let finishReset = false;
   let cancelWindup = false;
@@ -247,7 +243,7 @@ export function decideNpcAction(input: NpcBehaviorInput, rng: Rng): NpcDecision 
       setLockedPlayerId(input.threatTarget.socketId);
     }
     // Pulled too far past where it roams: give up the fight
-    if (lockedPlayerId && isPastLeash(npc, npc.home ?? npc.startingCoords)) {
+    if (lockedPlayerId && !isNpcHunter(npc) && isPastLeash(npc, npc.home ?? npc.startingCoords)) {
       startReset = true;
       setLockedPlayerId(null);
     }
@@ -280,7 +276,8 @@ export function decideNpcAction(input: NpcBehaviorInput, rng: Rng): NpcDecision 
   const lostFoe = !!state.lockedPlayerId && !lockedPlayerId && !isResetting();
   // One that never fights never had a foe to lose: a hit only marks who struck it, so it stays hurt
   const fights = !isNpcPassive(npc);
-  if (lostFoe && fights && !state.ownerId && state.retreatAt === undefined) startReset = true;
+  const keepsGoing = !!state.ownerId || isNpcHunter(npc) || state.retreatAt !== undefined;
+  if (lostFoe && fights && !keepsGoing) startReset = true;
   // Giving up the fight calls it off (an untargeted buff has no fight)
   const chosen = NPC_BEHAVIORS[behaviorId];
   const leftFight = !chosen.engaged && input.isWindupTargeted !== false;
@@ -300,16 +297,16 @@ export function decideNpcAction(input: NpcBehaviorInput, rng: Rng): NpcDecision 
     !isRecovering &&
     (weaponBand
       ? isInBand(npc, targetPlayer, weaponBand)
-      : isInMeleeReach(npc, targetPlayer, attackRange)) &&
+      : isInMeleeReach(npc, targetPlayer, attackRange + swingApproach(npc, state.chargeStep))) &&
     npcAttackReady
   ) {
     const charge = getNpcCharge(npc, state.chargeStep);
     action = {
-      type: "attack",
+      type: "chargeAttack",
       direction: getSwingFacing(npc, targetPlayer),
       castAngle: Math.atan2(targetPlayer.y - npc.y, targetPlayer.x - npc.x),
       /* As long as a player would hold for that charge, but never without a tell */
-      windupMs: Math.max(warningMs, charge * getChargeTime(npc.stats)),
+      ...planSwingHold(npc, charge),
       charge,
     };
   } else if (
@@ -333,24 +330,15 @@ export function decideNpcAction(input: NpcBehaviorInput, rng: Rng): NpcDecision 
         lastCast: state.lastCast,
         castDelay: npc.stats?.castDelay,
         now,
+        stats: npc.stats,
       },
       rng,
     );
-    if (ability) {
-      action = {
-        type: "cast",
-        abilitySlot: abilitySlot as string,
-        ability,
-        /* A spell's cast time plus a beat to dodge; spells without one wind up on the NPC's stats */
-        windupMs:
-          (getNpcCastTime(ability) && getNpcCastTime(ability) + NPC_EXTRA_CAST_TIME) ||
-          warningMs +
-            (isLungeSpell(ability.base)
-              ? attackDelay + NPC_LUNGE_EXTRA_WINDUP
-              : (npc.stats?.castDelay as number)),
-      };
-    }
+    const cast = ability && planCast(npc, state.chargeStep, abilitySlot as string, ability);
+    if (cast && !(cast.type === "startCast" && isTradingBlows(npc, state, now))) action = cast;
   }
+  // Out of a fight, its behavior may use its hands: grab a drop, sell, use a door
+  if (action.type === "idle" && behaviorCtx) action = chosen.act?.(behaviorCtx) ?? idle;
 
   return result(movement, action);
 
@@ -367,11 +355,15 @@ export function decideNpcAction(input: NpcBehaviorInput, rng: Rng): NpcDecision 
       lastCast: state.lastCast,
       castDelay: npc.stats?.castDelay,
       now,
+      stats: npc.stats,
     });
-    const standBand =
-      nextSpellBand ??
-      weaponBand ??
-      (keepsAway(npc) ? getLongestSpellBand(npc.abilities) : undefined);
+    // A hunter fights with its weapon, as a player does, casting when the foe is in range anyway:
+    // it never backs off to a spell's range, so it keeps after its prey
+    const standBand = isNpcHunter(npc)
+      ? weaponBand
+      : (nextSpellBand ??
+        weaponBand ??
+        (keepsAway(npc) ? getLongestSpellBand(npc.abilities) : undefined));
     const ctx: BehaviorContext = {
       input,
       target: targetPlayer,
@@ -383,7 +375,8 @@ export function decideNpcAction(input: NpcBehaviorInput, rng: Rng): NpcDecision 
       isAttacking,
       isResetting: isResetting(),
     };
-    behaviorId = chooseBehavior(ctx, NPC_BEHAVIOR_IDS, state.behavior) ?? "idle";
+    behaviorCtx = ctx;
+    behaviorId = chooseBehavior(ctx, activeBehaviorIds(npc.behaviors), state.behavior) ?? "idle";
     const behavior: NpcBehavior = NPC_BEHAVIORS[behaviorId];
     habitat = behavior.habitat?.(ctx);
     // Touching down (a bird landing): hop on a little the way it flew, slowing, then carry on

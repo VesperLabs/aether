@@ -19,6 +19,11 @@ export interface MobProfile {
   readonly race: BodyId;
   readonly gender?: "male" | "female";
   readonly tint?: string;
+  /**
+   * Each spawn rolls its own look (gender, skin, face, hair, whiskers) from what players can pick:
+   * a crowd of adventurers rather than one face. It keeps that look through respawns.
+   */
+  readonly randomLook?: boolean;
   /** Colors it may come in: each spawn picks one at random (butterflies). A map's `tint` wins. */
   readonly tints?: readonly string[];
   readonly scale?: number;
@@ -87,6 +92,11 @@ export interface ActorDefinition {
   /** A line or two of lore shown in the wiki. */
   readonly flavor: string;
   readonly charClass: CharClass;
+  /**
+   * Each spawn rolls its own class instead, starting with that class's weapon and spell, as a new
+   * player does (adventurers). `charClass` is then only what the wiki shows.
+   */
+  readonly randomClass?: boolean;
   readonly profile: MobProfile;
   readonly baseStats: { readonly level: number } & { readonly [K in StatName]?: number };
   readonly abilities?: MobAbilities;

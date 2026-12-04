@@ -72,6 +72,7 @@ export const WalkingSprite = ({
   shadow = false,
   maxScale,
   wholeSteps = false,
+  shadowTakesRoom = false,
 }: {
   asset: AssetDefinition;
   tint?: string;
@@ -89,6 +90,11 @@ export const WalkingSprite = ({
   walking?: boolean;
   /** Draws the shadow the character casts in the game. */
   shadow?: boolean;
+  /**
+   * Makes room for the shadow below, rather than letting it spill over what follows: for fliers,
+   * whose shadow falls well below them.
+   */
+  shadowTakesRoom?: boolean;
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [art, setArt] = useState<{
@@ -181,7 +187,9 @@ export const WalkingSprite = ({
         marginLeft: `${(bounds.x - standBounds.x) * scale}px`,
         marginTop: `${(bounds.y - standBounds.y) * scale}px`,
         marginRight: `${(standBounds.x + standBounds.width - bounds.x - width) * scale}px`,
-        marginBottom: `${(standBounds.y + standBounds.height - bounds.y - height) * scale}px`,
+        marginBottom: shadowTakesRoom
+          ? 0
+          : `${(standBounds.y + standBounds.height - bounds.y - height) * scale}px`,
         /* Crisp on whole pixels; an uneven size would drop rows, so it's smoothed */
         imageRendering: Number.isInteger(scale) ? "pixelated" : "auto",
       }}

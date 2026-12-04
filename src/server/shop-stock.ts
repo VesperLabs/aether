@@ -1,3 +1,4 @@
+import type { GameEventBus } from "@/rules/world";
 import type { GameIo } from "@/network";
 import { dayAt, msUntilNextDay } from "@/rules/seasons";
 import { buildShop, type ShopSlot } from "./npc-build";
@@ -24,7 +25,7 @@ export function takeStock(slot: ShopSlot, amount: number) {
 }
 
 /** Sends the keeper's shelves to everyone talking to it, so they see what sold or restocked. */
-export function sendShopToTalkers(io: GameIo, npc: Npc) {
+function sendShopToTalkers(io: GameIo, npc: Npc) {
   for (const id of npc.talkingIds) {
     io.to(id).emit("npcShop", {
       npcId: npc.id,
@@ -32,4 +33,12 @@ export function sendShopToTalkers(io: GameIo, npc: Npc) {
       restockInMs: restockInMs(npc.world, npc),
     });
   }
+}
+
+/** Shows browsers a keeper's shelves whenever they change. */
+export function subscribeShopMessages(bus: GameEventBus, world: ServerWorld) {
+  return bus.on("shopStockChanged", ({ npcId }) => {
+    const npc = world.npcs[npcId];
+    if (npc) sendShopToTalkers(world.io, npc);
+  });
 }

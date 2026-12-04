@@ -14,6 +14,7 @@ export { moveRicocheting } from "./ricochet";
 export { MAX_REWIND_MS, clampRewind, createPoseHistory } from "./pose-history";
 export type { PoseHistory } from "./pose-history";
 export { doorArrival, readDoors } from "./doors";
+export { doorDistances, doorsOutOf, nextDoorToward } from "./door-routes";
 export type { DoorData } from "./doors";
 export { createPathfinder, findNextWaypoint, findPath } from "./pathfinding";
 export { planNextWaypoint } from "./path-plan";
@@ -48,8 +49,6 @@ export {
   LUNGE_DISTANCE,
   LUNGE_DURATION,
   LUNGE_HIT_LEAD,
-  LUNGE_MAX_DISTANCE,
-  LUNGE_SPEED,
   getLungeDuration,
   getLungeVelocity,
   isLunging,

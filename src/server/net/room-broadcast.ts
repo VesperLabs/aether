@@ -73,7 +73,7 @@ export function broadcastLootGrabbed(
   loot: LootMessage,
 ) {
   sendCharacters(world, roomName, [player.id], (to, pack) =>
-    to.emit("lootGrabbed", { socketId: player.id, loot, player: pack(player) }),
+    to.emit("lootGrabbed", { id: player.id, loot, player: pack(player) }),
   );
 }
 

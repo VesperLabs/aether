@@ -107,7 +107,7 @@ export function mobBrain(arena: Arena, mob: BrainMob): System<ArenaWorld> {
     }
     moveBodyThroughMap(room.map, mob, frame.delta / 1000);
 
-    if (decision.action.type === "attack" && target) {
+    if (decision.action.type === "chargeAttack" && target) {
       mob.state.lastAttack = frame.now;
       mob.state.npcAttackReady = false;
       mob.state.isAttacking = true;

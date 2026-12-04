@@ -94,7 +94,13 @@ export {
 export { actors, isActorId, type ActorId } from "./actors/actors";
 export type { ActiveTimes, ActorDefinition, MobProfile } from "./actors/actor-types";
 export {
+  BEHAVIOR_NEEDS,
   DEFAULT_BEHAVIORS,
+  DEFAULT_HUNT_RANGE,
+  DEFAULT_HUNT_CROWD,
+  DEFAULT_HUNT_REST,
+  DEFAULT_LOOT_RANGE,
+  DEFAULT_TRAVEL_STAY,
   DEFAULT_WANDER_RADIUS,
   type ActorBehaviors,
   type BehaviorId,
@@ -105,6 +111,7 @@ export { QuestBuilder } from "./quests/quest-builder";
 export { questList, type QuestId } from "./quests/quest-list";
 export { findSpell, spellDetails } from "./spells/spell-details";
 export type { SpellDefinition, SpellLook } from "./spells/spell-types";
+export { CHAR_CLASSES } from "./stats";
 export type { CharClass } from "./stats";
 export { PREVIEW_DICE, cloneJson, randomNumber, type Dice } from "./random";
 export { toRoman } from "./roman";

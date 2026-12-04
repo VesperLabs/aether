@@ -148,7 +148,7 @@ export function withCharacterModel<TBase extends Constructor<{ x: number; y: num
         gold = 0,
         charClass,
         npcKills = {},
-        quests = {},
+        quests = [],
         buffs = [],
         abilities = {},
         activeItemSlots = [],

@@ -30,9 +30,7 @@ export function applyDodge(p: Player) {
   const rolling = isDodging(p.state, now);
   /* An attack out of a roll plays its swing */
   const lunging = isLunging(p.state, now);
-  /* A pounce is a leap: held mid-stride, without a lunge's dust and dome */
-  const pouncing = lunging && !!p.state.isPounce;
-  const posed = (rolling && !p.state.isAttacking) || pouncing;
+  const posed = rolling && !p.state.isAttacking;
   if (posed) holdPose(p);
   else if (p.state.isDodgePosed) releasePose(p);
   if (rolling && scuffedAt.get(p) !== p.state.lastDodge) {
@@ -40,8 +38,8 @@ export function applyDodge(p: Player) {
     /* The feet push the other way to the step: ahead, where the body faces */
     skidDust(p, (p.state.dodgeAngle ?? 0) + Math.PI);
   }
-  if (lunging && !pouncing) trailDust(p, now);
-  updateVortex(p, lunging && !pouncing);
+  if (lunging) trailDust(p, now);
+  updateVortex(p, lunging);
 }
 
 function releasePose(p: Player) {

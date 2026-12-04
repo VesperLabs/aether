@@ -95,6 +95,7 @@ export function checkProximities(scene: SceneMain, time: number) {
   /* Fighting the hero, with how far each is, to list the nearest first */
   const foes: { npc: Player; distance: number }[] = [];
   const owned: Player[] = [];
+  const adventurers: Player[] = [];
   const pointer = scene.input.activePointer;
   const cursorPoint = pointer.positionToCamera(scene.cameras.main) as Phaser.Math.Vector2;
 
@@ -118,6 +119,8 @@ export function checkProximities(scene: SceneMain, time: number) {
       const npc = entity as Player;
       const hover = hoverOf(npc, cursorPoint);
       if (npc.state?.ownerId === hero.socketId && !npc.state.isDead) owned.push(npc);
+      /* Adventurers: the HUD draws those in the hero's party as party members */
+      if ((npc.state as { joinsParty?: boolean })?.joinsParty) adventurers.push(npc);
       /* Fighting the hero, or hurt by them and still in combat (one that flees instead) */
       const isHurtByHero = npc.state?.hurtBy === hero.socketId && !npc.checkOutOfCombat();
       if ((npc.state?.lockedPlayerId === hero.socketId || isHurtByHero) && !npc.state.isDead) {
@@ -139,6 +142,7 @@ export function checkProximities(scene: SceneMain, time: number) {
     owned.sort((a, b) => Number(!!b.state.petId) - Number(!!a.state.petId)),
     foes.map(({ npc }) => npc),
     hovered,
+    adventurers,
   );
 
   triggerEntityProximity(scene, closestEntity);

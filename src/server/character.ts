@@ -18,13 +18,43 @@ import {
   applyExpireBuffs,
   applyRegen,
 } from "./character-buffs";
-import { getPlayerQuests } from "@/rules/quests";
+import {
+  getPlayerQuests,
+  markKeeperObjectivesReady,
+  nextNpcKillCount,
+  type PlayerQuestRecord,
+} from "@/rules/quests";
+import type { Quest } from "@/content";
+import { applyAcceptQuest, applyCompleteQuest } from "./character-quests";
 import { calculateNextMaxExp, classAttributes } from "@/rules/stats";
 import type { ElementalDamages } from "@/rules/combat";
 import type { AbilityDetails } from "@/rules/spells";
 import type { BuffRequest } from "./character-buffs";
 import { applyDotDeath } from "./dot-death";
 import type { ShotContact } from "./shot-impact";
+import type { CharacterCast } from "./actions";
+import {
+  type FoundSlot,
+  addInventoryItem,
+  deleteAbilityAtId,
+  deleteBagItemAtId,
+  deleteInventoryItemAtId,
+  findAbilityById,
+  findBagItemById,
+  findBagItemBySlot,
+  findFirstOpenBag,
+  findEquipmentById,
+  findInventoryItemById,
+  findOpenBagSlot,
+  isInventoryFull,
+  setBagItem,
+  subtractAbilityAtId,
+  subtractBagItemAtId,
+  subtractInventoryItemAtId,
+  updateBagItemAtId,
+  updateInventoryItemAtId,
+  withoutSlot,
+} from "@/rules/inventory";
 
 /** What a character is created from: the shared constructor args, plus the room it is in. */
 // Legacy: loaded users and NPC definitions both flow in here untyped.
@@ -36,6 +66,10 @@ export class ServerCharacter extends CharacterModel {
   nid!: number;
   /** How far behind the server this character sees others: players report it, npcs see live. */
   viewLagMs = 0;
+  /** The party it is in: players', and adventurers who joined one. */
+  partyId?: string | null;
+  /** The timed spell being cast, if any (see `actions/casting.ts`). */
+  pendingCast?: CharacterCast;
   /** Dual-wielding only: the stats the left hand's swings use (see `calculateStats`). */
   declare offHandStats?: StatBag;
   constructor(world: ServerWorld, args: CharacterArgs) {
@@ -43,6 +77,10 @@ export class ServerCharacter extends CharacterModel {
     this.world = world;
     this.initCharacter(args, world.now);
     this.room = args?.room;
+  }
+  /** Who this is in events and messages: a player's socket id, an NPC's id. */
+  get characterId(): string {
+    return this.kind === "player" ? this.socketId : this.id;
   }
   /** Runs once per tick. Players and NPCs override it. */
   update(_time: number, _delta: number) {}
@@ -155,5 +193,86 @@ export class ServerCharacter extends CharacterModel {
   }
   setLockedPlayerId(id: string | null | undefined) {
     //placeholder
+  }
+  /* Inventory, equipment, bags and abilities: the rules live in rules/inventory */
+  findEquipmentById(id: string): FoundSlot {
+    return findEquipmentById(this.equipment, id);
+  }
+  clearEquipmentSlot(slotName: string) {
+    this.equipment = withoutSlot(this.equipment, slotName) as Record<string, Item>;
+  }
+  findBagItemById(id: string) {
+    return findBagItemById(this.inventory, id);
+  }
+  findBagItemBySlot(bagId: string, slot: string) {
+    return findBagItemBySlot(this.inventory, bagId, slot);
+  }
+  subtractBagItemAtId(id: string, amount: number) {
+    const { result, subtracted } = subtractBagItemAtId(this.inventory, id, amount);
+    this.inventory = result;
+    return subtracted;
+  }
+  updateBagItemAtId(id: string, item: Item) {
+    this.inventory = updateBagItemAtId(this.inventory, id, item);
+  }
+  deleteBagItemAtId(id: string) {
+    this.inventory = deleteBagItemAtId(this.inventory, id);
+  }
+  setBagItem(bagId: string, slot: string | number, item: Item) {
+    this.inventory = setBagItem(this.inventory, bagId, slot, item) ?? this.inventory;
+  }
+  findOpenBagSlot(bagId: string, item: Item) {
+    return findOpenBagSlot(this.inventory, bagId, item);
+  }
+  findFirstOpenBag(item: Item) {
+    return findFirstOpenBag(this.inventory, item);
+  }
+  findInventoryItemById(id: string) {
+    return findInventoryItemById(this.inventory, id);
+  }
+  subtractInventoryItemAtId(id: string, amount: number) {
+    const { result, subtracted } = subtractInventoryItemAtId(this.inventory, id, amount);
+    this.inventory = result;
+    return subtracted;
+  }
+  deleteInventoryItemAtId(id: string) {
+    this.inventory = deleteInventoryItemAtId(this.inventory, id);
+  }
+  isInventoryFull(item?: Item | null) {
+    return isInventoryFull(this.inventory, item);
+  }
+  updateInventoryItemAtId(id: string, item: Item) {
+    this.inventory = updateInventoryItemAtId(this.inventory, id, item);
+  }
+  addInventoryItem(item: Item) {
+    this.inventory = addInventoryItem(this.inventory, item);
+  }
+  findAbilityById(id: string): FoundSlot {
+    return findAbilityById(this.abilities, id);
+  }
+  subtractAbilityAtId(id: string, amount: number) {
+    const { result, subtracted } = subtractAbilityAtId(this.abilities, id, amount);
+    this.abilities = result as Record<string, Item>;
+    return subtracted;
+  }
+  deleteAbilityAtId(id: string) {
+    this.abilities = deleteAbilityAtId(this.abilities, id) as Record<string, Item>;
+  }
+  clearAbilitySlot(slotName: string) {
+    this.abilities = withoutSlot(this.abilities, slotName) as Record<string, Item>;
+  }
+  /* Quests: players and NPCs that `quest` carry them the same way */
+  addNpcKill(npcName: string) {
+    this.npcKills[npcName] = nextNpcKillCount(this.npcKills, npcName);
+  }
+  addQuest(quest: Quest) {
+    applyAcceptQuest(this, quest);
+  }
+  updateChatQuests(npcName: string): PlayerQuestRecord[] {
+    this.quests = markKeeperObjectivesReady(this.quests, this.world.quests, npcName);
+    return this.quests;
+  }
+  completeQuest(questId: string) {
+    return applyCompleteQuest(this, this.world.quests?.[questId], this.world.dice.newId);
   }
 }

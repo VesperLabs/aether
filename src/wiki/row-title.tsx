@@ -1,27 +1,9 @@
 import type { ComponentProps } from "react";
-import { Flex, Icon } from "@/ui";
+import { Flex, Icon, itemTypeIcon } from "@/ui";
 
-const resolveTypeIcon = (type: string) => {
-  if (type === "shield") {
-    type = "handLeft";
-  }
-  if (type === "weapon") {
-    type = "handRight";
-  }
-  if (type === "ring") {
-    type = "ring1";
-  }
-  if (type === "stackable") {
-    type = "mana";
-  }
-  if (type === "spell") {
-    type = "book";
-  }
-
-  /* From the wiki itself, like its other icons: the server URL can be localhost, which a phone on
-     the same network can't reach. */
-  return `./assets/icons/${type}.png`;
-};
+/* From the wiki itself, like its other icons: the server URL can be localhost, which a phone on
+   the same network can't reach. One table for every item type's icon, the slots' too. */
+const resolveTypeIcon = itemTypeIcon;
 
 export { resolveTypeIcon };
 

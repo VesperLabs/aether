@@ -1,3 +1,4 @@
+import { getSenses, homeAwayFromSpawn } from "./npc-opt-in";
 import type { ServerCharacter } from "./character";
 import { findCharacter } from "./find-character";
 import type { Npc } from "./npc";
@@ -77,6 +78,8 @@ export function buildNpcBehaviorInput(
   const lockedPlayer = toPlayerView(findCharacter(world, state?.lockedPlayerId));
   const watches = isNpcAggressive(npc) || isNpcSkittish(npc) || lockedPlayer;
   const nearestPlayer = watches ? toPlayerView(nearestFoe(npc)) : null;
+  /* Away from the room it spawned in, a traveller's leash is off: home is where it came in */
+  const awayHome = homeAwayFromSpawn(npc);
   return {
     now: frame.now,
     time: frame.time,
@@ -89,8 +92,8 @@ export function buildNpcBehaviorInput(
       bodySize: npc.bodySize,
       baseLevel: npc.baseStats?.level,
       stats: npc.stats,
-      startingCoords: npc.startingCoords,
-      home: npc.home(),
+      startingCoords: awayHome ?? npc.startingCoords,
+      home: awayHome ?? npc.home(),
       /* The latest to start talking: the one it turns to */
       talker: world?.players?.[npc.talkingIds?.at(-1) ?? ""] ?? null,
       abilities: npc.abilities,
@@ -119,6 +122,7 @@ export function buildNpcBehaviorInput(
       const map = npc.movementMap();
       return !isOutOfMap(map, to.x, to.y) && hasClearWalk(map.grid, npc, to, npc.bodySize);
     },
+    senses: getSenses(npc),
     isNearCollideTile: npc.isNearCollideTile(),
     isOutOfBounds: npc.isOutOfBounds(),
   };

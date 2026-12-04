@@ -149,7 +149,14 @@ function describe(world: ServerWorld, npc: Npc) {
   const doing = npc.state.isDead
     ? "dead"
     : `${npc.state.behavior ?? "idle"}${target ? ` ${target.profile?.userName ?? target.id}` : ""}`;
-  return `${name} (${side}, ${npc.stats.hp}/${npc.stats.maxHp} hp, ${npc.room.name}): ${doing}`;
+  const optIns = (["grow", "loot", "trade", "travel"] as const).filter((id) => npc.behaviors?.[id]);
+  const level = `lvl ${npc.stats.level}`;
+  const carrying = optIns.includes("loot")
+    ? `, ${npc.inventory.filter(Boolean).length} items, ${npc.gold || 0}g`
+    : "";
+  const extras = optIns.length ? ` [${optIns.join(" ")}]` : "";
+  const status = `${side}, ${level}, ${npc.stats.hp}/${npc.stats.maxHp} hp${carrying}, ${npc.room.name}`;
+  return `${name}${extras} (${status}): ${doing}`;
 }
 
 /** `/npc list`: what you spawned, your pets and followers, and what each is doing. */

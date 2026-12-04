@@ -7,5 +7,6 @@
   "headY": -30,
   "spriteAboveFeet": 10,
   "portraitRect": [0, 100, 50, 50],
-  "habitat": "air"
+  "habitat": "air",
+  "portraitMaxScale": 2
 }

@@ -207,9 +207,12 @@ function walkTo(npc: Npc, coords: Point, speedRatio = 1, arriving = false, facin
   steer(npc, arriving ? arrive(npc, coords, speed) : seek(npc, coords, speed), facing);
 }
 
-/** How fast it walks: an owned NPC keeps pace with its owner, so it never falls behind. */
+/**
+ * How fast it walks: its own pace, a companion's too. One left far behind is brought to its owner
+ * (`keepOwnedNear`), so a slow one never gets lost.
+ */
 function walkSpeedOf(npc: Npc) {
-  return npc.owner()?.stats.walkSpeed ?? npc.stats.walkSpeed;
+  return npc.stats.walkSpeed;
 }
 
 /** Walks to the next tile on the way to `target`, found on the tick before, looking at `facing`. */

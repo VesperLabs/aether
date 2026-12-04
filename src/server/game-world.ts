@@ -1,3 +1,7 @@
+import { CHAR_CLASSES } from "@/content";
+import { startingKit } from "./auth/character-defaults";
+import { findCharacter } from "./find-character";
+import { rollAppearance } from "@/rules/character";
 import type { ServerWorld } from "./server-world";
 import { ItemBuilder, QuestBuilder, actors, isActorId, mapList, type Dice } from "@/content";
 import { createServerDice } from "./server-dice";
@@ -11,6 +15,12 @@ import { addRoom, createRoom, createWorld } from "@/rules/world";
 import { createTickHealth } from "./tick-health";
 import { spawnLoot } from "./loot-adapter";
 import { subscribeNpcMessages } from "./npc-messages";
+import { subscribeCombatMessages } from "./combat-messages";
+import { subscribeLootMessages } from "./loot-messages";
+import { subscribePlayerSaves } from "./player-saves";
+import { subscribeShopMessages } from "./shop-stock";
+import { subscribeRoomMessages } from "./room-messages";
+import { subscribeGrowthMessages } from "./npc-opt-in";
 import { subscribeKnockbackMessages, subscribePoseForgetting } from "./net/handlers/movement";
 import { subscribeDebugMessages } from "./debug-messages";
 import { Npc } from "./npc";
@@ -66,21 +76,29 @@ export function spawnNpc(
   const spawn = Object.fromEntries(properties.map((p) => [p.name, p.value]));
   /* A spawn's `walkRange` is its `wander` radius there, and its `tint` colors it over the actor's */
   const { walkRange, tint, ...state } = spawn;
-  const { tints, ...profile } = npc.profile;
+  const { tints, randomLook, ...actorProfile } = npc.profile;
+  const profile = randomLook ? { ...actorProfile, ...rollAppearance(world.rng) } : actorProfile;
   const rolled = tints?.length ? tints[Math.floor(world.rng() * tints.length)] : undefined;
   const chosenTint = typeof tint === "string" ? tint : rolled;
+  /* A random class starts with its weapon and spell, as a new player of it does */
+  const charClass = npc.randomClass
+    ? CHAR_CLASSES[Math.floor(world.rng() * CHAR_CLASSES.length)]
+    : npc.charClass;
+  const kit = npc.randomClass ? startingKit(charClass) : undefined;
   world.npcs[id] = new Npc(world, {
     id,
     room,
     ...npc,
+    charClass,
+    ...(kit && { abilities: { ...npc.abilities, 1: kit.spell } }),
     profile: chosenTint ? { ...profile, tint: chosenTint } : profile,
-    equipment: { ...npc.equipment, ...equipment },
+    equipment: { ...npc.equipment, ...(kit && { handRight: kit.weapon }), ...equipment },
     behaviors: mergeBehaviors(
       npc.behaviors,
       typeof walkRange === "number" ? { wander: { radius: walkRange } } : {},
     ),
     //need to merge these keys together, but add their values
-    baseStats: npcBaseStats(npc),
+    baseStats: npcBaseStats({ ...npc, charClass }),
     name,
     kind: "npc",
     x,
@@ -130,6 +148,12 @@ export function createServerWorld({
   if (mapNpcs) for (const room of Object.values(world.rooms)) spawnNpcs(world, room);
 
   subscribeNpcMessages(world.events, io);
+  subscribeCombatMessages(world.events, io);
+  subscribeLootMessages(world.events, world);
+  subscribePlayerSaves(world.events, world);
+  subscribeShopMessages(world.events, world);
+  subscribeRoomMessages(world.events, world);
+  subscribeGrowthMessages(world.events, world);
   subscribeKnockbackMessages(world.events, world);
   subscribePoseForgetting(world.events, world);
   subscribeDebugMessages(world.events, io);
@@ -142,7 +166,7 @@ export function createServerWorld({
     player?.assignExp(withExpGain(amount, player.stats.expGain));
   });
   subscribeQuests(world.events, (characterId, mobName) => {
-    world.players[characterId]?.addNpcKill(mobName);
+    findCharacter(world, characterId)?.addNpcKill(mobName);
   });
   subscribeLoot(world.events, {
     rng: world.rng,

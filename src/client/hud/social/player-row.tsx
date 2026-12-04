@@ -89,8 +89,10 @@ export const PlayerRow = ({
   partyPlayer: SocialPlayer;
   children: ReactNode;
 }) => {
-  const { party, players } = useAppContext();
-  const player = players?.find((p) => p?.id === partyPlayer?.id);
+  const { party, players, adventurers } = useAppContext();
+  const player = [...(players ?? []), ...(adventurers ?? [])].find(
+    (p) => p?.id === partyPlayer?.id,
+  );
   const isLeader =
     party?.members?.find((p: { isLeader?: boolean }) => p?.isLeader)?.id === partyPlayer?.id;
   const classIcon = classIconOf(player);

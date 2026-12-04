@@ -25,13 +25,20 @@ import { playCritShake, playHitImpact } from "@/client/views/hit-impact";
 import { playDrainRing } from "@/client/views/drain-ring";
 import type { DrainResource } from "@/rules/combat";
 import { beginCast, endCast, landCast } from "@/client/views/player-actions";
-import { playCastBar, stopCastBar } from "@/client/views/cast-bar";
+import { playCastBar } from "@/client/views/cast-bar";
 import { drawHitShapes } from "@/client/views/hit-shapes";
 import { playLeaveDissolve, playSpawnDissolve } from "@/client/views/dissolve";
 import { bindNpcSocket, settleNpcLives } from "./npc-socket";
 import { bindLootSocket } from "./loot-socket";
 import { bindConnectionSocket } from "./connection-socket";
-import { addPlayer, getPlayer, removePlayer, getNpc, addNpc } from "@/client/scenes/scene-entities";
+import {
+  addPlayer,
+  getCharacter,
+  getPlayer,
+  removePlayer,
+  getNpc,
+  addNpc,
+} from "@/client/scenes/scene-entities";
 import type { SceneMain } from "@/client/scenes/main-scene";
 import { startEffect } from "./effects";
 import { playLevelUp } from "@/client/views/level-up";
@@ -192,8 +199,9 @@ export function bindSceneSocket(scene: SceneMain) {
     if (scene.hero?.body) correctHeroPosition(scene.hero, x, y);
   });
 
+  /* Whole characters: a player's, or an NPC's that changed its gear */
   socket.on("playerUpdate", (userData, meta) => {
-    const player = getPlayer(scene, userData.socketId);
+    const player = getCharacter(scene, userData.socketId || userData.id);
     if (!player) return;
     player.updateData(userData);
     player.updateExtas();
@@ -216,9 +224,11 @@ export function bindSceneSocket(scene: SceneMain) {
     }
   });
 
-  socket.on("playerAttack", ({ socketId, count, castAngle, direction, abilitySlot, ...shot }) => {
-    const p = getPlayer(scene, socketId);
-    p?.doAttack({
+  socket.on("characterAttack", ({ id, count, castAngle, direction, abilitySlot, ...shot }) => {
+    const c = getCharacter(scene, id);
+    if (!c) return;
+    if (castAngle != null) c.state.lastAngle = castAngle;
+    c.doAttack({
       count: count as number,
       castAngle: castAngle ?? undefined,
       direction: direction ?? undefined,
@@ -243,71 +253,48 @@ export function bindSceneSocket(scene: SceneMain) {
     p.state.dodgeAngle = angle;
   });
 
-  socket.on("playerCastSpell", ({ socketId, abilitySlot, castAngle }) => {
-    const p = getPlayer(scene, socketId);
-    p?.doCast?.({
+  socket.on("characterCastSpell", ({ id, abilitySlot, castAngle }) => {
+    getCharacter(scene, id)?.doCast?.({
       abilitySlot: abilitySlot ?? undefined,
       castAngle: castAngle ?? undefined,
     });
   });
 
-  socket.on("playerCastStarted", ({ socketId, castMs, isCharged }) => {
-    const p = getPlayer(scene, socketId);
-    if (p) beginCast(p, castMs, isCharged);
+  socket.on("characterCastStarted", ({ id, kind, castMs, isCharged }) => {
+    const player = getPlayer(scene, id);
+    if (player) return beginCast(player, castMs, isCharged);
+    const npc = getNpc(scene, id);
+    if (!npc) return;
+    /* An NPC's tell fills from empty to end when the hit lands as we see it, the last moment a
+     * dodge beats it */
+    const oneWayMs = getOneWayLatency();
+    const viewLagMs = oneWayMs + netInterp.getDelay();
+    playCastBar(npc, getWindupSeenMs({ windupMs: castMs, oneWayMs, viewLagMs }), kind, isCharged);
   });
 
-  socket.on("playerCastCancelled", ({ socketId }) => {
-    const p = getPlayer(scene, socketId);
-    if (!p) return;
-    endCast(p);
-    if (p.isHero) window.dispatchEvent(new CustomEvent("HERO_CAST_ENDED"));
+  socket.on("characterCastCancelled", ({ id }) => {
+    const c = getCharacter(scene, id);
+    if (!c) return;
+    endCast(c);
+    if (c.isHero) window.dispatchEvent(new CustomEvent("HERO_CAST_ENDED"));
   });
 
-  socket.on("playerCastLanded", ({ socketId, abilitySlot, castAngle }) => {
-    const p = getPlayer(scene, socketId);
-    if (!p) return;
-    landCast(p, { abilitySlot, castAngle });
-    if (p.isHero) window.dispatchEvent(new CustomEvent("HERO_CAST_ENDED", { detail: abilitySlot }));
+  socket.on("characterCastLanded", ({ id, abilitySlot, castAngle }) => {
+    const c = getCharacter(scene, id);
+    if (!c) return;
+    landCast(c, { abilitySlot, castAngle });
+    if (c.isHero) window.dispatchEvent(new CustomEvent("HERO_CAST_ENDED", { detail: abilitySlot }));
   });
 
   socket.on("effectStarted", (effect) => startEffect(scene, effect));
-
-  socket.on("npcAttack", ({ id, count, direction, castAngle, shotId }) => {
-    const n = getNpc(scene, id);
-    if (!n) return;
-    n.state.lastAngle = castAngle as number;
-    n.doAttack({ count: count as number, direction, castAngle, shotId });
-  });
 
   socket.on("spellHitShapes", ({ spell, victim }) => {
     /* Only with this client's own debug view on: the server's DEBUG setting can differ */
     if (scene.physics.world.drawDebug) drawHitShapes(scene, spell, victim);
   });
 
-  socket.on("npcWindup", ({ id, kind, windupMs }) => {
-    const n = getNpc(scene, id);
-    /* Fills from empty to end when the hit lands as we see it, the last moment a dodge beats it */
-    const oneWayMs = getOneWayLatency();
-    const viewLagMs = oneWayMs + netInterp.getDelay();
-    if (n) playCastBar(n, getWindupSeenMs({ windupMs, oneWayMs, viewLagMs }), kind);
-  });
-
-  socket.on("npcWindupCancelled", ({ id }) => {
-    const n = getNpc(scene, id);
-    if (n) stopCastBar(n);
-  });
-
-  socket.on("npcCastSpell", ({ id, abilitySlot, castAngle }) => {
-    const n = getNpc(scene, id);
-    n?.doCast?.({
-      abilitySlot,
-      castAngle,
-    });
-  });
-
-  socket.on("modifyPlayerStat", ({ amount, type, socketId }) => {
-    const p = getPlayer(scene, socketId);
-    p?.takeHit({ type, amount });
+  socket.on("characterStatChanged", ({ amount, type, id }) => {
+    getCharacter(scene, id)?.takeHit({ type, amount });
   });
 
   socket.on("assignDamage", (hitList = []) => {

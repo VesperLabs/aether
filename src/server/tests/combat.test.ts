@@ -56,10 +56,11 @@ describe("attacking", () => {
   });
 
   it("does not attack again before the attack delay has passed", async () => {
-    const { socket, player } = await login("warrior");
-    const swing = player.doAttack.bind(player);
+    const { socket, world, player } = await login("warrior");
     let swings = 0;
-    player.doAttack = (request: Anything) => (swing(request) ? ++swings > 0 : false);
+    world.events.on("characterAttacked", ({ characterId }: Anything) => {
+      if (characterId === player.characterId) swings++;
+    });
     socket.emit("attack", { count: 1, direction: "down", castAngle: 0 });
     socket.emit("attack", { count: 1, direction: "down", castAngle: 0 });
     await server.run(socket, 150);
@@ -123,7 +124,7 @@ describe("casting spells", () => {
     socket.emit("releaseCast", { castAngle: 0 });
     await server.run(socket, 300);
 
-    const mpPayments = events.modifyPlayerStat.filter((e) => e.type === "mp");
+    const mpPayments = events.characterStatChanged.filter((e) => e.type === "mp");
     expect(mpPayments).toEqual([expect.objectContaining({ amount: -mpCost })]);
     expect(player.state.lastCast.fireball).toBeGreaterThan(0);
   });
@@ -134,10 +135,10 @@ describe("casting spells", () => {
     socket.emit("startCast", { abilitySlot: 1 });
     /* Fireball fills in 250ms, then holds full until it is let go */
     await server.run(socket, 600);
-    expect(events.modifyPlayerStat.filter((e) => e.type === "mp")).toHaveLength(0);
+    expect(events.characterStatChanged.filter((e) => e.type === "mp")).toHaveLength(0);
     socket.emit("releaseCast", { castAngle: 0 });
     await server.run(socket, 50);
-    expect(events.modifyPlayerStat.filter((e) => e.type === "mp")).toHaveLength(1);
+    expect(events.characterStatChanged.filter((e) => e.type === "mp")).toHaveLength(1);
     expect(player.pendingCast).toBeUndefined();
   });
 
@@ -154,7 +155,7 @@ describe("casting spells", () => {
     player.vx = 50;
     socket.emit("releaseCast", {});
     await server.run(socket, 100);
-    expect(events.modifyPlayerStat.filter((e) => e.type === "mp")).toHaveLength(1);
+    expect(events.characterStatChanged.filter((e) => e.type === "mp")).toHaveLength(1);
   });
 
   it("a roll mid-cast starts the charge over, still held, like a drawn bow", async () => {
@@ -202,28 +203,28 @@ describe("casting spells", () => {
     socket.emit("cancelCast");
     await server.run(socket, 600);
     expect(player.pendingCast).toBeUndefined();
-    expect(events.modifyPlayerStat.filter((e) => e.type === "mp")).toHaveLength(0);
+    expect(events.characterStatChanged.filter((e) => e.type === "mp")).toHaveLength(0);
     expect(player.state.lastCast.fireball).toBeFalsy();
   });
 
   it("a start sent mid-cast is answered, so the client never waits on a cast it won't get", async () => {
     const { socket, player } = await login("mage");
     const cancels: Anything[] = [];
-    socket.on("playerCastCancelled", (payload: Anything) => cancels.push(payload));
+    socket.on("characterCastCancelled", (payload: Anything) => cancels.push(payload));
     socket.emit("startCast", { abilitySlot: 1 });
     await server.run(socket, 100);
     socket.emit("startCast", { abilitySlot: 1 });
     await server.run(socket, 100);
-    expect(cancels).toEqual([{ socketId: player.socketId }]);
+    expect(cancels).toEqual([{ id: player.socketId }]);
   });
 
   it("calling off a cast the server has no record of still frees the client", async () => {
     const { socket, player } = await login("mage");
     const cancels: Anything[] = [];
-    socket.on("playerCastCancelled", (payload: Anything) => cancels.push(payload));
+    socket.on("characterCastCancelled", (payload: Anything) => cancels.push(payload));
     socket.emit("cancelCast");
     await server.run(socket, 100);
-    expect(cancels).toEqual([{ socketId: player.socketId }]);
+    expect(cancels).toEqual([{ id: player.socketId }]);
   });
 
   /* Stealth takes time to cast, like every spell, so it goes through startCast */
@@ -265,7 +266,7 @@ describe("casting spells", () => {
     player.stats.mp = 0;
     socket.emit("startCast", { abilitySlot: 1 });
     await server.run(socket, 600);
-    expect(events.modifyPlayerStat.filter((e) => e.type === "mp")).toHaveLength(0);
+    expect(events.characterStatChanged.filter((e) => e.type === "mp")).toHaveLength(0);
   });
 
   it("kills a mob with a spell", async () => {
@@ -352,7 +353,7 @@ describe("buffs", () => {
     player.buffs.find((b: Anything) => b.name === "stun").duration = 60000;
     socket.emit("attack", { count: 1, direction: "down", castAngle: 0 });
     await server.run(socket, 200);
-    expect(events.modifyPlayerStat.filter((e) => e.type === "sp")).toHaveLength(0);
+    expect(events.characterStatChanged.filter((e) => e.type === "sp")).toHaveLength(0);
   });
 });
 

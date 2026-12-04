@@ -8,7 +8,7 @@ export type Anything = any;
 export async function loginWatching(server: TestServer, charClass: string) {
   const { socket, world, player } = await server.login(charClass);
   const events: Record<string, Anything[]> = {};
-  for (const name of ["assignDamage", "modifyPlayerStat", "buffUpdate"]) {
+  for (const name of ["assignDamage", "characterStatChanged", "buffUpdate"]) {
     events[name] = [];
     socket.on(name, (payload: Anything) => events[name].push(payload));
   }

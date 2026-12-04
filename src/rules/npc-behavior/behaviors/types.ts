@@ -1,7 +1,7 @@
-import type { BodyHabitat } from "@/content";
+import type { BehaviorId, BodyHabitat } from "@/content";
 import type { Rng } from "@/rules/world";
 import type { NpcPlayerView } from "../aggro";
-import type { NpcBehaviorInput, NpcMovement } from "../decide";
+import type { NpcAction, NpcBehaviorInput, NpcMovement } from "../decide";
 import type { ShotBand } from "../reach";
 
 /** What a behavior sees when it is scored and run. */
@@ -37,4 +37,11 @@ export interface NpcBehavior {
   holdsFire?: boolean;
   /** The habitat it takes to while chosen (a bird the `air`); unset is its body's first. */
   habitat?(ctx: BehaviorContext): BodyHabitat | undefined;
+  /**
+   * Only NPCs whose content lists this behavior have it: the brain never scores it for the rest,
+   * so they pay nothing for it. Its senses (`senses.ts`) run only for those NPCs too.
+   */
+  optIn?: BehaviorId;
+  /** What it does with its hands while chosen, when it isn't fighting: grab, sell, use a door. */
+  act?(ctx: BehaviorContext): NpcAction | undefined;
 }

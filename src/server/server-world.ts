@@ -1,3 +1,4 @@
+import type { Quest } from "@/content";
 import type { Dice, Season } from "@/content";
 import type { GameIo, NetIds } from "@/network";
 import type { Rng, TickLoop, World } from "@/rules/world";
