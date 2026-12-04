@@ -2,12 +2,13 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ItemBuilder } from "@/content";
 import { nextDoorToward } from "@/rules/movement";
-import { moveCharacterToRoom } from "../actions";
+import { acceptQuest, moveCharacterToRoom } from "../actions";
 import { spawnLoot } from "../loot-adapter";
 import { checkBehaviorNeeds, growFromKills } from "../npc-opt-in";
 import { equipUpgrades } from "../npc-equip";
 import { isAlly } from "../allegiance-adapter";
 import { senseQuest } from "../npc-quests";
+import { performNpcAction } from "../npc-intents";
 import { createServerDice } from "../server-dice";
 import { once, startTestServer, TEST_SEED, type TestServer } from "./test-server";
 
@@ -279,6 +280,28 @@ describe("opt-in behaviors", () => {
     expect(npc.partyId).toBeFalsy();
     expect(npc.findLeader()).toBeFalsy();
     expect(npc.behaviors.quest).toBeTruthy();
+  });
+
+  it("an item quest has it hunt what drops the item, and keep the item", async () => {
+    const { npc } = await optedIn({ hunt: {}, quest: {} });
+    npc.quests = [];
+    acceptQuest(npc, "crab-claws");
+    const plan = senseQuest(npc);
+    expect(plan.keep).toEqual(["crabClaw"]);
+    expect(plan.prey).toContain("crab");
+  });
+
+  it("a talk quest is done by walking up to the keeper it names", async () => {
+    const keeper = Object.values<Anything>(server.world.npcs).find((n) => n.name === "tudwick");
+    const { npc } = await optedIn({ hunt: { range: 1 }, quest: {} }, keeper.room.name);
+    npc.quests = [];
+    acceptQuest(npc, "find-tudwick");
+    Object.assign(npc, { x: keeper.x + 30, y: keeper.y });
+    const plan = senseQuest(npc);
+    expect(plan.giver).toMatchObject({ id: keeper.id, intent: "talk" });
+    performNpcAction(npc, { type: "talkTo", npcId: keeper.id }, undefined);
+    const quest = server.world.quests["find-tudwick"];
+    expect(npc.getPlayerQuestStatus(quest).isReady).toBe(true);
   });
 
   it("refuses an NPC that trades without looting", () => {

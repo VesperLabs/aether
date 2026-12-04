@@ -70,7 +70,7 @@ export const recover: NpcBehavior = {
   move: () => ({ type: "standStill" }),
 };
 
-/** Walks to a keeper to take a quest, or to turn a finished one in. */
+/** Walks to a keeper for its quest: to take it, talk, buy what it needs, or turn it in. */
 export const quest: NpcBehavior = {
   optIn: "quest",
   score: ({ input }) => (input.senses?.quest ? 0.52 : 0),
@@ -83,7 +83,10 @@ export const quest: NpcBehavior = {
   act: ({ input }) => {
     const keeper = input.senses?.quest;
     if (!keeper || !checkInRange(input.npc, keeper, NPC_TALK_RANGE / 2)) return undefined;
-    const type = keeper.turnIn ? "turnInQuest" : "acceptQuest";
-    return { type, npcId: keeper.id, questId: keeper.questId };
+    const { id: npcId, questId, intent } = keeper;
+    if (intent === "talk") return { type: "talkTo", npcId };
+    if (intent === "buy")
+      return { type: "buy", npcId, slot: keeper.slot ?? 0, amount: keeper.amount ?? 1 };
+    return { type: intent === "turnIn" ? "turnInQuest" : "acceptQuest", npcId, questId };
   },
 };

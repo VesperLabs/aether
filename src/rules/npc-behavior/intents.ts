@@ -45,6 +45,10 @@ export type NpcAction =
   | { type: "sell"; npcId: string }
   /** Take a quest from, or turn one in to, the keeper it stands next to. */
   | { type: "acceptQuest" | "turnInQuest"; npcId: string; questId: string }
+  /** Talk to the keeper it stands next to, for a quest that asks it to. */
+  | { type: "talkTo"; npcId: string }
+  /** Buy `amount` from the shelf `slot` of the keeper it stands next to. */
+  | { type: "buy"; npcId: string; slot: number; amount: number }
   /** Walk through a door it stands at. */
   | { type: "enterDoor"; doorName: string };
 

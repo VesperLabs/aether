@@ -10,8 +10,19 @@ export interface NpcSenses {
   loot?: { id: string; x: number; y: number };
   /** The shopkeeper it would sell to, once it carries enough to sell. */
   shop?: { id: string; x: number; y: number };
-  /** A keeper to take a quest from, or to turn a finished one in to. */
-  quest?: { id: string; x: number; y: number; questId: string; turnIn: boolean };
+  /**
+   * A keeper to see for a quest: to take it (`accept`), turn it in (`turnIn`), talk to them for a
+   * talk objective (`talk`), or buy `amount` from their shelf `slot` for an item objective (`buy`).
+   */
+  quest?: {
+    id: string;
+    x: number;
+    y: number;
+    questId: string;
+    intent: "accept" | "turnIn" | "talk" | "buy";
+    slot?: number;
+    amount?: number;
+  };
   /** A hunter hurt in its last fight, resting until it has healed enough to hunt again. */
   recovering?: boolean;
   /** The door it heads for next on its route, once its stay is up. */

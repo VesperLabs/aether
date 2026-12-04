@@ -75,6 +75,9 @@ export function getSenses(npc: Npc): NpcSenses | undefined {
   return optIns.get(npc)?.senses;
 }
 
+/** The item keys its quest needs: kept, never sold. */
+export const questKeeps = (npc: Npc) => optIns.get(npc)?.quest?.keep ?? [];
+
 /**
  * Where it calls home when that isn't its spawn: a hunter's is wherever it is (it roams free), and a
  * traveller away from the room it spawned in calls home wherever it came in. Its leash is off.

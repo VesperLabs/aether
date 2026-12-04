@@ -10,7 +10,7 @@ import {
   startCast,
   turnInQuest,
 } from "./actions";
-import { arrivedInRoom } from "./npc-opt-in";
+import { arrivedInRoom, questKeeps } from "./npc-opt-in";
 import { equipUpgrades } from "./npc-equip";
 import type { ServerCharacter } from "./character";
 import { findCharacter } from "./find-character";
@@ -31,6 +31,35 @@ export function performNpcAction(npc: Npc, action: NpcAction, target: ServerChar
   if (action.type === "sell") sellAll(npc, action.npcId);
   if (action.type === "enterDoor" && enterDoor(npc, action.doorName)) arrivedInRoom(npc);
   if (action.type === "acceptQuest" || action.type === "turnInQuest") questWith(npc, action);
+  if (action.type === "talkTo") talkTo(npc, action.npcId);
+  if (action.type === "buy") buyFrom(npc, action);
+}
+
+/** The keeper with this id, if it stands close enough to talk to. */
+function keeperBeside(npc: Npc, keeperId: string) {
+  const keeper = npc.world.npcs[keeperId];
+  if (!keeper || !canTalkToNpc(npc, { x: keeper.x, y: keeper.y, roomName: keeper.room.name })) {
+    return undefined;
+  }
+  return keeper;
+}
+
+/** Talks to the keeper beside it: a talk objective naming them is done, as a player's would be. */
+function talkTo(npc: Npc, keeperId: string) {
+  const keeper = keeperBeside(npc, keeperId);
+  if (keeper) npc.updateChatQuests(keeper.name);
+}
+
+/** Buys what its quest needs off the shelf of the keeper beside it, into its first free slot. */
+function buyFrom(
+  npc: Npc,
+  { npcId, slot, amount }: { npcId: string; slot: number; amount: number },
+) {
+  const keeper = keeperBeside(npc, npcId);
+  if (!keeper) return;
+  const free = (npc.inventory ?? []).findIndex((item: unknown) => !item);
+  const to = { location: "inventory", slot: free >= 0 ? free : (npc.inventory ?? []).length };
+  moveItem(npc, { from: { location: "shop", slot, amount }, to }, keeper);
 }
 
 /** Takes or turns in a quest with the keeper it stands next to. */
@@ -50,8 +79,10 @@ function sellAll(npc: Npc, keeperId: string) {
   const keeper = npc.world.npcs[keeperId];
   if (!keeper || keeper.room?.name !== npc.room.name) return;
   if (!canTalkToNpc(npc, { x: keeper.x, y: keeper.y, roomName: keeper.room.name })) return;
-  (npc.inventory ?? []).forEach((item: { amount?: number } | null, slot: number) => {
-    if (!item) return;
+  /* Not what its quest needs */
+  const keep = questKeeps(npc);
+  (npc.inventory ?? []).forEach((item: { key?: string; amount?: number } | null, slot: number) => {
+    if (!item || keep.includes(item.key ?? "")) return;
     const from = { location: "inventory", slot, amount: item.amount };
     moveItem(npc, { from, to: { location: "shop" } }, keeper);
   });

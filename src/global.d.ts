@@ -145,6 +145,7 @@ interface FullCharacterState {
 interface Quest {
   id: string;
   name: string;
+  level: number;
   dialogues: any;
   rewards: Record<string, any>;
   objectives: Array<QuestObjective>;
