@@ -7,7 +7,7 @@ import { canSlotMod } from "./mods";
 const JEWELLERY_MODS = ["lucky", "scholarly", "sanguine", "lunar", "mystic"];
 
 /** Adventurers out and about like players, the training dummy and critters: not mobs, no card. */
-const NOT_MOBS = ["adventurer", "loiterer", "dummy", "butterfly", "sparrow"];
+const NOT_MOBS = ["adventurer", "dummy", "butterfly", "sparrow"];
 
 /** Mobs: actors that don't talk (keepers and townsfolk do) and aren't one of the above. */
 const mobs = Object.entries(actors)

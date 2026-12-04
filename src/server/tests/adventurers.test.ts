@@ -48,13 +48,14 @@ describe("adventurers", () => {
 
   it("one that guards stays where it spawned", async () => {
     const { socket } = await server.login();
-    const loiterer = await spawn(socket, "loiterer");
+    /* A keeper: she guards her stall */
+    const ale = await spawn(socket, "ale");
     let moving = false;
     for (let ms = 0; ms < 3000; ms += 100) {
       await server.run(socket, 100);
-      moving ||= loiterer.vx !== 0 || loiterer.vy !== 0;
+      moving ||= ale.vx !== 0 || ale.vy !== 0;
     }
-    expect(loiterer.state.behavior).toBe("guard");
+    expect(ale.state.behavior).toBe("guard");
     expect(moving).toBe(false);
   });
 
@@ -95,10 +96,10 @@ describe("adventurers", () => {
 
   it("a follower follows its owner", async () => {
     const { socket, player } = await server.login();
-    const loiterer = await spawn(socket, "loiterer");
-    loiterer.x = player.x;
-    loiterer.y = player.y;
-    expect((await cheat(socket, "/npc follow loiterer")).type).toBe("system");
+    const adventurer = await spawn(socket, "adventurer");
+    adventurer.x = player.x;
+    adventurer.y = player.y;
+    expect((await cheat(socket, "/npc follow adventurer")).type).toBe("system");
     const pet = Object.values<Anything>(server.world.npcs).find(
       (npc) => npc.state.ownerId === socket.id,
     );

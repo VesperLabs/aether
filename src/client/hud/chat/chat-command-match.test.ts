@@ -174,12 +174,7 @@ describe("/npc spawn arguments", () => {
 
   it("shows the slots still to come", () => {
     expect(getGhostText(read("/npc spawn wolf "))).toBe(
-      "[wild|follower] [count] [right hand] [left hand] [+behavior]",
+      "[wild|follower] [count] [right hand] [left hand]",
     );
-  });
-
-  it("takes behavior flags in place of the hands or after them", () => {
-    expect(read("/npc spawn wolf wild 1 +grow").error).toBeFalsy();
-    expect(read("/npc spawn wolf wild 1 none none +loot").error).toBeFalsy();
   });
 });
