@@ -55,6 +55,20 @@ export function getCastReadiness({
 }
 
 /**
+ * When the spell will be ready to go again (see `getCastReadiness`): `now` or earlier when it is.
+ * A held swing carrying it (flame slash) only starts charging then, as a bow waits on its draw.
+ */
+export function getCastReadyAt({ spellName, lastCast, castDelay }: Omit<CastReadyInput, "now">) {
+  const delay = castDelay ?? 0;
+  if (!spellName) return (lastCast?.global ?? 0) + delay;
+  if (findSpell(spellName)?.standalone) {
+    return (lastCast?.[spellName] ?? 0) + getSpellCooldown(spellName);
+  }
+  const own = (lastCast?.[spellName] ?? 0) + delay + getSpellCooldown(spellName);
+  return Math.max(own, (lastCast?.global ?? 0) + SHARED_SPELL_COOLDOWN);
+}
+
+/**
  * A key of a character's abilities record. Numbers and numeric strings name the same slot
  * (`abilities[1]` is `abilities["1"]`); clients send either.
  */

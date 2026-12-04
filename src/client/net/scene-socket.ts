@@ -208,7 +208,8 @@ export function bindSceneSocket(scene: SceneMain) {
     if (meta?.didLevel) playLevelUp(player, userData.stats?.level);
   });
 
-  socket.on("buffUpdate", ({ npcs = [], players = [], playerIdsThatLeveled = [] } = {}) => {
+  socket.on("buffUpdate", (payload = {}) => {
+    const { npcs = [], players = [], playerIdsThatLeveled = [], npcIdsThatLeveled = [] } = payload;
     for (const p of players) {
       const player = getPlayer(scene, p.id);
       if (!player) continue;
@@ -221,6 +222,7 @@ export function bindSceneSocket(scene: SceneMain) {
       if (!npc) continue;
       npc.updateBuffData(n);
       npc.updateExtas();
+      if (npcIdsThatLeveled.includes(n.id)) playLevelUp(npc, n.stats?.level);
     }
   });
 

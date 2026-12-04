@@ -13,7 +13,13 @@ import {
   otherHand,
   SWING_MS,
 } from "@/rules/combat";
-import { getSpellCooldown, isAimed, isChargedAbility, type AbilitySlot } from "@/rules/spells";
+import {
+  getCastReadyAt,
+  getSpellCooldown,
+  isAimed,
+  isChargedAbility,
+  type AbilitySlot,
+} from "@/rules/spells";
 import type { Player } from "@/client/views/player";
 import { releaseHeroCast } from "@/client/views/player-actions";
 import {
@@ -149,8 +155,19 @@ export function addGlobalEventListeners(scene: SceneHud) {
       return stopAiming(hero);
     }
 
-    /* The bar's charge; the server times the real one from when it hears this press */
-    if (!hero.state.isHoldingAttack) hero.state.chargeStartedAt = Date.now();
+    /* The bar's charge; the server times the real one from when it hears this press. A weapon
+     * spell (flame slash) can't be drawn before it's ready, as a bow can't: it fills from then */
+    if (!hero.state.isHoldingAttack) {
+      const spellName = e?.detail ? hero.getAbilityDetails(e.detail).spellName : undefined;
+      const readyAt = spellName
+        ? getCastReadyAt({
+            spellName,
+            lastCast: hero.state.lastCast,
+            castDelay: hero.stats?.castDelay,
+          })
+        : 0;
+      hero.state.chargeStartedAt = Math.max(Date.now(), readyAt);
+    }
     hero.state.isHoldingAttack = true;
     hero.state.lastAbilitySlot = e?.detail;
     hero.state.aimingSpellName = null;

@@ -177,8 +177,11 @@ export function showCharge(hero: Player, now: number) {
   castBar.spend = undefined;
   /* Never exactly 0 while held, so the bar shows from the first frame */
   const progress = Math.max(0.001, getHeldCharge(hero, hero.getNextSwing(), now));
-  /* Gray until the attack can swing (as `releaseAttack` judges it): releasing then does nothing */
-  const isWaiting = getSwingCooldown(state, hero.stats, now - 60).timeRemaining > 0;
+  /* Gray until the attack can swing (as `releaseAttack` judges it), or the weapon spell it carries
+   * (flame slash) is ready: releasing then does nothing */
+  const isWaiting =
+    getSwingCooldown(state, hero.stats, now - 60).timeRemaining > 0 ||
+    (state.chargeStartedAt as number) > now;
   castBar.windup = { progress, kind: "attack", isWaiting };
 }
 

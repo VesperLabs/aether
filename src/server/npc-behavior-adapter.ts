@@ -95,7 +95,7 @@ export function buildNpcBehaviorInput(
       startingCoords: awayHome ?? npc.startingCoords,
       home: awayHome ?? npc.home(),
       /* The latest to start talking: the one it turns to */
-      talker: world?.players?.[npc.talkingIds?.at(-1) ?? ""] ?? null,
+      talker: findCharacter(world, npc.talkingIds?.at(-1)) ?? null,
       abilities: npc.abilities,
       buffs: npc.buffs,
       behaviors: npc.behaviors,

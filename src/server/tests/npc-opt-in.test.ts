@@ -299,9 +299,16 @@ describe("opt-in behaviors", () => {
     Object.assign(npc, { x: keeper.x + 30, y: keeper.y });
     const plan = senseQuest(npc);
     expect(plan.giver).toMatchObject({ id: keeper.id, intent: "talk" });
-    performNpcAction(npc, { type: "talkTo", npcId: keeper.id }, undefined);
+    const talk = { type: "talkTo", npcId: keeper.id } as const;
     const quest = server.world.quests["find-tudwick"];
+    /* It takes a moment, the keeper turned to it, as with a player */
+    performNpcAction(npc, talk, undefined);
+    expect(npc.getPlayerQuestStatus(quest).isReady).toBe(false);
+    expect(keeper.talkingIds).toContain(npc.id);
+    npc.errand.doneAt = server.world.now();
+    performNpcAction(npc, talk, undefined);
     expect(npc.getPlayerQuestStatus(quest).isReady).toBe(true);
+    expect(keeper.talkingIds).not.toContain(npc.id);
   });
 
   it("refuses an NPC that trades without looting", () => {

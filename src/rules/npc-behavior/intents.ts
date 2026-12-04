@@ -1,11 +1,12 @@
 import { getChargeTime } from "@/rules/combat";
-import { getCastTime, isChargedAbility } from "@/rules/spells";
-import type { CardinalDirection } from "@/rules/world";
-import type { NpcAbility } from "./abilities";
+import { checkCastReady, getCastTime, isChargedAbility } from "@/rules/spells";
+import type { CardinalDirection, Rng } from "@/rules/world";
+import { findSuitableAbility, isSelfBuff, pickWeaponStrike, type NpcAbility } from "./abilities";
 import { getNpcCharge } from "./behavior-options";
 import { NPC_EXTRA_CAST_TIME, NPC_LUNGE_EXTRA_WINDUP, NPC_WARNING_DELAY } from "./constants";
 import type { NpcBehaviorInput } from "./decide";
 import { isLungeSpell } from "./lunge";
+import { getSpellBand } from "./reach";
 
 /**
  * What the NPC does with its hands this tick: intents in the shape of a player's commands, carried
@@ -14,9 +15,13 @@ import { isLungeSpell } from "./lunge";
  */
 export type NpcAction =
   | { type: "idle" }
-  /** Hold a swing for `windupMs`, then let go as if held `heldMs` (`charge` of its charge time). */
+  /**
+   * Hold a swing for `windupMs`, then let go as if held `heldMs` (`charge` of its charge time).
+   * With `abilitySlot`, the swing carries that weapon spell (flame slash), as a player's does.
+   */
   | {
       type: "chargeAttack";
+      abilitySlot?: string;
       direction: CardinalDirection;
       castAngle: number;
       windupMs: number;
@@ -49,11 +54,13 @@ export type NpcAction =
   | { type: "talkTo"; npcId: string }
   /** Buy `amount` from the shelf `slot` of the keeper it stands next to. */
   | { type: "buy"; npcId: string; slot: number; amount: number }
+  /** Eat or drink something it carries. */
+  | { type: "consume"; itemId: string }
   /** Walk through a door it stands at. */
   | { type: "enterDoor"; doorName: string };
 
 /** How it casts `ability`: timed spells through a cast bar, instant ones after a tell. */
-export function planCast(
+function planCast(
   npc: NpcBehaviorInput["npc"],
   chargeStep: number | undefined,
   abilitySlot: string,
@@ -83,4 +90,61 @@ export function planCast(
 export function planSwingHold(npc: NpcBehaviorInput["npc"], charge: number) {
   const heldMs = charge * getChargeTime(npc.stats);
   return { heldMs, windupMs: Math.max(NPC_WARNING_DELAY, heldMs) };
+}
+
+/**
+ * The weapon spell (flame slash) to charge into the swing it starts `now`, as a player does: only
+ * one whose cooldown is up, else it's a plain swing.
+ */
+export function planSwingSpell(
+  npc: NpcBehaviorInput["npc"],
+  state: NpcBehaviorInput["state"],
+  now: number,
+) {
+  const { abilities, buffs, stats } = npc;
+  const castDelay = stats?.castDelay as number | undefined;
+  return pickWeaponStrike({
+    self: npc,
+    abilities,
+    buffs,
+    lastCast: state.lastCast,
+    castDelay,
+    stats,
+    now,
+  });
+}
+
+/**
+ * The spell it would cast now at `target` (none without a clear shot: then only buffs on itself),
+ * or undefined: its shared cast delay not up, nothing fits, or it's `midMelee` and the spell is
+ * one to cast from range that would root it. A buff on itself is over in a moment, and a spell made
+ * for point blank (quake) is what melee is for, so those go ahead.
+ */
+export function planSpellCast(
+  input: NpcBehaviorInput,
+  fight: { target: NpcBehaviorInput["lockedPlayer"]; inFight: boolean; midMelee: boolean },
+  rng: Rng,
+): NpcAction | undefined {
+  const { npc, state, now } = input;
+  const castDelay = npc.stats?.castDelay as number | undefined;
+  if (!checkCastReady({ lastCast: state.lastCast, castDelay, now })) return undefined;
+  const { ability, abilitySlot } = findSuitableAbility(
+    {
+      self: npc,
+      target: fight.target,
+      inFight: fight.inFight,
+      abilities: npc.abilities,
+      buffs: npc.buffs,
+      lastCast: state.lastCast,
+      castDelay,
+      now,
+      stats: npc.stats,
+    },
+    rng,
+  );
+  if (!ability) return undefined;
+  const cast = planCast(npc, state.chargeStep, abilitySlot as string, ability);
+  const forClose = (getSpellBand(ability.base)?.min ?? 1) === 0;
+  const roots = cast.type === "startCast" && !isSelfBuff(ability.base) && !forClose;
+  return roots && fight.midMelee ? undefined : cast;
 }

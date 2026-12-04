@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { arrive, flee, fleeAround, seek, separate, steerWithSeparation, strafeAround } from ".";
+import {
+  arrive,
+  capToReach,
+  flee,
+  fleeAround,
+  nextOutOfStride,
+  seek,
+  separate,
+  steerWithSeparation,
+  strafeAround,
+} from ".";
 
 describe("steering", () => {
   it("seeks and flees at full speed", () => {
@@ -23,6 +33,12 @@ describe("steering", () => {
     const down = fleeAround({ x: 0, y: 0 }, { x: 10, y: 0 }, 50, wallOnLeft, { vx: 0, vy: 50 });
     expect(up.vy).toBeLessThan(0);
     expect(down.vy).toBeGreaterThan(0);
+  });
+
+  it("stands its ground when cornered, rather than run back toward the threat", () => {
+    // Walls on every side but the threat's
+    const pocket = (point: { x: number; y: number }) => point.x < -10 || Math.abs(point.y) > 10;
+    expect(fleeAround({ x: 0, y: 0 }, { x: 10, y: 0 }, 50, pocket)).toEqual({ vx: 0, vy: 0 });
   });
 
   it("treats a heading that clips a corner with its body as blocked", () => {
@@ -91,5 +107,25 @@ describe("arrive", () => {
     expect(near.vx).toBeGreaterThan(0);
     expect(near.vx).toBeLessThan(60);
     expect(arrive(self, { x: 0.5, y: 0 }, 60)).toEqual({ vx: 0, vy: 0 });
+  });
+});
+
+describe("fast walkers", () => {
+  it("never step past where they are going in one tick", () => {
+    const capped = capToReach({ x: 0, y: 0 }, { x: 10, y: 0 }, { vx: 500, vy: 0 }, 0.05);
+    expect(capped.vx).toBeCloseTo(200);
+    const slow = { vx: 50, vy: 0 };
+    expect(capToReach({ x: 0, y: 0 }, { x: 10, y: 0 }, slow, 0.05)).toBe(slow);
+  });
+
+  it("count path points within a stride as reached, never the last", () => {
+    const path = [
+      { x: 10, y: 0 },
+      { x: 20, y: 0 },
+      { x: 60, y: 0 },
+    ];
+    expect(nextOutOfStride({ x: 0, y: 0 }, path, 5)).toBe(0);
+    expect(nextOutOfStride({ x: 0, y: 0 }, path, 25)).toBe(2);
+    expect(nextOutOfStride({ x: 0, y: 0 }, path, 999)).toBe(2);
   });
 });

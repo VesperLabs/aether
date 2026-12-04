@@ -16,6 +16,7 @@ export function vanish(player: ServerCharacter) {
   for (const npc of npcs) {
     npc.threat = pruneThreat(npc.threat, (threatId) => threatId !== id);
     if (npc.state.lockedPlayerId === id) npc.setLockedPlayerId(null);
-    if (cancelWindupAt(npc, id)) npc.state.isAiming = false;
+    if (!cancelWindupAt(npc, id)) continue;
+    npc.callOffCast();
   }
 }

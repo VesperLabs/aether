@@ -25,6 +25,8 @@ import {
   shouldRespawn,
   type NpcDecision,
   type ThreatTable,
+  type ErrandStreak,
+  type PendingErrand,
 } from "@/rules/npc-behavior";
 import { performNpcMovement } from "./npc-movement";
 import {
@@ -37,9 +39,18 @@ import {
 import { isRoomWatched } from "./room-index";
 import { cancelWindup, type WindupTrack } from "./npc-windup";
 import { aimAt, performNpcAction } from "./npc-intents";
+import { cancelCast } from "./actions";
+import { endErrand, isBusyEquipping } from "./npc-errand";
+import { tendSupplies } from "./npc-supplies";
 import { dropDeathGold } from "./death-gold";
 import { checkBehaviorNeeds, resetOnRespawn, senseOptIns } from "./npc-opt-in";
-import { habitatMap, isNextToSolidTile, isOutOfHabitat, type Habitat } from "@/rules/movement";
+import {
+  canWalkTo,
+  habitatMap,
+  isNextToSolidTile,
+  isOutOfHabitat,
+  type Habitat,
+} from "@/rules/movement";
 
 /** What an NPC is created from: a content definition placed in a room. */
 type NpcArgs = CharacterArgs &
@@ -76,6 +87,13 @@ export class Npc extends Character {
   /** Threat by player socket id; the top player is who it fights. */
   public threat: ThreatTable = {};
   public windup: WindupTrack = { seq: 0 };
+  /** The errand it is pausing over (see `npc-errand`), and the keeper it is dealing with. */
+  public errand?: PendingErrand & { keeperId?: string };
+  /** Its last finished errands, and keepers it leaves be (by id, until when) after they came to nothing. */
+  public errandStreak?: ErrandStreak;
+  public avoiding?: Record<string, number>;
+  /** When it puts on what it just got, after a moment's look at it. */
+  public equipAt?: number;
   /** What it does: its actor's behaviors with its map spawn's merged over them. */
   public behaviors?: ActorBehaviors;
   public habitat?: Habitat; // unset walks on land
@@ -140,6 +158,10 @@ export class Npc extends Character {
   }
   setDead() {
     this.expireBuffs(true);
+    /* Nobody talks to the dead, nor does it keep a keeper waiting */
+    this.talkingIds = [];
+    endErrand(this);
+    this.equipAt = undefined;
     dropDeathGold(this);
     this.threat = {};
     this.state.isDead = true;
@@ -178,6 +200,11 @@ export class Npc extends Character {
   }
   /** The room's map with what is outside its habitat as wall. */
   movementMap = () => habitatMap(this.room.map, this, this.habitat);
+  /** Whether it can get to `point` on foot at all, rather than push at a wall it has no way round. */
+  canReach(point: Point) {
+    if (this.habitat && this.habitat !== "land") return true;
+    return canWalkTo(this.room.pathfinder.grid, this, point);
+  }
   isNearCollideTile() {
     return isNextToSolidTile(this.movementMap().grid, this.x, this.y, this.bodySize);
   }
@@ -224,6 +251,7 @@ export class Npc extends Character {
     );
 
     senseOptIns(this);
+    tendSupplies(this);
     const decision = decideNpcAction(buildNpcBehaviorInput(this, { time, delta, now }), this.rng);
     this.applyDecision(decision);
   }
@@ -255,9 +283,16 @@ export class Npc extends Character {
       this.stats.hp = this.stats.maxHp;
     }
 
-    if (decision.cancelWindup) cancelWindup(this);
+    if (decision.cancelWindup) {
+      cancelWindup(this);
+      /* A charged cast is let go when its windup lands: called off, it would root it for good */
+      cancelCast(this);
+    }
     /* Rooted mid-cast, as a player is */
-    const movement = this.pendingCast ? ({ type: "standStill" } as const) : decision.movement;
+    const movement =
+      this.pendingCast || isBusyEquipping(this, decision)
+        ? ({ type: "standStill" } as const)
+        : decision.movement;
     performNpcMovement(this, movement, targetPlayer, this.findLeader());
     // Winding up a shot or spell: keep facing the target even if movement turned it away, and
     // keep a timed spell's aim on it until it lands
@@ -265,6 +300,14 @@ export class Npc extends Character {
       aimAt(this, targetPlayer, this.getAbilityDetails(this.pendingCast.abilitySlot).spellName);
     else if (this.state.isAiming && targetPlayer) this.faceTarget(targetPlayer);
     performNpcAction(this, decision.action, targetPlayer);
+  }
+  /**
+   * Its windup was called off from outside (its target vanished): stops aiming, and drops a charged
+   * cast, which is let go only when the windup lands and so would otherwise root it for good.
+   */
+  callOffCast() {
+    this.state.isAiming = false;
+    cancelCast(this);
   }
   faceTarget(target: Point) {
     this.direction = getCharacterDirection(this, target);

@@ -87,11 +87,48 @@ function visit(
   return { giver: { id: keeper.id, x: keeper.x, y: keeper.y, ...sense } };
 }
 
-/** What a questing NPC should do next: take a quest, work on it, or bring it back. */
+/** How many quests it carries at once, as a player takes all a keeper offers. */
+const MAX_ACTIVE_QUESTS = 4;
+
+/**
+ * What a questing NPC should do next. Like a player it takes every quest the keeper beside it
+ * offers, then works on them all together: hunting what any of them needs, keeping what any of
+ * them asks for, seeing keepers and bringing each back as it's done.
+ */
 export function senseQuest(npc: Npc): QuestPlan {
-  const active = (npc.quests ?? []).find((record) => !record.isCompleted);
-  if (active) return workOn(npc, active.questId);
-  return findQuest(npc);
+  const active = (npc.quests ?? []).filter((record) => !record.isCompleted);
+  if (!active.length) return findQuest(npc);
+  const plan = combine(npc, active);
+  /* What it has comes first (a talk, a turn-in); then more from a keeper here */
+  if (plan.giver || active.length >= MAX_ACTIVE_QUESTS) return plan;
+  const more = moreFromKeeperHere(npc);
+  return more ? { ...plan, giver: more.giver, headTo: undefined } : plan;
+}
+
+/** Every quest's plan in one: all their prey and keeps; the first keeper or room to go to. */
+function combine(npc: Npc, active: { questId: string }[]): QuestPlan {
+  const plans = active.map((record) => workOn(npc, record.questId));
+  /* Bringing one back, or seeing a keeper here, before heading anywhere */
+  const visit = plans.find((plan) => plan.giver);
+  return {
+    prey: [...new Set(plans.flatMap((plan) => plan.prey))],
+    keep: [...new Set(plans.flatMap((plan) => plan.keep))],
+    giver: visit?.giver,
+    headTo: visit ? undefined : plans.find((plan) => plan.headTo)?.headTo,
+  };
+}
+
+/** A keeper in its room with another quest it can take, to take that too. */
+function moreFromKeeperHere(npc: Npc) {
+  for (const keeper of live(npc.world)) {
+    if (keeper.room.name !== npc.room.name || !npc.canReach(keeper)) continue;
+    for (const quest of (keeper.services?.quests ?? []) as (Quest | undefined)[]) {
+      if (quest && canTake(npc, quest)) {
+        return visit(npc, keeper, { questId: quest.id, intent: "accept" });
+      }
+    }
+  }
+  return undefined;
 }
 
 /** Its next step on the quest it has. */
@@ -157,6 +194,8 @@ function findQuest(npc: Npc): QuestPlan {
   for (const keeper of live(world)) {
     const away = hops[keeper.room.name];
     if (away === undefined) continue;
+    /* One here it has no way round to is no use to it */
+    if (keeper.room.name === npc.room.name && !npc.canReach(keeper)) continue;
     for (const quest of (keeper.services?.quests ?? []) as (Quest | undefined)[]) {
       if (!quest || !canTake(npc, quest)) continue;
       const distance = Math.hypot(keeper.x - npc.x, keeper.y - npc.y);

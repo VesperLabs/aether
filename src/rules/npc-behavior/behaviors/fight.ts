@@ -1,4 +1,4 @@
-import type { Rng } from "@/rules/world";
+import type { Point, Rng } from "@/rules/world";
 import { behaviorOptions, keepsAway } from "../behavior-options";
 import {
   NPC_KITE_MIN_RANGE,
@@ -20,9 +20,10 @@ import type { BehaviorContext, NpcBehavior } from "./types";
  */
 
 /**
- * Close in on the target, stopping once it is in attack range. Melee keeps closing while it winds
- * up and swings; aiming a shot or a spell roots it, as it does a player. Ranged NPCs
- * keep closing (pathing around walls) until they have a clear shot, then sidestep between shots.
+ * Close in on the target and keep with it. Melee keeps closing while it winds up and swings, and
+ * moves with its target once in reach; aiming a spell or drawing a bow roots it, as it does a
+ * player. Ranged NPCs keep closing (pathing around walls) until they have a clear shot, then
+ * sidestep between shots.
  */
 export const chase: NpcBehavior = {
   engaged: true,
@@ -34,17 +35,26 @@ export const chase: NpcBehavior = {
     // Melee walks its swinging hand, not its body, onto the target
     if (!standBand) {
       const aim = target ? getSwingAim(input.npc, target) : undefined;
-      return { type: "chase", pathed: input.isNearCollideTile, ...(aim && { aim }) };
+      return { type: "chase", pathed: needsPath(input, target), ...(aim && { aim }) };
     }
     if (!hasClearShot) return { type: "chase", pathed: true };
     // Close in until well inside the band, then sidestep there
     const ideal = getIdealDistance(standBand);
     if (distanceBetween(input.npc, target) > (ideal + standBand.max) / 2) {
-      return { type: "chase", pathed: input.isNearCollideTile };
+      return { type: "chase", pathed: needsPath(input, target) };
     }
     return decideStrafe(input, ideal, rng);
   },
 };
+
+/**
+ * Whether it must path to `target`: against a wall, or with something in the way. Walking straight
+ * until pressed against it, then pathing, then straight again a step off, is a wobble at the rock.
+ */
+function needsPath(input: BehaviorContext["input"], target: Point | null | undefined) {
+  if (input.isNearCollideTile) return true;
+  return !!target && !!input.canTravel && !input.canTravel(target);
+}
 
 /** Keep sidestepping the same way, switching sides every second or so. */
 function decideStrafe(input: BehaviorContext["input"], distance: number, rng: Rng): NpcMovement {

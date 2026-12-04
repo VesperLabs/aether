@@ -29,6 +29,8 @@ export type { BehaviorContext } from "./behaviors/types";
 export { chooseBehavior } from "./brain";
 export {
   arrive,
+  capToReach,
+  nextOutOfStride,
   flee,
   fleeAround,
   seek,
@@ -43,3 +45,14 @@ export type { ThreatTable } from "./threat";
 export { subscribeThreat } from "./system";
 export { getStepInDistance, getStepInVelocity } from "./step-in";
 export type { NpcNextSwing } from "./hand-reach";
+export {
+  countErrand,
+  ERRAND_AVOID_MS,
+  errandKey,
+  errandPause,
+  isAvoiding,
+  settleErrand,
+} from "./errand";
+export type { ErrandStreak, ErrandType, PendingErrand } from "./errand";
+export { approachLoot, type LootApproach } from "./loot-reach";
+export { STALL_PATH_MS, trackWalk, type WalkProgress } from "./stall";

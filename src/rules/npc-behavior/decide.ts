@@ -1,13 +1,8 @@
 import type { ActiveBuff } from "@/rules/buffs";
 import { isRespawnDue } from "@/rules/combat";
-import { checkCastReady, type LastCast } from "@/rules/spells";
+import type { LastCast } from "@/rules/spells";
 import type { Point } from "@/rules/world";
-import {
-  findSuitableAbility,
-  getLongestSpellBand,
-  getNextSpellBand,
-  type NpcAbility,
-} from "./abilities";
+import { getLongestSpellBand, getNextSpellBand, type NpcAbility } from "./abilities";
 import { decideAggro, isNpcAttackReady, type NpcPlayerView, type NpcSelfView } from "./aggro";
 import {
   getNpcCharge,
@@ -20,7 +15,7 @@ import { isPastLeash } from "./leash";
 import { NPC_HOME_RANGE } from "./constants";
 import { checkInRange, getShouldAttackRange } from "./range";
 import { getSwingFacing, isInMeleeReach } from "./hand-reach";
-import { getWeaponBand, isInBand } from "./reach";
+import { closerOf, getWeaponBand, isInBand } from "./reach";
 import type { Body, NpcWeaponRanges } from "./range";
 import type { Rng } from "@/rules/world";
 import { activeBehaviorIds, NPC_BEHAVIORS, type NpcBehaviorId } from "./behaviors/behavior-list";
@@ -32,9 +27,9 @@ import { decideStepInMovement, type StepInState } from "./step-in";
 import { decideLungeMovement, isRecoveringFromLunge } from "./lunge";
 import type { NpcMovement } from "./movement";
 import { landingDrift } from "./landing";
-import { isTradingBlows, swingApproach } from "./hunter";
+import { isTradingBlows } from "./hunter";
 import type { NpcSenses } from "./senses";
-import { planCast, planSwingHold, type NpcAction } from "./intents";
+import { planSpellCast, planSwingHold, planSwingSpell, type NpcAction } from "./intents";
 
 export type { NpcAction } from "./intents";
 
@@ -287,9 +282,24 @@ export function decideNpcAction(input: NpcBehaviorInput, rng: Rng): NpcDecision 
   const isRecovering = isRecoveringFromLunge(state, now);
   if (chosen.holdsFire) return result(movement);
 
-  // intendAttack
+  // A spell it would cast now, if it isn't busy with another (an attack in progress means aiming)
+  const spell =
+    !state.isAiming && !state.isDead && !isRecovering
+      ? planSpellCast(
+          input,
+          {
+            target: hasClearShot ? targetPlayer : null,
+            inFight: !!targetPlayer,
+            midMelee: isTradingBlows(npc, state, now),
+          },
+          rng,
+        )
+      : undefined;
+  // intendAttack: a hunter, as a player would, uses a ready spell before its plain attack
   let action: NpcAction = idle;
-  if (
+  if (spell && isNpcHunter(npc)) {
+    action = spell;
+  } else if (
     targetPlayer &&
     hasClearShot &&
     !isAttacking &&
@@ -297,45 +307,23 @@ export function decideNpcAction(input: NpcBehaviorInput, rng: Rng): NpcDecision 
     !isRecovering &&
     (weaponBand
       ? isInBand(npc, targetPlayer, weaponBand)
-      : isInMeleeReach(npc, targetPlayer, attackRange + swingApproach(npc, state.chargeStep))) &&
+      : isInMeleeReach(npc, targetPlayer, attackRange)) &&
     npcAttackReady
   ) {
     const charge = getNpcCharge(npc, state.chargeStep);
+    /* As long as a player would hold for that charge, but never without a tell */
+    const hold = planSwingHold(npc, charge);
+    const abilitySlot = isRanged ? undefined : planSwingSpell(npc, state, now);
     action = {
       type: "chargeAttack",
       direction: getSwingFacing(npc, targetPlayer),
       castAngle: Math.atan2(targetPlayer.y - npc.y, targetPlayer.x - npc.x),
-      /* As long as a player would hold for that charge, but never without a tell */
-      ...planSwingHold(npc, charge),
+      ...hold,
       charge,
+      ...(abilitySlot && { abilitySlot }),
     };
-  } else if (
-    // intendCastSpell (an attack in progress means the NPC is now aiming)
-    !state.isAiming &&
-    !state.isDead &&
-    !isRecovering &&
-    checkCastReady({
-      lastCast: state.lastCast,
-      castDelay: npc.stats?.castDelay,
-      now,
-    })
-  ) {
-    const { ability, abilitySlot } = findSuitableAbility(
-      {
-        self: npc,
-        // No clear shot, or close enough to swing: only spells that need no target, like self buffs
-        target: hasClearShot && !inMeleeReach ? targetPlayer : null,
-        abilities: npc.abilities,
-        buffs: npc.buffs,
-        lastCast: state.lastCast,
-        castDelay: npc.stats?.castDelay,
-        now,
-        stats: npc.stats,
-      },
-      rng,
-    );
-    const cast = ability && planCast(npc, state.chargeStep, abilitySlot as string, ability);
-    if (cast && !(cast.type === "startCast" && isTradingBlows(npc, state, now))) action = cast;
+  } else if (spell) {
+    action = spell;
   }
   // Out of a fight, its behavior may use its hands: grab a drop, sell, use a door
   if (action.type === "idle" && behaviorCtx) action = chosen.act?.(behaviorCtx) ?? idle;
@@ -357,10 +345,10 @@ export function decideNpcAction(input: NpcBehaviorInput, rng: Rng): NpcDecision 
       now,
       stats: npc.stats,
     });
-    // A hunter fights with its weapon, as a player does, casting when the foe is in range anyway:
-    // it never backs off to a spell's range, so it keeps after its prey
+    // A hunter fights with its weapon, as a player does, stepping in for a close spell (quake)
+    // but never back off to a far one, so it keeps after its prey
     const standBand = isNpcHunter(npc)
-      ? weaponBand
+      ? closerOf(weaponBand, nextSpellBand)
       : (nextSpellBand ??
         weaponBand ??
         (keepsAway(npc) ? getLongestSpellBand(npc.abilities) : undefined));

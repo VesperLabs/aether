@@ -15,6 +15,8 @@ export interface AbilityChoiceInput {
   self: Body;
   /** The player being fought, if any (a dead one still counts). */
   target?: Body | null;
+  /** It has a foe, even one too close for `target` (in sword reach): buffs go up now. */
+  inFight?: boolean;
   abilities: Record<string, NpcAbility | null | undefined>;
   buffs: ActiveBuff[];
   lastCast: LastCast;
@@ -52,23 +54,66 @@ function isTargetSuitableForSpell(
   rng: () => number,
 ) {
   const spellName = spell?.base;
+  /* Strikes with the weapon are swings (`pickWeaponStrike`), never cast */
+  if (isWeaponStrike(spellName)) return false;
   const band = getSpellBand(spellName);
   if (input.target && band) return isInBand(input.self, input.target, band);
-  // Auras on itself, now and then, when out of a fight and not already under them
-  const aura = findSpell(spellName);
-  if (!input.target && aura?.delivery.type === "aura" && aura.targets.includes("self")) {
-    const isLucky = rng() < NPC_BUFF_CAST_PROBABILITY;
-    return isLucky && !hasBuff(input.buffs, spellName as string);
+  // Auras on itself when not already under them: as soon as a fight is on, now and then out of one
+  if (isSelfBuff(spellName)) {
+    if (hasBuff(input.buffs, spellName as string)) return false;
+    return !!(input.target || input.inFight) || rng() < NPC_BUFF_CAST_PROBABILITY;
   }
   return false;
 }
 
-/** The first ability that is ready and fits the situation. */
+/**
+ * Its abilities, the one it cast longest ago first, so it works through all it knows rather than
+ * always reaching for the first: spells share a cooldown, so the first would be ready every time.
+ */
+function byLeastRecent(input: Pick<AbilityChoiceInput, "abilities" | "lastCast">) {
+  const castAt = (spell: NpcAbility | null | undefined) =>
+    input.lastCast?.[spell?.base ?? ""] ?? -Infinity;
+  return Object.entries(input.abilities).sort(([, a], [, b]) => castAt(a) - castAt(b));
+}
+
+/** An aura it puts on itself (brute, guard). */
+export function isSelfBuff(spellName: string | undefined) {
+  const spell = findSpell(spellName);
+  return spell?.delivery.type === "aura" && spell.targets.includes("self");
+}
+
+/** A spell that strikes with the weapon, as a swing does (flame slash). */
+function isWeaponStrike(spellName: string | undefined) {
+  const spell = findSpell(spellName);
+  return spell?.delivery.type === "swing" && spell.targets.includes("enemy");
+}
+
+/**
+ * A spell to charge into the swing it's starting (flame slash), as a player does: only one ready
+ * now, as a bow can't be drawn before it's ready. The one it struck with longest ago first; none it
+ * can't afford.
+ */
+export function pickWeaponStrike(input: AbilityChoiceInput) {
+  for (const [slot, spell] of byLeastRecent(input)) {
+    if (!isWeaponStrike(spell?.base) || !findSpell(spell?.base) || !canAfford(input, spell))
+      continue;
+    const ready = checkCastReady({
+      spellName: spell?.base,
+      lastCast: input.lastCast,
+      castDelay: input.castDelay,
+      now: input.now,
+    });
+    if (ready) return slot;
+  }
+  return undefined;
+}
+
+/** The ready ability that fits the situation, the one it cast longest ago first. */
 export function findSuitableAbility(
   input: AbilityChoiceInput,
   rng: () => number,
 ): { ability?: NpcAbility; abilitySlot?: string } {
-  for (const [slot, spell] of Object.entries(input.abilities)) {
+  for (const [slot, spell] of byLeastRecent(input)) {
     if (isSpellCastable(input, spell) && isTargetSuitableForSpell(input, spell, rng)) {
       return { ability: spell as NpcAbility, abilitySlot: slot };
     }
@@ -81,7 +126,7 @@ export function findSuitableAbility(
  * order `findSuitableAbility` checks them. Undefined when none is ready.
  */
 export function getNextSpellBand(input: AbilityChoiceInput): ShotBand | undefined {
-  for (const spell of Object.values(input.abilities)) {
+  for (const [, spell] of byLeastRecent(input)) {
     const band = getSpellBand(spell?.base);
     if (band && isSpellCastable(input, spell)) return band;
   }

@@ -2,6 +2,7 @@ import { aimNpcShot, aimNpcSwing, canTalkToNpc, type NpcAction } from "@/rules/n
 import {
   acceptQuest,
   attack,
+  consume,
   castInstantSpell,
   enterDoor,
   grab,
@@ -11,7 +12,7 @@ import {
   turnInQuest,
 } from "./actions";
 import { arrivedInRoom, questKeeps } from "./npc-opt-in";
-import { equipUpgrades } from "./npc-equip";
+import { equipSoon, errandReady } from "./npc-errand";
 import type { ServerCharacter } from "./character";
 import { findCharacter } from "./find-character";
 import type { Npc } from "./npc";
@@ -24,15 +25,18 @@ import { afterWindup, emitNpcWindup } from "./npc-windup";
  * are timed here; what happens when it lets go is the shared action's.
  */
 export function performNpcAction(npc: Npc, action: NpcAction, target: ServerCharacter | undefined) {
+  /* Errands take a moment, as a player's do */
+  if (!errandReady(npc, action)) return;
   if (action.type === "chargeAttack") chargeAttack(npc, action, target);
   if (action.type === "startCast") beginTimedCast(npc, action, target);
   if (action.type === "castSpell") windUpInstantSpell(npc, action, target);
-  if (action.type === "grab" && grab(npc, action.lootId).outcome !== "ignore") equipUpgrades(npc);
+  if (action.type === "grab" && grab(npc, action.lootId).outcome !== "ignore") equipSoon(npc);
   if (action.type === "sell") sellAll(npc, action.npcId);
   if (action.type === "enterDoor" && enterDoor(npc, action.doorName)) arrivedInRoom(npc);
   if (action.type === "acceptQuest" || action.type === "turnInQuest") questWith(npc, action);
   if (action.type === "talkTo") talkTo(npc, action.npcId);
   if (action.type === "buy") buyFrom(npc, action);
+  if (action.type === "consume") eat(npc, action.itemId);
 }
 
 /** The keeper with this id, if it stands close enough to talk to. */
@@ -59,7 +63,13 @@ function buyFrom(
   if (!keeper) return;
   const free = (npc.inventory ?? []).findIndex((item: unknown) => !item);
   const to = { location: "inventory", slot: free >= 0 ? free : (npc.inventory ?? []).length };
-  moveItem(npc, { from: { location: "shop", slot, amount }, to }, keeper);
+  /* Gear it bought for itself goes on after a look at it */
+  if (moveItem(npc, { from: { location: "shop", slot, amount }, to }, keeper).ok) equipSoon(npc);
+}
+
+/** Eats what it carries, if it still has it. */
+function eat(npc: Npc, itemId: string) {
+  consume(npc, { location: "inventory", item: { id: itemId } });
 }
 
 /** Takes or turns in a quest with the keeper it stands next to. */
@@ -71,7 +81,7 @@ function questWith(
   if (!keeper || !canTalkToNpc(npc, { x: keeper.x, y: keeper.y, roomName: keeper.room.name }))
     return;
   if (type === "acceptQuest") acceptQuest(npc, questId);
-  else if (!turnInQuest(npc, questId).error) equipUpgrades(npc);
+  else if (!turnInQuest(npc, questId).error) equipSoon(npc);
 }
 
 /** Sells everything it carries to the keeper it stands next to, a whole stack at a time. */
@@ -103,7 +113,8 @@ function chargeAttack(
   state.chargeStep = (state.chargeStep ?? 0) + 1;
   /* Held from now, as a player's press starts the charge its release is timed against */
   state.chargeStartedAt = npc.world.now();
-  emitNpcWindup(npc, { type: "attack", windupMs: action.windupMs }, targetPlayer.id);
+  const { windupMs, abilitySlot } = action;
+  emitNpcWindup(npc, { type: "attack", windupMs, abilitySlot }, targetPlayer.id);
   // Swings land a beat ahead of where the target is now, so circling it doesn't leave it facing off
   afterWindup(npc, action.windupMs, targetPlayer.id, () => {
     state.isAiming = false;
@@ -112,13 +123,19 @@ function chargeAttack(
     const target = { id: targetPlayer.id, ...aimNpcSwing(targetPlayer) };
     npc.faceTarget(target);
     const count = npc.getNextSwing();
-    const { spellName, action: pose } = npc.getAttackActionName({ count });
+    /* A weapon spell rides the swing, as a player's flame slash does, if it's ready by now */
+    const abilitySlot =
+      action.abilitySlot && npc.canCastSpell(action.abilitySlot, false)
+        ? action.abilitySlot
+        : undefined;
+    const { spellName, action: pose } = npc.getAttackActionName({ count, abilitySlot });
     // Ranged shots aim from where they spawn, at where the target is now
     const castAngle = npc.hasRangedWeapon()
       ? aimNpcShot(npc, targetPlayer, spellName, leadRatio(targetPlayer))
       : Math.atan2(target.y - npc.y, target.x - npc.x);
     const direction = `${npc.direction}`;
-    const swung = attack(npc, { count, direction, castAngle, heldMs: action.heldMs, target });
+    const request = { count, direction, castAngle, heldMs: action.heldMs, target, abilitySlot };
+    const swung = attack(npc, request);
     if (!swung) return;
     npc.action = pose;
     state.npcAttackReady = false;

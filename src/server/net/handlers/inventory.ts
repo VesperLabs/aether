@@ -1,12 +1,11 @@
 import { broadcastPlayerUpdate } from "@/server/net/room-broadcast";
 import { goldItem, goldToDrop } from "@/rules/loot";
 import { spawnLoot } from "../../loot-adapter";
-import { POTION_BASES, consumeItemCommand, dropItemCommand, dropPosition } from "@/rules/inventory";
-import type { AbilitySlot } from "@/rules/spells";
+import { dropItemCommand, dropPosition } from "@/rules/inventory";
 import type { ParsedCommand } from "@/network";
 import type { CommandContext } from "@/server/net/command-context";
 import { isInRoom } from "@/server/player-room";
-import { grab } from "@/server/actions";
+import { consume, grab } from "@/server/actions";
 import { itemCount, sendItemMessage } from "@/server/net/item-messages";
 
 export function grabLoot(
@@ -79,41 +78,7 @@ export function consumeItem(ctx: CommandContext, request: ParsedCommand<"consume
   const { world, socketId } = ctx;
   const player = world?.players?.[socketId];
   if (!isInRoom(player) || player.state?.isDead) return;
-  /* The same cooldowns the client shows: potions share one, food in a slot uses that slot's */
-  const isReady = (item: { id?: string; base?: string }, location: string) => {
-    if (POTION_BASES.includes(item.base as string)) return player.checkPotionCooldown().isReady;
-    if (item.base === "food" && location === "abilities") {
-      const slot = Object.keys(player.abilities ?? {}).find(
-        (s) => player.abilities?.[s]?.id === item.id,
-      );
-      return !!slot && !!player.canCastSpell(slot as AbilitySlot);
-    }
-    return true;
-  };
-  const result = consumeItemCommand(player, request ?? {}, isReady);
-  if (!result.consumed) return;
-
-  /* If the item has effects */
-  if (result.isPotion) {
-    /* Set potion cooldown */
-    player.state.lastPotion = world.now();
-    if (result.hp) player.modifyStat("hp", result.hp);
-    if (result.mp) player.modifyStat("mp", result.mp);
-  }
-
-  /* If the item has buffs */
-  if (result.isFood) {
-    for (const [buffName, level] of Object.entries(result.buffs)) {
-      player.addBuff({
-        name: buffName,
-        level,
-        caster: player,
-        shouldCalculateStats: false,
-      });
-    }
-  }
-
-  player.calculateStats();
+  if (!consume(player, request ?? {}).consumed) return;
   /* Save the users data */
   world.db.updateUser(player);
   broadcastPlayerUpdate(ctx.world, player);

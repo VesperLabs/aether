@@ -13,6 +13,32 @@ export function seek(self: Point, target: Point, speed: number): Velocity {
   return { vx: speed * Math.cos(angle), vy: speed * Math.sin(angle) };
 }
 
+/**
+ * Never further in one tick of `seconds` than `target`: a fast walker (500 speed boots) would leap
+ * past where it's going, turn round and leap back every tick.
+ */
+export function capToReach(self: Point, target: Point, velocity: Velocity, seconds: number) {
+  const speed = Math.hypot(velocity.vx, velocity.vy);
+  const reach = Math.hypot(target.x - self.x, target.y - self.y) / seconds;
+  if (!speed || speed <= reach) return velocity;
+  const scale = reach / speed;
+  return { vx: velocity.vx * scale, vy: velocity.vy * scale };
+}
+
+/**
+ * Of the path ahead, the first point further than `step` px away (else the last): points within a
+ * tick's stride count as reached, so a fast walker never turns back for one it swept past.
+ */
+export function nextOutOfStride(self: Point, waypoints: readonly Point[], step: number) {
+  let i = 0;
+  while (i < waypoints.length - 1) {
+    const w = waypoints[i] as Point;
+    if (Math.hypot(w.x - self.x, w.y - self.y) > step) break;
+    i++;
+  }
+  return i;
+}
+
 /** Within this many pixels of where it's going, an arriving NPC slows down, to stop right there. */
 const ARRIVE_RADIUS = 24;
 /** Closer than this it has arrived and stands still. */
@@ -37,10 +63,11 @@ export function flee(self: Point, threat: Point, speed: number): Velocity {
 
 /** How far ahead `fleeAround` checks each heading for walls. */
 const FLEE_LOOK_AHEAD = 40;
-/** Headings `fleeAround` tries, as offsets from straight away, best first. */
-const FLEE_OFFSETS = [0, 30, -30, 60, -60, 90, -90, 120, -120, 150, -150].map(
-  (degrees) => (degrees * Math.PI) / 180,
-);
+/**
+ * Headings `fleeAround` tries, as offsets from straight away, best first: never back toward the
+ * threat, which in a pocket has it run to one end, turn and run to the other, tick after tick.
+ */
+const FLEE_OFFSETS = [0, 30, -30, 60, -60, 90, -90].map((degrees) => (degrees * Math.PI) / 180);
 
 /** How much `fleeAround` favours the heading it already runs along, against straight away. */
 const FLEE_COMMITMENT = 0.8;
@@ -50,7 +77,7 @@ const FLEE_COMMITMENT = 0.8;
  * wall, so a fleeing NPC slides along walls and out of corners instead of pinning itself. It
  * prefers to keep running the way it already is (`current`), so it commits to one side of a wall
  * instead of flipping between both. `radius` is the body's half-width, so headings that would clip a corner count as blocked.
- * Falls back to straight away when every heading is blocked.
+ * Cornered, with every heading away blocked, it stands its ground.
  */
 export function fleeAround(
   self: Point,
@@ -83,7 +110,7 @@ export function fleeAround(
     const score = Math.cos(offset) + (moving ? FLEE_COMMITMENT * Math.cos(angle - heading) : 0);
     if (!best || score > best.score) best = { angle, score };
   }
-  if (!best) return flee(self, threat, speed);
+  if (!best) return ZERO;
   return { vx: speed * Math.cos(best.angle), vy: speed * Math.sin(best.angle) };
 }
 /**

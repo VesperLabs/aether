@@ -17,6 +17,7 @@ export { doorArrival, readDoors } from "./doors";
 export { doorDistances, doorsOutOf, nextDoorToward } from "./door-routes";
 export type { DoorData } from "./doors";
 export { createPathfinder, findNextWaypoint, findPath } from "./pathfinding";
+export { canWalkTo } from "./regions";
 export { planNextWaypoint } from "./path-plan";
 export type { PathPlan } from "./path-plan";
 export type { Pathfinder } from "./pathfinding";

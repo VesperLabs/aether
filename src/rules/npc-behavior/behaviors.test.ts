@@ -177,6 +177,7 @@ describe("threat, leash and new behaviors", () => {
       }),
       never,
     );
+    /* In reach it holds its ground rather than glue itself to them */
     expect(decision.movement).toEqual({ type: "standStill" });
     expect(decision.action.type).toBe("idle");
   });
