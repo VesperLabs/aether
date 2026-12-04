@@ -19,17 +19,15 @@ beforeAll(async () => {
 afterAll(() => server?.close());
 
 async function dualWielder() {
-  const { socket, player } = await server.login("warrior");
+  const { socket, player, world } = await server.login("warrior");
   player.equipment.handRight = ItemBuilder.buildItem(dice, "dagger");
   player.equipment.handLeft = ItemBuilder.buildItem(dice, "dagger");
   player.calculateStats();
   const swings: Anything[] = [];
-  const swing = player.doAttack.bind(player);
-  player.doAttack = (request: Anything) => {
-    const swung = swing(request);
-    if (swung) swings.push({ count: request.count, charge: player.state.swingCharge });
-    return swung;
-  };
+  world.events.on("characterAttacked", ({ characterId, count }: Anything) => {
+    if (characterId === player.characterId)
+      swings.push({ count, charge: player.state.swingCharge });
+  });
   return { socket, player, swings };
 }
 

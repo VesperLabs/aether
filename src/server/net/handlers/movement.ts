@@ -26,8 +26,7 @@ import {
   type MoveTrack,
 } from "@/rules/movement";
 import { isInRoom } from "@/server/player-room";
-import { dropHeldCharge } from "@/server/player-cast";
-import { faceCastAim } from "@/server/player-cast";
+import { dropHeldCharge, faceCastAim } from "@/server/actions";
 import { isCastRooted } from "@/rules/combat";
 import type { GameEventBus } from "@/rules/world";
 

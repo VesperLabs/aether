@@ -12,6 +12,8 @@ import { createTickHealth } from "./tick-health";
 import { spawnLoot } from "./loot-adapter";
 import { subscribeNpcMessages } from "./npc-messages";
 import { subscribeCombatMessages } from "./combat-messages";
+import { subscribeLootMessages } from "./loot-messages";
+import { subscribePlayerSaves } from "./player-saves";
 import { subscribeKnockbackMessages, subscribePoseForgetting } from "./net/handlers/movement";
 import { subscribeDebugMessages } from "./debug-messages";
 import { Npc } from "./npc";
@@ -132,6 +134,8 @@ export function createServerWorld({
 
   subscribeNpcMessages(world.events, io);
   subscribeCombatMessages(world.events, io);
+  subscribeLootMessages(world.events, world);
+  subscribePlayerSaves(world.events, world);
   subscribeKnockbackMessages(world.events, world);
   subscribePoseForgetting(world.events, world);
   subscribeDebugMessages(world.events, io);

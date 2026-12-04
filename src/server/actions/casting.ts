@@ -7,21 +7,17 @@ import {
   type PendingCast,
 } from "@/rules/combat";
 import { getCastTime, isChargedAbility, type AbilitySlot } from "@/rules/spells";
-import type { Player } from "./player";
+import type { ServerCharacter } from "../character";
+import { castSpell } from "./swing";
 
-export type PlayerCast = PendingCast<AbilitySlot>;
+export type CharacterCast = PendingCast<AbilitySlot>;
 
 /** Whether this ability takes time to cast, rather than firing as soon as it is used. */
-export function hasCastTime(player: Player, abilitySlot: AbilitySlot | undefined) {
+export function hasCastTime(player: ServerCharacter, abilitySlot: AbilitySlot | undefined) {
   return !!player.getAbilityDetails(abilitySlot).cast?.castTime;
 }
 
-/** Only the sender hears it, so a client waiting on a cast it won't get is freed without telling the room. */
-export function emitCastRefused(player: Player) {
-  player.world.io.to(player.socketId).emit("characterCastCancelled", { id: player.socketId });
-}
-
-function emitCancelled(player: Player) {
+function emitCancelled(player: ServerCharacter) {
   if (!player.roomName) return;
   player.world.events.emit("characterCastCancelled", {
     characterId: player.characterId,
@@ -30,12 +26,15 @@ function emitCancelled(player: Player) {
 }
 
 /** Mid-cast the body faces the aim: the server sets it, so everyone sees the same caster. */
-export function faceCastAim(player: Player) {
+export function faceCastAim(player: ServerCharacter) {
   if (player.pendingCast) player.direction = getCastFacing(player.state.lastAngle ?? 0);
 }
 
-/** Starts a timed spell. Nothing is paid until it lands, so a cancelled cast costs nothing. */
-export function startCast(player: Player, abilitySlot: AbilitySlot) {
+/**
+ * Starts a timed spell. Nothing is paid until it lands, so a cancelled cast costs nothing. False
+ * when refused: a player's client rooted itself when it asked, so its handler must free it.
+ */
+export function startCast(player: ServerCharacter, abilitySlot: AbilitySlot): boolean {
   const ability = player.getAbilityDetails(abilitySlot);
   const cast = beginCast(
     abilitySlot,
@@ -49,8 +48,7 @@ export function startCast(player: Player, abilitySlot: AbilitySlot) {
     },
     player.world.now(),
   );
-  /* The client rooted itself when it asked, so every refusal answers it or it stays stuck */
-  if (!cast?.roomName) return emitCastRefused(player);
+  if (!cast?.roomName) return false;
   player.pendingCast = cast;
   faceCastAim(player);
   player.world.events.emit("characterCastStarted", {
@@ -60,13 +58,14 @@ export function startCast(player: Player, abilitySlot: AbilitySlot) {
     castMs: cast.landsAt - player.world.now(),
     isCharged: cast.isCharged,
   });
+  return true;
 }
 
 /**
  * A roll drops whatever the player holds charged, a swing or a cast: it starts again from nothing,
  * still held. Everyone sees the cast's bar start over.
  */
-export function dropHeldCharge(player: Player, now: number) {
+export function dropHeldCharge(player: ServerCharacter, now: number) {
   if (player.state.chargeStartedAt !== undefined) player.state.chargeStartedAt = now;
   const cast = player.pendingCast;
   if (!cast || !player.roomName) return;
@@ -81,14 +80,14 @@ export function dropHeldCharge(player: Player, now: number) {
 }
 
 /** Calls off the cast in progress, if there is one. */
-export function cancelCast(player: Player) {
+export function cancelCast(player: ServerCharacter) {
   if (!player.pendingCast) return;
   player.pendingCast = undefined;
   emitCancelled(player);
 }
 
 /** Each tick: a stun, death or a room change cancels the cast; otherwise it may land. */
-export function updateCast(player: Player) {
+export function updateCast(player: ServerCharacter) {
   const cast = player.pendingCast;
   if (!cast) return;
   const step = stepCast(
@@ -109,20 +108,20 @@ export function updateCast(player: Player) {
  * Lets go of a charged cast: it fires now, aimed at `castAngle`, as full as it got on the server's
  * clock. A cast that isn't charged lands on its own, so this leaves it be.
  */
-export function releaseCast(player: Player, castAngle?: number, heldMs?: number | null) {
+export function releaseCast(player: ServerCharacter, castAngle?: number, heldMs?: number | null) {
   const cast = player.pendingCast;
   if (!cast?.isCharged) return;
   if (castAngle !== undefined) player.state.lastAngle = castAngle;
   landCast(player, getCastCharge(cast, player.world.now(), heldMs));
 }
 
-function landCast(player: Player, charge?: number) {
+function landCast(player: ServerCharacter, charge?: number) {
   const cast = player.pendingCast;
   if (!cast) return;
   player.pendingCast = undefined;
   const { abilitySlot } = cast;
   const castAngle = player.state.lastAngle ?? 0;
-  if (!player.doCast({ abilitySlot, castAngle, charge, isLanding: true })) {
+  if (!castSpell(player, { abilitySlot, castAngle, charge, isLanding: true })) {
     return emitCancelled(player);
   }
   if (!player.roomName) return;

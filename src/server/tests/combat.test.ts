@@ -56,10 +56,11 @@ describe("attacking", () => {
   });
 
   it("does not attack again before the attack delay has passed", async () => {
-    const { socket, player } = await login("warrior");
-    const swing = player.doAttack.bind(player);
+    const { socket, world, player } = await login("warrior");
     let swings = 0;
-    player.doAttack = (request: Anything) => (swing(request) ? ++swings > 0 : false);
+    world.events.on("characterAttacked", ({ characterId }: Anything) => {
+      if (characterId === player.characterId) swings++;
+    });
     socket.emit("attack", { count: 1, direction: "down", castAngle: 0 });
     socket.emit("attack", { count: 1, direction: "down", castAngle: 0 });
     await server.run(socket, 150);

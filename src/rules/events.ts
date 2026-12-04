@@ -105,6 +105,18 @@ interface CharacterStatChangedEvent {
   amount: number;
 }
 
+/** What a character carries changed, so a player's save is due. */
+interface CharacterCarryChangedEvent {
+  characterId: string;
+}
+
+/** A player or NPC picked loot up off the ground. `loot` is a plain copy of it as it lay. */
+interface CharacterLootGrabbedEvent {
+  characterId: string;
+  roomName: string;
+  loot: { id: string } & Record<string, unknown>;
+}
+
 /** A dead NPC came back at its spawn point. */
 /** An NPC left for a while (outside its actor's `active` times): hidden, not killed. */
 interface NpcWentAwayEvent {
@@ -144,6 +156,9 @@ export interface GameEvents {
   characterCastCancelled: CharacterCastCancelledEvent;
   characterCastLanded: CharacterCastLandedEvent;
   characterStatChanged: CharacterStatChangedEvent;
+  characterInventoryChanged: CharacterCarryChangedEvent;
+  characterGoldChanged: CharacterCarryChangedEvent;
+  characterLootGrabbed: CharacterLootGrabbedEvent;
   npcRespawned: NpcRespawnedEvent;
   npcWentAway: NpcWentAwayEvent;
   /** An owned NPC left far behind appeared beside its owner, in the same room. */

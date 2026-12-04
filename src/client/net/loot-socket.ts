@@ -1,4 +1,4 @@
-import { getLoot, addLoot, getNpc, getPlayer } from "@/client/scenes/scene-entities";
+import { getCharacter, getLoot, addLoot, getNpc, getPlayer } from "@/client/scenes/scene-entities";
 import type { SceneMain } from "@/client/scenes/main-scene";
 import type { FullCharacterWire } from "@/network/sync";
 import { playAudio } from "@/client/audio/play-audio";
@@ -14,9 +14,9 @@ export function bindLootSocket(scene: SceneMain) {
 
   socket.on("lootExpired", (id) => getLoot(scene, id)?.destroy());
 
-  socket.on("lootGrabbed", ({ socketId, loot, player: userData }) => {
+  socket.on("lootGrabbed", ({ id, loot, player: userData }) => {
     const lootId = loot?.id;
-    const player = getPlayer(scene, socketId);
+    const player = getCharacter(scene, id);
     const lootItem = getLoot(scene, lootId);
     const snapshot = player?.isHero ? lootItem?.screenSnapshot() : undefined;
     if (snapshot) window.dispatchEvent(new CustomEvent("LOOT_FLY", { detail: snapshot }));

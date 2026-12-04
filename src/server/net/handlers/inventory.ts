@@ -1,12 +1,12 @@
-import { broadcastPlayerUpdate, broadcastLootGrabbed } from "@/server/net/room-broadcast";
-import { cloneJson } from "@/content";
-import { addStackAmounts, goldItem, goldToDrop, resolveGrab } from "@/rules/loot";
-import { removeLoot, spawnLoot } from "../../loot-adapter";
+import { broadcastPlayerUpdate } from "@/server/net/room-broadcast";
+import { goldItem, goldToDrop } from "@/rules/loot";
+import { spawnLoot } from "../../loot-adapter";
 import { POTION_BASES, consumeItemCommand, dropItemCommand, dropPosition } from "@/rules/inventory";
 import type { AbilitySlot } from "@/rules/spells";
 import type { ParsedCommand } from "@/network";
 import type { CommandContext } from "@/server/net/command-context";
 import { isInRoom } from "@/server/player-room";
+import { grab } from "@/server/actions";
 import { itemCount, sendItemMessage } from "@/server/net/item-messages";
 
 export function grabLoot(
@@ -15,64 +15,17 @@ export function grabLoot(
 ) {
   const { world, actor, socketId } = ctx;
   const player = world.players[socketId];
-  /* A missing id looks up nothing, as before. */
-  const key = `${lootId}`;
-  const loot = cloneJson(world.loots[key]);
-  const item = loot?.item;
-  /* Stackables join a stack the player already has, wherever it is */
-  const stackTarget =
-    item?.type === "stackable" && player
-      ? player.findBagItemById(item.id)?.["item"] ||
-        player.findAbilityById(item.id)?.["item"] ||
-        player.findInventoryItemById(item.id)
-      : null;
-  /* A full inventory overflows into the first bag with room */
-  const inventoryFull = !!player?.isInventoryFull(item);
-  const overflowBag = inventoryFull && item ? player?.findFirstOpenBag(item) : null;
-  const outcome = resolveGrab({
-    loot: world.loots[key],
-    hasGrabber: !!player,
-    grabberIsDead: player?.state?.isDead,
-    grabberPosition: player && {
-      roomName: player.roomName ?? undefined,
-      x: player.x,
-      y: player.y,
-    },
-    hasStackToJoin: !!stackTarget,
-    inventoryFull: inventoryFull && !overflowBag,
-  });
-  if (outcome === "ignore" || !isInRoom(player)) return;
-  /* Face the loot */
-  if (direction) player.direction = direction;
+  if (!isInRoom(player)) return;
+  const { outcome, loot } = grab(player, lootId, direction ?? undefined);
   if (outcome === "inventoryFull") {
-    return actor.emit("message", {
-      type: "error",
-      message: "Inventory is full.",
-    });
+    return actor.emit("message", { type: "error", message: "Inventory is full." });
   }
-  /* Delete loot from server */
-  removeLoot(world, key);
+  const item = loot?.item;
+  if (outcome === "ignore" || !loot?.grabMessage || !item) return;
   if (outcome === "gold") {
-    const amount = Number(item?.amount) || 0;
-    player.gold = (player.gold || 0) + amount;
-    if (loot?.grabMessage) sendItemMessage(actor, "reward", `Found ${amount} gold`, []);
-    world.db.updateUser(player);
-    return broadcastLootGrabbed(world, player.roomName, player, loot);
+    return sendItemMessage(actor, "reward", `Found ${Number(item.amount) || 0} gold`, []);
   }
-  if (outcome === "stack" && stackTarget) {
-    stackTarget.amount = addStackAmounts(stackTarget.amount, item?.amount);
-  } else if (overflowBag) {
-    player.setBagItem(overflowBag.bagId, overflowBag.slot, item);
-  } else {
-    player.addInventoryItem(item);
-  }
-  if (loot?.grabMessage && item) {
-    sendItemMessage(actor, "reward", `Found ${itemCount(item, Number(item.amount) || 1)}`, [item]);
-  }
-  /* Save player */
-  world.db.updateUser(player);
-  /* TODO: This is a big state update. Probably only need to update inventory and quests */
-  broadcastLootGrabbed(world, player.roomName, player, loot);
+  sendItemMessage(actor, "reward", `Found ${itemCount(item, Number(item.amount) || 1)}`, [item]);
 }
 
 export function dropItem(ctx: CommandContext, request: ParsedCommand<"dropItem"> = {}) {

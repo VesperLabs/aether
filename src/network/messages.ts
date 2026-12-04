@@ -156,7 +156,8 @@ export interface ServerToClientEvents {
   /** Ground loot timed out: clients remove it. */
   lootExpired: (id: string) => void;
   lootGrabbed: (payload: {
-    socketId: string;
+    /** Who took it: a player's socket id or an NPC's id. */
+    id: string;
     loot: LootMessage;
     player: FullCharacterWire;
   }) => void;

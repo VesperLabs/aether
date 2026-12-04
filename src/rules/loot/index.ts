@@ -9,6 +9,6 @@ export {
   randomInt,
   resolveGrab,
 } from "./rules";
-export type { LootItem, LootSpawn, MapLoot, Rng } from "./rules";
+export type { GrabOutcome, LootItem, LootSpawn, MapLoot, Rng } from "./rules";
 export { subscribeLoot } from "./system";
 export { goldItem, goldToDrop, isGold } from "./gold";
