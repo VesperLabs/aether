@@ -5,6 +5,7 @@ import { nextDoorToward } from "@/rules/movement";
 import { moveCharacterToRoom } from "../actions";
 import { spawnLoot } from "../loot-adapter";
 import { checkBehaviorNeeds, growFromKills } from "../npc-opt-in";
+import { equipUpgrades } from "../npc-equip";
 import { createServerDice } from "../server-dice";
 import { startTestServer, TEST_SEED, type TestServer } from "./test-server";
 
@@ -143,6 +144,31 @@ describe("opt-in behaviors", () => {
     npc.stats.hp = npc.stats.maxHp;
     Object.assign(prey, { x: npc.x + 40, y: npc.y });
     await server.until(socket, () => npc.threatTargetId() === prey.id, { maxMs: 5000 });
+  });
+
+  it("an NPC that equips puts on stronger gear it carries, and keeps what's better on", async () => {
+    const { npc } = await optedIn({ loot: {}, equip: {} });
+    npc.equipment.armor = ItemBuilder.buildItem(dice, "linenRobe");
+    Object.assign(npc.stats, { dexterity: 999, strength: 999, intelligence: 999 });
+    npc.inventory = [ItemBuilder.buildItem(dice, "leatherCoat")];
+    equipUpgrades(npc);
+    expect(npc.equipment.armor.key).toBe("leatherCoat");
+    expect(npc.inventory.some((i: Anything) => i?.key === "linenRobe")).toBe(true);
+    /* The robe it took off is worse: it stays in the bag */
+    equipUpgrades(npc);
+    expect(npc.equipment.armor.key).toBe("leatherCoat");
+  });
+
+  it("anyone who dies drops a tenth of their gold where they fell", async () => {
+    const { world, player, npc } = await optedIn({});
+    player.gold = 100;
+    player.setDead();
+    expect(player.gold).toBe(90);
+    npc.gold = 50;
+    npc.setDead();
+    expect(npc.gold).toBe(45);
+    const piles = Object.values<Anything>(world.loots).filter((l) => l.item?.type === "gold");
+    expect(piles.map((l) => l.item.amount)).toEqual(expect.arrayContaining([10, 5]));
   });
 
   it("refuses an NPC that trades without looting", () => {

@@ -37,6 +37,7 @@ import {
 import { isRoomWatched } from "./room-index";
 import { cancelWindup, type WindupTrack } from "./npc-windup";
 import { aimAt, performNpcAction } from "./npc-intents";
+import { dropDeathGold } from "./death-gold";
 import { checkBehaviorNeeds, resetOnRespawn, senseOptIns } from "./npc-opt-in";
 import { habitatMap, isNextToSolidTile, isOutOfHabitat, type Habitat } from "@/rules/movement";
 
@@ -133,6 +134,7 @@ export class Npc extends Character {
   }
   setDead() {
     this.expireBuffs(true);
+    dropDeathGold(this);
     this.threat = {};
     this.state.isDead = true;
     this.state.deadTime = this.world.now();

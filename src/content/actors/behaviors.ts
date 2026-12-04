@@ -117,8 +117,13 @@ export interface BehaviorOptions {
    * fight back, and so does any player who hits it.
    */
   hunt: HuntOptions;
-  /** Picks up drops near it, any drop at all, players' too. Drops what it carries when it dies. */
+  /** Picks up drops near it, any drop at all, players' too. Keeps them through death, as a player does. */
   loot: LootOptions;
+  /**
+   * Puts on what it picks up when it's stronger (costs more) than what it wears in that slot, and
+   * it meets the item's requirements. Only like for like: a sword for a sword, never a bow. Needs `loot`.
+   */
+  equip: Record<string, never>;
   /** Sells what it looted to the nearest shopkeeper in its room. Needs `loot`. */
   trade: TradeOptions;
   /** Walks through doors from map to map along its route. */
@@ -128,6 +133,7 @@ export interface BehaviorOptions {
 /** The behaviors each one needs alongside it. */
 export const BEHAVIOR_NEEDS: { readonly [K in BehaviorId]?: readonly BehaviorId[] } = {
   trade: ["loot"],
+  equip: ["loot"],
 };
 
 export type BehaviorId = keyof BehaviorOptions;

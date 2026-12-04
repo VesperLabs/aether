@@ -11,7 +11,7 @@ import { doorsOutOf, nextDoorToward } from "@/rules/movement";
 import { behaviorOptions, isSenseDue, type NpcSenses } from "@/rules/npc-behavior";
 import { calculateExpValue, calculateNextMaxExp } from "@/rules/stats";
 import type { GameEventBus, Point } from "@/rules/world";
-import { getBuffCharacterState } from "@/network/sync";
+import { getBuffCharacterState, getPublicCharacterState } from "@/network/sync";
 import type { ServerWorld } from "./server-world";
 import type { Npc } from "./npc";
 import { moveNpc } from "./npc-room";
@@ -233,16 +233,14 @@ export function growFromKills(npc: Npc, hits: readonly Hit[]) {
 }
 
 /**
- * As it comes back from death: what it grew is lost (growth isn't saved), what it carried was
- * dropped, and a traveller is back in the room it spawned in.
+ * As it comes back from death: what it grew is lost (growth isn't saved) and a traveller is back
+ * in the room it spawned in. It keeps its bag and what gold it didn't drop, as a player does.
  */
 export function resetOnRespawn(npc: Npc) {
   const state = optIns.get(npc);
   if (!state) return;
   npc.baseStats = { ...state.baseStats };
   npc.stats.exp = 0;
-  npc.inventory = [];
-  npc.gold = 0;
   const spawnRoom = npc.world.rooms[state.spawnRoom];
   if (spawnRoom && npc.room.name !== spawnRoom.name) {
     const from = npc.room.name;
@@ -257,10 +255,17 @@ export function resetOnRespawn(npc: Npc) {
   arrivedInRoom(npc);
 }
 
-/** A growing NPC levelled: its room sees its new level and stats. */
+/** A growing NPC levelled, or one put on new gear: its room sees its new level, stats and look. */
 export function subscribeGrowthMessages(bus: GameEventBus, world: ServerWorld) {
-  return bus.on("npcLeveled", ({ npcId, roomName }) => {
-    const npc = world.npcs[npcId];
-    if (npc) world.io.to(roomName).emit("buffUpdate", { npcs: [getBuffCharacterState(npc)] });
-  });
+  const offs = [
+    bus.on("npcLeveled", ({ npcId, roomName }) => {
+      const npc = world.npcs[npcId];
+      if (npc) world.io.to(roomName).emit("buffUpdate", { npcs: [getBuffCharacterState(npc)] });
+    }),
+    bus.on("npcGearChanged", ({ npcId, roomName }) => {
+      const npc = world.npcs[npcId];
+      if (npc) world.io.to(roomName).emit("playerUpdate", getPublicCharacterState(npc));
+    }),
+  ];
+  return () => offs.forEach((off) => off());
 }

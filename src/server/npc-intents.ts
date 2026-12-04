@@ -9,6 +9,7 @@ import {
   startCast,
 } from "./actions";
 import { arrivedInRoom } from "./npc-opt-in";
+import { equipUpgrades } from "./npc-equip";
 import type { ServerCharacter } from "./character";
 import { findCharacter } from "./find-character";
 import type { Npc } from "./npc";
@@ -24,7 +25,7 @@ export function performNpcAction(npc: Npc, action: NpcAction, target: ServerChar
   if (action.type === "chargeAttack") chargeAttack(npc, action, target);
   if (action.type === "startCast") beginTimedCast(npc, action, target);
   if (action.type === "castSpell") windUpInstantSpell(npc, action, target);
-  if (action.type === "grab") grab(npc, action.lootId);
+  if (action.type === "grab" && grab(npc, action.lootId).outcome !== "ignore") equipUpgrades(npc);
   if (action.type === "sell") sellAll(npc, action.npcId);
   if (action.type === "enterDoor" && enterDoor(npc, action.doorName)) arrivedInRoom(npc);
 }

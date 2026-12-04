@@ -17,6 +17,7 @@ export const actors4 = {
     behaviors: {
       hunt: {},
       loot: {},
+      equip: {},
       trade: {},
       travel: { route: "roam", stay: 20_000 },
       grow: {},

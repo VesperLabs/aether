@@ -199,8 +199,9 @@ export function bindSceneSocket(scene: SceneMain) {
     if (scene.hero?.body) correctHeroPosition(scene.hero, x, y);
   });
 
+  /* Whole characters: a player's, or an NPC's that changed its gear */
   socket.on("playerUpdate", (userData, meta) => {
-    const player = getPlayer(scene, userData.socketId);
+    const player = getCharacter(scene, userData.socketId || userData.id);
     if (!player) return;
     player.updateData(userData);
     player.updateExtas();

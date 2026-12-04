@@ -171,8 +171,6 @@ export function createServerWorld({
           isOwned: !!npc.state?.ownerId,
           /* Anything that fights carries gold; keepers and dummies that never fight don't */
           dropsGold: npc.behaviors?.fight !== false,
-          carried: (npc.inventory ?? []).filter(Boolean) as LootItem[],
-          carriedGold: npc.gold || 0,
         }
       );
     },

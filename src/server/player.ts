@@ -1,3 +1,4 @@
+import { dropDeathGold } from "./death-gold";
 import { broadcastLeveled } from "@/server/net/room-broadcast";
 import type { AbilityDetails, AbilitySlot } from "@/rules/spells";
 import type { Hand } from "@/rules/combat";
@@ -54,6 +55,7 @@ export class Player extends ServerCharacter {
       ...spawnPoint,
     });
     this.expireBuffs(true);
+    dropDeathGold(this);
     this.state.isDead = true;
   }
   addNpcKill(npcName: string) {
