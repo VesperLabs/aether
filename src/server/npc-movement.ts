@@ -26,6 +26,8 @@ import {
 } from "@/rules/npc-behavior";
 import {
   getKnockbackVelocity,
+  getDodgeVelocity,
+  isDodging,
   getLungeVelocity,
   hasClearWalk,
   hasLineOfSight,
@@ -85,6 +87,11 @@ export function performNpcMovement(
   leader: Point | null | undefined,
 ) {
   endEscapeOnArrival(npc);
+  /* A roll takes over its feet, whatever it chose: straight back, still facing its foe */
+  if (isDodging(npc.state, npc.world.now())) {
+    ({ x: npc.vx, y: npc.vy } = getDodgeVelocity(npc.state.dodgeAngle ?? 0));
+    return;
+  }
   /* Pressed against a wall it didn't see coming: it paths round, whatever it was asked */
   const mustPath = isStalled(npc);
   switch (movement.type) {

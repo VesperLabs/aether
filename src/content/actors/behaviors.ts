@@ -82,7 +82,7 @@ export const DEFAULT_HUNT_CROWD = { max: 1, range: 96 };
 /** How far a hunter looks for mobs unless its `hunt` says otherwise, px. */
 export const DEFAULT_HUNT_RANGE = 160;
 /** When a hunter stops to heal, and how far it heals first, as shares of its max hp. */
-export const DEFAULT_HUNT_REST = { below: 0.5, until: 0.9 };
+export const DEFAULT_HUNT_REST = { below: 0.7, until: 0.9 };
 
 interface LootOptions {
   /** Walks to drops this close, px. Default: `DEFAULT_LOOT_RANGE`. */

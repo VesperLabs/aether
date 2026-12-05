@@ -17,9 +17,9 @@ const STARTING_SPELLS: Record<string, string> = {
   rogue: "stealth",
 };
 
-/** The weapon and spell a new character of `charClass` starts with, by item key. */
+/** The weapon, spell and dodge a new character of `charClass` starts with, by item key. */
 export function startingKit(charClass: string) {
-  return { weapon: STARTING_WEAPONS[charClass], spell: STARTING_SPELLS[charClass] };
+  return { weapon: STARTING_WEAPONS[charClass], spell: STARTING_SPELLS[charClass], dodge: "dodge" };
 }
 
 /** What a brand new character of a class starts with, and where it spawns. */

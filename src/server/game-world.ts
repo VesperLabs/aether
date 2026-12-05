@@ -16,6 +16,7 @@ import { createTickHealth } from "./tick-health";
 import { spawnLoot } from "./loot-adapter";
 import { subscribeNpcMessages } from "./npc-messages";
 import { subscribeCombatMessages } from "./combat-messages";
+import { subscribeNpcRolls } from "./npc-roll";
 import { subscribeLootMessages } from "./loot-messages";
 import { subscribePlayerSaves } from "./player-saves";
 import { subscribeShopMessages } from "./shop-stock";
@@ -81,7 +82,7 @@ export function spawnNpc(
   const profile = randomName ? { ...look, userName: rollName(look.gender, world.rng) } : look;
   const rolled = tints?.length ? tints[Math.floor(world.rng() * tints.length)] : undefined;
   const chosenTint = typeof tint === "string" ? tint : rolled;
-  /* A random class starts with its weapon and spell, as a new player of it does */
+  /* A random class starts with its weapon, spell and dodge (on Shift), as a new player of it does */
   const charClass = npc.randomClass
     ? CHAR_CLASSES[Math.floor(world.rng() * CHAR_CLASSES.length)]
     : npc.charClass;
@@ -91,7 +92,7 @@ export function spawnNpc(
     room,
     ...npc,
     charClass,
-    ...(kit && { abilities: { ...npc.abilities, 1: kit.spell } }),
+    ...(kit && { abilities: { ...npc.abilities, 1: kit.spell, 7: kit.dodge } }),
     profile: chosenTint ? { ...profile, tint: chosenTint } : profile,
     equipment: { ...npc.equipment, ...(kit && { handRight: kit.weapon }), ...equipment },
     behaviors: mergeBehaviors(
@@ -150,6 +151,7 @@ export function createServerWorld({
 
   subscribeNpcMessages(world.events, io);
   subscribeCombatMessages(world.events, io);
+  subscribeNpcRolls(world.events, world);
   subscribeLootMessages(world.events, world);
   subscribePlayerSaves(world.events, world);
   subscribeShopMessages(world.events, world);

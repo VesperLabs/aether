@@ -248,7 +248,8 @@ export function bindSceneSocket(scene: SceneMain) {
   });
 
   socket.on("playerDodge", ({ socketId, angle }) => {
-    const p = getPlayer(scene, socketId);
+    /* A player's roll, or an NPC's (named by its id) */
+    const p = getCharacter(scene, socketId);
     if (!p || p.isHero) return;
     p.state.lastDodge = Date.now();
     p.state.dodgeAngle = angle;

@@ -85,6 +85,13 @@ interface CharacterCastStartedEvent {
   abilitySlot?: string;
 }
 
+/** A character started a dodge roll along `angle` (radians). */
+interface CharacterRolledEvent {
+  characterId: string;
+  roomName: string;
+  angle: number;
+}
+
 /** A cast or windup was called off, so it never lands. */
 interface CharacterCastCancelledEvent {
   characterId: string;
@@ -168,6 +175,7 @@ export interface GameEvents {
   characterCast: CharacterCastEvent;
   characterCastStarted: CharacterCastStartedEvent;
   characterCastCancelled: CharacterCastCancelledEvent;
+  characterRolled: CharacterRolledEvent;
   characterCastLanded: CharacterCastLandedEvent;
   characterStatChanged: CharacterStatChangedEvent;
   characterInventoryChanged: CharacterCarryChangedEvent;
