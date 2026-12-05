@@ -25,9 +25,24 @@ export const bootsFamilies = {
         flavor: "Ghoul-hide boots. Nothing follows your tracks.",
         tint: "0x889988",
       },
-      null,
-      null,
-      null,
+      {
+        key: "drakehideBoots",
+        name: "Drakehide Boots",
+        flavor: "Drakehide boots that walk through embers.",
+        tint: "0xF09070",
+      },
+      {
+        key: "wyrmhideBoots",
+        name: "Wyrmhide Boots",
+        flavor: "Wyrmhide boots, light and silent on stone.",
+        tint: "0x80D8A8",
+      },
+      {
+        key: "titanhideBoots",
+        name: "Titanhide Boots",
+        flavor: "Titanhide boots. The ground notices you.",
+        tint: "0xD8CCBC",
+      },
     ],
   },
   greaves: {
