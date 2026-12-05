@@ -22,9 +22,12 @@ export const Typewriter = ({ html }: { html: string }) => {
   const total = visibleLength(html);
   const [shown, setShown] = useState(() => (prefersReducedMotion() ? total : 0));
 
-  useEffect(() => {
+  /* New text starts over, reset while rendering so the old text never flashes in full */
+  const [typed, setTyped] = useState(html);
+  if (typed !== html) {
+    setTyped(html);
     setShown(prefersReducedMotion() ? total : 0);
-  }, [html, total]);
+  }
 
   useEffect(() => {
     if (shown >= total) return;

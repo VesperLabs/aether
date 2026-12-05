@@ -137,7 +137,7 @@ export const DrawPanel = ({
     return () => {
       live = false;
     };
-  }, [frameKey, generations]);
+  }, [frameKey, generations]); // oxlint-disable-line react-hooks/exhaustive-deps
 
   const renderFrame = (
     ctx: CanvasRenderingContext2D,

@@ -51,7 +51,12 @@ export const BodyPanel = ({
   const weapon = WEAPON_SHEETS.find(({ texture }) => texture === weaponTexture);
   /* Its own view, picked here; picking a frame on the sheet moves it there too */
   const [view, setView] = useState(frame);
-  useEffect(() => setView(frame), [frame.column, frame.row]);
+  const frameKey = `${frame.column},${frame.row}`;
+  const [picked, setPicked] = useState(frameKey);
+  if (picked !== frameKey) {
+    setPicked(frameKey);
+    setView(frame);
+  }
   const isHuman = base.texture === "human";
   const hasAny = !!body.hasHand && (body.hasHand.left || body.hasHand.right);
 

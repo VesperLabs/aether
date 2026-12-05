@@ -10,18 +10,20 @@ const anchorSelector = (id: string) => `[data-tooltip-id="${CSS.escape(id)}"]`;
 export function useOpenAnchor(id: string | undefined, isOpen: boolean | undefined) {
   const [anchor, setAnchor] = useState<Element | null>(null);
   useLayoutEffect(() => {
-    if (!isOpen || !id) return setAnchor(null);
+    if (!isOpen || !id) return;
     const all = [...document.querySelectorAll(anchorSelector(id))];
+    // oxlint-disable-next-line react/set-state-in-effect -- read from the DOM as it opens
     setAnchor(all.find((el) => el.matches(":hover")) ?? all[0] ?? null);
+    return () => setAnchor(null);
   }, [id, isOpen]);
-  return anchor;
+  return isOpen && id ? anchor : null;
 }
 
 /** The anchor the pointer is over, for a tooltip that opens on hover by itself. */
 export function useHoveredAnchor(id: string | undefined, enabled: boolean) {
   const [anchor, setAnchor] = useState<Element | null>(null);
   useEffect(() => {
-    if (!enabled || !id) return setAnchor(null);
+    if (!enabled || !id) return;
     const selector = anchorSelector(id);
     const anchorOf = (target: EventTarget | null) =>
       target instanceof Element ? target.closest(selector) : null;
@@ -42,9 +44,10 @@ export function useHoveredAnchor(id: string | undefined, enabled: boolean) {
     return () => {
       document.removeEventListener("mouseover", over);
       document.removeEventListener("mouseout", out);
+      setAnchor(null);
     };
   }, [id, enabled]);
-  return anchor;
+  return enabled && id ? anchor : null;
 }
 
 /*

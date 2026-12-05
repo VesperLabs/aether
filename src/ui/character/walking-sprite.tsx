@@ -136,7 +136,7 @@ export const WalkingSprite = ({
     return () => {
       live = false;
     };
-  }, [asset.src, tint, cell, shadow]);
+  }, [asset.src, asset.texture, tint, cell, shadow]);
 
   useEffect(() => {
     const ctx = canvasRef.current?.getContext("2d");
