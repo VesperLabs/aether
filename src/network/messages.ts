@@ -243,6 +243,10 @@ export interface ServerToClientEvents {
   message: (message?: ChatMessage) => void;
   partyInvite: (payload: { inviter: FullCharacterWire; partyId: string }) => void;
   partyUpdate: (payload: PartyUpdatePayload) => void;
+  /** Your party members in other rooms, about once a second while the party is split up. */
+  partyMembers: (members: FullCharacterWire[]) => void;
+  /** Everyone you could invite from any room (players online, free adventurers), answering `listPlayers`. */
+  onlinePlayers: (players: FullCharacterWire[]) => void;
 
   /* Settings and video chat */
   updateUserSetting: (payload: { name: string; value: unknown }) => void;

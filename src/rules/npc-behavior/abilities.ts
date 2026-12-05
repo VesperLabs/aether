@@ -5,6 +5,7 @@ import { checkCastReady, type LastCast } from "@/rules/spells";
 import { NPC_BUFF_CAST_PROBABILITY } from "./constants";
 import type { Body } from "./range";
 import { getSpellBand, isInBand, type ShotBand } from "./reach";
+import { slowsWalking } from "./slow-buffs";
 import { spellDamageOn, type SpellBudget } from "./spell-worth";
 
 export interface NpcAbility {
@@ -34,6 +35,8 @@ export interface AbilityChoiceInput {
   budget?: SpellBudget;
   /** Casts its balls from any distance, point blank too, as a player can (hunters). */
   pointBlank?: boolean;
+  /** It has somewhere to be (after its party): out of a fight it puts on no buff that slows it. */
+  isOnTheMove?: boolean;
 }
 
 /**
@@ -94,7 +97,9 @@ function isTargetSuitableForSpell(
   // Auras on itself when not already under them: as soon as a fight is on, now and then out of one
   if (isSelfBuff(spellName)) {
     if (hasBuff(input.buffs, spellName as string)) return false;
-    return !!(input.target || input.inFight) || rng() < NPC_BUFF_CAST_PROBABILITY;
+    const inFight = !!(input.target || input.inFight);
+    if (!inFight && input.isOnTheMove && slowsWalking(spellName)) return false;
+    return inFight || rng() < NPC_BUFF_CAST_PROBABILITY;
   }
   return false;
 }

@@ -1,6 +1,6 @@
 import Phaser from "phaser";
 import { DEFAULT_USER_SETTINGS, type UserSettings } from "@/rules/world";
-import type { ClientGameSocket } from "@/network";
+import type { ClientGameSocket, PartyMessage } from "@/network";
 import type { Season } from "@/content";
 import type { Player } from "@/client/views/player";
 import { isMobile } from "@/ui/kit/is-mobile";
@@ -43,6 +43,8 @@ export class SceneMain extends Phaser.Scene {
   /** The world's season; the room may show its own (see `map-season`). */
   season: Season = "summer";
   declare minimap?: Phaser.Cameras.Scene2D.Camera;
+  /** The hero's party. Lives here, not on the hero, which is rebuilt in every room. */
+  party?: PartyMessage | null;
   nearbyRemotePlayers: NearbyPlayer[];
   /** The next observed room is revealed over the login cover rather than faded in. */
   isTourHidden = true;
@@ -154,7 +156,7 @@ export class SceneMain extends Phaser.Scene {
     This is really only for the PARTY UI hud.
     Probably can check if the hero is in a party before we do this
     to save some resources */
-    if (elapsedTime >= 1000 && this?.hero?.party) {
+    if (elapsedTime >= 1000 && this.party) {
       window.dispatchEvent(
         new CustomEvent("UPDATE_ROOM_PLAYERS", {
           detail: { players: this?.players?.getChildren?.() },

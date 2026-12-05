@@ -8,13 +8,13 @@ import {
   legacyInviteToParty,
   legacyLeaveParty,
 } from "../../party-adapter";
-import type { ParsedCommand } from "@/network";
+import { getRoomMateState, type ParsedCommand } from "@/network";
 import type { CommandContext } from "@/server/net/command-context";
 import { findNearbyNpc } from "@/server/net/nearby-keeper";
 import { isInRoom } from "@/server/player-room";
 import { acceptQuest as acceptQuestAction, turnInQuest } from "@/server/actions";
 import { restockIfNewDay, restockInMs } from "@/server/shop-stock";
-import { joinParty } from "@/server/npc-party";
+import { canJoinParty, inviteAdventurer } from "@/server/npc-party";
 import { sayOverHead } from "@/server/speech-bubble";
 
 export function chatNpc(ctx: CommandContext, { npcId }: ParsedCommand<"chatNpc"> = {}) {
@@ -72,15 +72,9 @@ export function inviteToParty(
   ctx: CommandContext,
   inviteeSocketId: ParsedCommand<"inviteToParty">,
 ) {
-  /* An adventurer answers at once, joining as a player who accepted would */
   const npc = ctx.world.npcs[inviteeSocketId];
   const player = ctx.world.players[ctx.socketId];
-  if (npc && player) {
-    if (!joinParty(npc, player, ctx.actor)) {
-      ctx.actor.emit("message", { type: "error", message: "They won't join you." });
-    }
-    return;
-  }
+  if (npc && player) return inviteAdventurer(npc, player, ctx.actor);
   legacyInviteToParty(ctx.world, ctx.socketId, ctx.actor, inviteeSocketId);
 }
 
@@ -90,6 +84,16 @@ export function partyAccept(ctx: CommandContext, partyId: ParsedCommand<"partyAc
 
 export function partyLeave(ctx: CommandContext) {
   legacyLeaveParty(ctx.world, ctx.socketId, ctx.actor);
+}
+
+/**
+ * Everyone the player could invite, wherever they are: players logged in and adventurers free to
+ * join a party.
+ */
+export function listPlayers(ctx: CommandContext) {
+  const players = Object.values(ctx.world.players).filter((p) => p.profile?.userName);
+  const adventurers = Object.values(ctx.world.npcs).filter(canJoinParty);
+  ctx.actor.emit("onlinePlayers", [...players, ...adventurers].map(getRoomMateState));
 }
 
 export function message(ctx: CommandContext, args: ParsedCommand<"message">) {
