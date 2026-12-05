@@ -1,7 +1,7 @@
 import { CHAR_CLASSES } from "@/content";
 import { startingKit } from "./auth/character-defaults";
 import { findCharacter } from "./find-character";
-import { rollAppearance } from "@/rules/character";
+import { rollAppearance, rollName } from "@/rules/character";
 import type { ServerWorld } from "./server-world";
 import { ItemBuilder, QuestBuilder, actors, isActorId, mapList, type Dice } from "@/content";
 import { createServerDice } from "./server-dice";
@@ -76,8 +76,9 @@ export function spawnNpc(
   const spawn = Object.fromEntries(properties.map((p) => [p.name, p.value]));
   /* A spawn's `walkRange` is its `wander` radius there, and its `tint` colors it over the actor's */
   const { walkRange, tint, ...state } = spawn;
-  const { tints, randomLook, ...actorProfile } = npc.profile;
-  const profile = randomLook ? { ...actorProfile, ...rollAppearance(world.rng) } : actorProfile;
+  const { tints, randomLook, randomName, ...actorProfile } = npc.profile;
+  const look = randomLook ? { ...actorProfile, ...rollAppearance(world.rng) } : actorProfile;
+  const profile = randomName ? { ...look, userName: rollName(look.gender, world.rng) } : look;
   const rolled = tints?.length ? tints[Math.floor(world.rng() * tints.length)] : undefined;
   const chosenTint = typeof tint === "string" ? tint : rolled;
   /* A random class starts with its weapon and spell, as a new player of it does */

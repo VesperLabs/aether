@@ -2,7 +2,7 @@ import { getSenses, homeAwayFromSpawn } from "./npc-opt-in";
 import type { ServerCharacter } from "./character";
 import { findCharacter } from "./find-character";
 import { isPartyLeadIdle } from "./party-lead-idle";
-import { partyLeadOf } from "./npc-party-members";
+import { followPace } from "./follow-pace";
 import type { Npc } from "./npc";
 import { getRoomIndex } from "./room-index";
 import { isAlly } from "./allegiance-adapter";
@@ -124,8 +124,7 @@ export function buildNpcBehaviorInput(
     threatTarget: toPlayerView(findCharacter(world, npc.threatTargetId())),
     leader: npc.findLeader(),
     leaderIdle,
-    /* After a player on the move, or in another room: it keeps off buffs that slow it (stealth) */
-    isOnTheMove: !!partyLeadOf(npc) && !leaderIdle,
+    ...followPace(npc, leaderIdle),
     hasClearShot: shootsOverWalls(npc)
       ? undefined
       : (target) => hasLineOfSight(room.map.grid, npc, target),

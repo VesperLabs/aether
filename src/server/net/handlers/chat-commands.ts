@@ -105,7 +105,7 @@ const who: PlayerCommand = (ctx) => {
 
 /**
  * The adventurer free to join that `text` names, nearest first: the one beside you before one in
- * another room (they share names, "Adventurer").
+ * another room (names repeat: two Wrens).
  */
 function findAdventurer(ctx: CommandContext, player: PlayerInRoom, text: string) {
   const lower = text.toLowerCase();

@@ -176,7 +176,7 @@ describe("adventurers in a party", () => {
     const adventurer = await spawn(socket, "adventurer");
     adventurer.x = player.x;
     adventurer.y = player.y;
-    socket.emit("message", { message: "/invite adventurer" });
+    socket.emit("message", { message: `/invite ${adventurer.profile.userName.toLowerCase()}` });
     await server.until(socket, () => adventurer.partyId === player.partyId && !!player.partyId, {
       maxMs: 5000,
     });

@@ -2,6 +2,7 @@ import type { ActiveBuff } from "@/rules/buffs";
 import { isRespawnDue } from "@/rules/combat";
 import type { LastCast } from "@/rules/spells";
 import type { Point, Rng } from "@/rules/world";
+import type { FollowPace } from "./slow-buffs";
 import {
   getAffordableCastingBand,
   getLongestSpellBand,
@@ -36,7 +37,7 @@ import { getSpellBudget } from "./spell-worth";
 import { planSpellCast, planSwingHold, planSwingSpell, type NpcAction } from "./intents";
 export type { NpcAction } from "./intents";
 
-export interface NpcBehaviorInput {
+export interface NpcBehaviorInput extends FollowPace {
   /** Wall clock (ms). */
   now: number;
   /** Scene time, which paces wandering. */
@@ -122,8 +123,6 @@ export interface NpcBehaviorInput {
   /** The NPC this one follows, if it has a leader nearby. */
   leader?: Body | null;
   /** Its leader stood still a while: it may mill about and run errands near them. */ leaderIdle?: boolean;
-  /** It has somewhere to be: its party is on the move or in another room (see `slow-buffs`). */
-  isOnTheMove?: boolean;
   /** Is there no wall between the NPC and `target`? Assumed clear when not given. */
   hasClearShot?: (target: Body) => boolean;
   /** Can it go straight to `to`, inside the map and its habitat? Assumed so when not given. */

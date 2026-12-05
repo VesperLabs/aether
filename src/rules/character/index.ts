@@ -7,4 +7,5 @@ export {
   type Appearance,
 } from "./appearance";
 export { cleanUserName } from "./user-name";
+export { rollName } from "./roll-name";
 export { getActiveItemSlots } from "./active-slots";

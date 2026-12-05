@@ -83,13 +83,32 @@ describe("an NPC's spell choice", () => {
           buffs: [],
           lastCast: {},
           now: 100_000,
-          isOnTheMove,
+          pace: { isOnTheMove },
         },
         () => 0,
       ).abilitySlot;
     expect(choose(false, null)).toBe("1");
     expect(choose(true, null)).toBeUndefined();
     expect(choose(true, { x: 60, y: 0 })).toBe("1");
+  });
+
+  it("goes into stealth with its sneaking player, not on a whim", () => {
+    const choose = (leadSneaking: boolean) =>
+      findSuitableAbility(
+        {
+          self: { x: 0, y: 0 },
+          target: null,
+          abilities: { "1": { base: "stealth" } },
+          buffs: [],
+          lastCast: {},
+          now: 100_000,
+          pace: { leadSneaking },
+        },
+        /* A roll that never casts on a whim */
+        () => 0.99,
+      ).abilitySlot;
+    expect(choose(true)).toBe("1");
+    expect(choose(false)).toBeUndefined();
   });
 });
 

@@ -1,3 +1,4 @@
+import { isSupply } from "./npc-supplies";
 import { aimNpcShot, aimNpcSwing, canTalkToNpc, type NpcAction } from "@/rules/npc-behavior";
 import {
   acceptQuest,
@@ -97,11 +98,12 @@ function sellAll(npc: Npc, keeperId: string) {
   const keeper = npc.world.npcs[keeperId];
   if (!keeper || keeper.room?.name !== npc.room.name) return;
   if (!canTalkToNpc(npc, { x: keeper.x, y: keeper.y, roomName: keeper.room.name })) return;
-  /* Not what its quest needs */
+  /* Not what its quest needs, nor its potions and food */
   const keep = questKeeps(npc);
   (npc.inventory ?? []).forEach(
-    (item: { id?: string; key?: string; amount?: number } | null, slot: number) => {
-      if (!item || keep.includes(item.key ?? "") || isWorthKeeping(npc, item)) return;
+    (item: { id?: string; key?: string; base?: string; amount?: number } | null, slot: number) => {
+      if (!item || isSupply(item) || keep.includes(item.key ?? "") || isWorthKeeping(npc, item))
+        return;
       const from = { location: "inventory", slot, amount: item.amount };
       moveItem(npc, { from, to: { location: "shop" } }, keeper);
     },

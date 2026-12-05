@@ -96,6 +96,7 @@ export {
 } from "./maps/seasons";
 export { actors, isActorId, type ActorId } from "./actors/actors";
 export type { ActiveTimes, ActorDefinition, MobProfile } from "./actors/actor-types";
+export { ADVENTURER_NAMES } from "./actors/adventurer-names";
 export {
   BEHAVIOR_NEEDS,
   DEFAULT_BEHAVIORS,
