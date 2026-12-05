@@ -1,4 +1,4 @@
-import { DOT_TICK_MS, getMeleeRange, isDotStat } from "@/content";
+import { DOT_TICK_MS, getMeleeRange, HEAL_TICK_MS, isDotStat } from "@/content";
 
 /** Ms as seconds, at most two decimals and no trailing zeros: 900 is "0.9s", 1000 is "1s". */
 export function convertMsToS(s: number) {
@@ -70,6 +70,12 @@ const formatStat = (key: string, raw: FormattedStat): FormattedStat => {
       typeof item === "number" ? `${roundStat((item * 1000) / DOT_TICK_MS[key])}/s` : item;
     return Array.isArray(value) ? value.map(perSecond).join(" ↔ ") : perSecond(value);
   }
+  /* Healing over time reads per tick, so a small heal doesn't round to a fraction */
+  if (key === "healHp" && typeof value === "number")
+    return `+${value} / ${convertMsToS(HEAL_TICK_MS)}`;
+  if (key === "healPercent" && typeof value === "number")
+    return `+${value}% max hp / ${convertMsToS(HEAL_TICK_MS)}`;
+  if (key === "restHealPercent" && typeof value === "number") return `+${value}% max hp`;
   /* A buff that lasts until something breaks it (stealth) has a duration of -1 */
   if (key === "duration" && typeof value === "number" && value < 0) return "∞";
   if (key === "range" && typeof value === "number") return `${roundTo(value / SWORD_RANGE, 1)}×`;

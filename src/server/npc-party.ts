@@ -10,7 +10,7 @@ import { members } from "./npc-party-members";
 /*
  * Adventurers that `party` join a player's party when invited, as another player would: a member
  * like any other, allied with the party, helping in its fights, its kills shared with it. It goes
- * along with whoever invited it, hunting and looting nearby but neither questing nor roaming off.
+ * along with whoever invited it, hunting and looting nearby, never roaming off; it sees keepers only while that player stands still.
  * When it leaves the party (the party ends, or its player goes), it goes back to adventuring,
  * whole: nothing about it is lost.
  */
@@ -30,8 +30,8 @@ export function sendHomeIfUnwatched(npc: Npc) {
 }
 
 /**
- * An adventurer `player` invited joins their party, its quests and own route put aside while it goes
- * along with them. False if it won't.
+ * An adventurer `player` invited joins their party, its own route put aside while it goes along with
+ * them: its quests wait for keepers near them. False if it won't.
  */
 /**
  * Whether an adventurer would join a party now. From any room: once in, it heads after the player
@@ -54,7 +54,6 @@ function joinParty(npc: Npc, player: Player, actor: Actor) {
    * picks no fights of its own: only foes that hit it, or that its party is fighting (`owned-npcs`).
    */
   npc.behaviors = mergeBehaviors(npc.behaviors, {
-    quest: false,
     travel: npc.behaviors?.travel || { route: "roam" },
     fight: { starts: "whenHit" },
   });

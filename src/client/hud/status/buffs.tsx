@@ -1,10 +1,10 @@
 import { memo, useEffect, useState } from "react";
 import { Flex, Icon, RomanNumeral, Text } from "@/ui";
 import { arePropsEqualWithKeys } from "@/ui";
-import { formatStats } from "@/rules/stats";
+import { convertMsToS, formatStats } from "@/rules/stats";
 import { buffIcon, buffList } from "@/content";
 import type { ThemeUIStyleObject } from "theme-ui";
-import type { ActiveBuff } from "@/rules/buffs";
+import { REST_TICK_MS, restHealPerTick, type ActiveBuff } from "@/rules/buffs";
 import type { HudCharacter } from "@/client/hud/app/context";
 import { Tooltip } from "@/ui";
 import { Label } from "@/ui";
@@ -25,7 +25,11 @@ const BuffTooltip = ({
   timeLeft,
   player,
 }: BuffProps & { timeLeft: number | undefined }) => {
-  const stats = buff?.name === "rest" ? { regenHp: player?.stats?.regenHp } : buff?.stats;
+  /* Rest shows what each tick really heals, food included */
+  const stats =
+    buff?.name === "rest"
+      ? { hp: `${restHealPerTick(player?.stats ?? {})} / ${convertMsToS(REST_TICK_MS)}` }
+      : buff?.stats;
   const combinedStats = formatStats(stats);
   const description = (buffList as Record<string, { description?: string }>)?.[buff?.name as string]
     ?.description;

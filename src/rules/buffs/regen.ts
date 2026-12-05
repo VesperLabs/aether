@@ -1,16 +1,41 @@
-import { DOT_TICK_MS } from "@/content";
+import { DOT_TICK_MS, HEAL_TICK_MS } from "@/content";
 import { modifyStat } from "@/rules/combat";
 import type { ActiveBuff } from "./rules";
 
 /** How often, in ms, each kind of regeneration ticks. */
-const HP_REGEN_INTERVAL = 5000;
-const HP_BUFF_REGEN_INTERVAL = 5000;
+/** How often resting heals, in ms. */
+export const REST_TICK_MS = 5000;
+const HP_REGEN_INTERVAL = REST_TICK_MS;
+const HP_BUFF_REGEN_INTERVAL = HEAL_TICK_MS;
 const MP_REGEN_INTERVAL = 1000;
 const POISON_INTERVAL = DOT_TICK_MS.poisonDamage;
 const BLEED_INTERVAL = DOT_TICK_MS.bleedDamage;
 const BURN_INTERVAL = DOT_TICK_MS.burnDamage;
-/** Resting heals this share of max HP each tick on top of `regenHp`: full in about a minute. */
-const REST_HEAL_SHARE = 0.08;
+/** Resting heals this percent of max HP each tick on top of `regenHp`: full in about a minute. */
+const REST_HEAL_PERCENT = 8;
+
+/** What one tick of a heal-over-time buff heals: `healPercent` of max hp plus flat `healHp`. */
+export function buffHealPerTick(
+  buff: { stats?: Record<string, any> } | undefined,
+  stats: { maxHp?: number },
+): number {
+  const percent = Number(buff?.stats?.healPercent || 0);
+  const flat = Number(buff?.stats?.healHp || 0);
+  return flat + Math.ceil((Number(stats.maxHp || 0) * percent) / 100);
+}
+
+/**
+ * What one rest tick heals: `regenHp` plus a share of max hp, and more with food
+ * (`restHealPercent`). The tooltips show this same number.
+ */
+export function restHealPerTick(stats: {
+  maxHp?: number;
+  regenHp?: number;
+  restHealPercent?: number;
+}): number {
+  const percent = REST_HEAL_PERCENT + Number(stats.restHealPercent || 0);
+  return Number(stats.regenHp || 0) + Math.ceil((Number(stats.maxHp || 0) * percent) / 100);
+}
 
 export interface RegenTimers {
   lastHpBuffRegen: number;
@@ -53,7 +78,7 @@ export interface RegenResult {
 
 /**
  * One tick of regeneration. mp regenerates on its own, hp regenerates with a
- * regeneration buff or while resting (out of combat), and poison, bleed and burn take hp away.
+ * regeneration buff (even in combat) or while resting (out of combat), and poison, bleed and burn take hp away.
  * Dead characters don't tick. Nothing is changed: the result says what to store.
  */
 export function runRegen({
@@ -104,7 +129,7 @@ export function runRegen({
     if (isHpBuffRegenReady && work.hp < work.maxHp) {
       flags.doHpBuffRegen = true;
       changedTimers.lastHpBuffRegen = now;
-      change("hp", regenBuff?.stats?.regenHp || 0);
+      change("hp", buffHealPerTick(regenBuff, work));
     }
   }
 
@@ -112,7 +137,7 @@ export function runRegen({
     if (isHpRegenReady && work.hp < work.maxHp) {
       flags.doHpRegen = true;
       changedTimers.lastHpRegen = now;
-      change("hp", work.regenHp + Math.ceil((work.maxHp || 0) * REST_HEAL_SHARE));
+      change("hp", restHealPerTick(work));
     }
   }
 
@@ -162,7 +187,7 @@ export function catchUpRegen(
 ): { hp: number; mp: number } {
   const hpTicks = Math.floor(Math.max(0, elapsedMs) / HP_REGEN_INTERVAL);
   const mpTicks = Math.floor(Math.max(0, elapsedMs) / MP_REGEN_INTERVAL);
-  const hpPerTick = Number(stats.regenHp || 0) + Math.ceil(stats.maxHp * REST_HEAL_SHARE);
+  const hpPerTick = restHealPerTick(stats);
   return {
     hp: Math.min(stats.maxHp, stats.hp + hpTicks * hpPerTick),
     mp: Math.min(stats.maxMp, stats.mp + mpTicks * Number(stats.regenMp || 0)),

@@ -69,12 +69,14 @@ export const buffList = {
     percentStats: { maxMp: 10 },
     perLevel: { percentStats: { maxMp: 10 } },
   },
+  /** Food for resting: each rest tick heals this much more of max hp. */
   protein: {
     type: "buff",
     duration: 30000,
     dispelInCombat: true,
-    stats: { regenHp: 3 },
-    perLevel: { stats: { regenHp: 3 } },
+    stats: { restHealPercent: 3 },
+    perLevel: { stats: { restHealPercent: 3 } },
+    description: "Out of combat: you heal more each time you rest.",
   },
   /** A clear head: mana flows back faster, even mid-fight. */
   clarity: {
@@ -89,6 +91,7 @@ export const buffList = {
     dispelInCombat: true,
     stats: { regenMp: 1 },
     perLevel: { stats: { regenMp: 1 } },
+    description: "Out of combat: your mana comes back faster.",
   },
   stimulant: {
     type: "buff",
@@ -97,17 +100,22 @@ export const buffList = {
     stats: { chargeSpeed: 10 },
     perLevel: { stats: { chargeSpeed: 10 } },
   },
+  /**
+   * Healing over time that works mid-fight: every `HEAL_TICK_MS`, `healPercent` of max hp plus the
+   * caster's spell power as flat `healHp`. Separate from resting.
+   */
   regeneration: {
     type: "buff",
-    duration: 10000,
-    stats: { regenHp: 3 },
-    perLevel: { stats: { regenHp: 3 } },
+    duration: 20000,
+    stats: { healPercent: 1.5 },
+    perLevel: { stats: { healPercent: 0.5 } },
+    description: "Heals you every few seconds, even in combat.",
   },
   rest: {
     type: "buff",
     duration: -1,
     dispelInCombat: true,
-    description: "Regenerating HP while you are out of combat.",
+    description: "Healing while you are out of combat. Food makes it heal more.",
   },
   stun: { type: "debuff", duration: 500, knockback: true, perLevel: { duration: 100 } },
   /**
