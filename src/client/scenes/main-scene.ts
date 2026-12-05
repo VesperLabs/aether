@@ -125,7 +125,7 @@ export class SceneMain extends Phaser.Scene {
     if (poses) {
       for (const [id, pose] of poses.players) {
         const player = getPlayer(this, id);
-        if (player && !player.isHero) applyPose(player, pose, poses);
+        if (player && !player.isHero) applyPose(player, pose);
       }
     }
 
@@ -146,7 +146,7 @@ export class SceneMain extends Phaser.Scene {
     if (poses) {
       for (const [id, pose] of poses.npcs) {
         const npc = getNpc(this, id);
-        if (npc) applyPose(npc, pose, poses);
+        if (npc) applyPose(npc, pose);
       }
     }
 

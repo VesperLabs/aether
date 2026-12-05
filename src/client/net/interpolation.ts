@@ -13,14 +13,16 @@ export interface PoseSample {
   vx: number;
   vy: number;
   d: number;
+  /**
+   * It jumped (a door, a respawn, a warp) between the ticks drawn now and the newest: leave it be
+   * until its new place is drawn, or it would slide there across the map.
+   */
+  isJumping: boolean;
 }
 
 export interface PoseFrame {
   players: Map<string, PoseSample>;
   npcs: Map<string, PoseSample>;
-  /** Server times of the two ticks blended, to skip characters that teleported in between. */
-  olderTime: number;
-  newerTime: number;
 }
 
 interface Tick {
@@ -71,16 +73,23 @@ export function createInterpolator(tickMs: number) {
     ticks.length = 0;
   }
 
-  function blend(older: Map<string, Pose>, newer: Map<string, Pose>, u: number) {
+  function blend(
+    older: Map<string, Pose>,
+    newer: Map<string, Pose>,
+    newest: Map<string, Pose>,
+    u: number,
+  ) {
     const out = new Map<string, PoseSample>();
     for (const [id, b] of newer) {
       const a = older.get(id) ?? b;
+      const jumps = newest.get(id)?.[7] ?? b[7];
       out.set(id, {
         x: lerp(a[1], b[1], u),
         y: lerp(a[2], b[2], u),
         vx: lerp(a[3], b[3], u),
         vy: lerp(a[4], b[4], u),
         d: b[5],
+        isJumping: a[7] !== b[7] || b[7] !== jumps,
       });
     }
     return out;
@@ -96,11 +105,10 @@ export function createInterpolator(tickMs: number) {
     const newer = ticks[i + 1];
     /* Past the newest tick (a late one): hold the newest instead of guessing ahead */
     const u = Math.max(0, Math.min(1, (renderTime - older.t) / (newer.t - older.t)));
+    const newest = ticks[ticks.length - 1];
     return {
-      players: blend(older.players, newer.players, u),
-      npcs: blend(older.npcs, newer.npcs, u),
-      olderTime: older.t,
-      newerTime: newer.t,
+      players: blend(older.players, newer.players, newest.players, u),
+      npcs: blend(older.npcs, newer.npcs, newest.npcs, u),
     };
   }
 

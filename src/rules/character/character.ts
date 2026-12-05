@@ -178,7 +178,6 @@ export function withCharacterModel<TBase extends Constructor<{ x: number; y: num
         doBuffBurn: false,
         doHpBuffRegen: false,
         doMpRegen: false,
-        lastTeleport: now,
         deadTime: now,
         lastBuffPoison: now,
         lastBuffBleed: now,

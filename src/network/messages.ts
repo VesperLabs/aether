@@ -133,7 +133,7 @@ export interface ServerToClientEvents {
   statuses: (statuses: RoomStatuses) => void;
   playerJoin: (
     player: FullCharacterWire,
-    meta?: { isLogin?: boolean; isRespawn?: boolean; lastTeleport?: number },
+    meta?: { isLogin?: boolean; isRespawn?: boolean },
   ) => void;
   /** A character left the room or the game. */
   remove: (socketId: string) => void;
@@ -172,11 +172,11 @@ export interface ServerToClientEvents {
   }) => void;
   /** A keeper's shelves changed: something sold out or it restocked. */
   npcShop: (payload: { npcId: string; shop: NpcServices["shop"]; restockInMs?: number }) => void;
-  respawnNpc: (payload: { id: string; x: number; y: number; respawnTime: number }) => void;
+  respawnNpc: (payload: { id: string; x: number; y: number }) => void;
   /** An NPC left for a while (a butterfly at dusk); `respawnNpc` brings it back. */
   npcAway: (payload: { id: string }) => void;
   /** An owned NPC left far behind jumped to its owner, in the same room. */
-  warpNpc: (payload: { id: string; x: number; y: number; warpTime: number }) => void;
+  warpNpc: (payload: { id: string; x: number; y: number }) => void;
   /** An NPC appeared after the room was sent (a cheat spawned it). */
   npcJoin: (npc: FullCharacterWire) => void;
   /** An NPC left the world for good. */

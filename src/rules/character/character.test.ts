@@ -11,7 +11,7 @@ function makeCharacter(now: { t: number }) {
 describe("CharacterModel clock", () => {
   it("seeds its timers from the injected clock", () => {
     const character = makeCharacter({ t: 50_000 });
-    expect(character.state.lastTeleport).toBe(50_000);
+    expect(character.state.deadTime).toBe(50_000);
     expect(character.state.lastPotion).toBe(50_000 - POTION_COOLDOWN);
   });
 

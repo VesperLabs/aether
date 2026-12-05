@@ -18,13 +18,7 @@ export function subscribeRoomMessages(bus: GameEventBus, world: ServerWorld) {
       io.in(characterId).socketsJoin(toRoom);
       io.to(fromRoom).except(characterId).emit("remove", characterId);
     }
-    const lastTeleport = world.now();
-    broadcastPlayerJoin(
-      world,
-      toRoom,
-      player,
-      isRespawn ? { isRespawn, lastTeleport } : { lastTeleport },
-    );
+    broadcastPlayerJoin(world, toRoom, player, isRespawn ? { isRespawn } : {});
     const heroInit = { ...getRoomState(world, toRoom, characterId), socketId: characterId };
     if (isRespawn) io.to(characterId).emit("heroInit", heroInit, { isRespawn: true });
     else io.to(characterId).emit("heroInit", heroInit);

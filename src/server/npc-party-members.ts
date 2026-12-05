@@ -23,6 +23,15 @@ export function partyLeadOf(npc: Npc): Player | undefined {
   return membership && npc.world.players[membership.withId];
 }
 
+/**
+ * Whether a party adventurer is cut off from the player it goes with: they are in another room, or
+ * in this one but somewhere it can't walk to (through a door inside the map, as in the mine). Then
+ * it heads after them through doors (`senseDoor`) rather than follow.
+ */
+export function isApartFromLead(npc: Npc, lead: Player): boolean {
+  return lead.roomName !== npc.room?.name || !npc.canReach(lead);
+}
+
 /** The adventurers in the party `partyId`. */
 export function partyAdventurers(world: ServerWorld, partyId: string | null | undefined) {
   if (!partyId) return [];

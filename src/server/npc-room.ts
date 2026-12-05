@@ -1,4 +1,4 @@
-import { getPublicCharacterState } from "@/network/sync";
+import { getPublicCharacterState, markJumped } from "@/network/sync";
 import { findOpenSpot } from "@/rules/movement";
 import type { Point, RoomData } from "@/rules/world";
 import type { Npc } from "./npc";
@@ -17,6 +17,7 @@ export function moveNpc(npc: Npc, room: RoomData, to: Point) {
   npc.y = spot.y;
   npc.vx = 0;
   npc.vy = 0;
+  markJumped(npc);
   if (from === room.name) return;
   io.to(from).emit("npcRemove", npc.id);
   io.to(room.name).emit("npcJoin", getPublicCharacterState(npc));

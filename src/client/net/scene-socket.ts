@@ -177,12 +177,11 @@ export function bindSceneSocket(scene: SceneMain) {
     else initHero(args, meta);
   });
 
-  socket.on("playerJoin", (user, { lastTeleport, isRespawn } = {}) => {
+  socket.on("playerJoin", (user, { isRespawn } = {}) => {
     const player = getPlayer(scene, user.socketId);
     if (player) {
       /* TODO: Maybe update the entire player here too */
-      player.state.lastTeleport = lastTeleport as number;
-      // manually update coords so the player won't flicker in place before respawning
+      /* Put there now; its poses hold it there until they catch up (`isJumping`) */
       player.x = user.x;
       player.y = user.y;
       if (isRespawn) {
