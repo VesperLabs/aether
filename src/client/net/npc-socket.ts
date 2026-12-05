@@ -25,11 +25,10 @@ export function replayNpcBacklog() {
 }
 
 function respawnNpc(scene: SceneMain, message: RespawnNpc) {
-  const { id, x, y, respawnTime } = message;
+  const { id, x, y } = message;
   const npc = getNpc(scene, id);
   if (!npc) return backlog.set(id, () => respawnNpc(scene, message));
-  //interpolation will ignore snapshots prior. (Won't fly across screen)
-  npc.state.lastTeleport = respawnTime;
+  /* Put there now; its poses hold it there until they catch up (`isJumping`) */
   npc.setPosition(x, y);
   npc.respawn();
   playSpawnDissolve(npc);
@@ -55,7 +54,7 @@ export function settleNpcLives(scene: SceneMain, { t, n }: RoomPoses) {
     const npc = getNpc(scene, id);
     if (!npc || !!npc.state.isDead === isDead) continue;
     if (isDead) sendNpcAway(scene, id);
-    else respawnNpc(scene, { id, x, y, respawnTime: t });
+    else respawnNpc(scene, { id, x, y });
   }
 }
 
@@ -66,11 +65,10 @@ export function bindNpcSocket(scene: SceneMain) {
   socket.on("respawnNpc", (message) => respawnNpc(scene, message));
 
   /* Left far behind, it dissolves away where it was and back in beside its owner */
-  socket.on("warpNpc", ({ id, x, y, warpTime }) => {
+  socket.on("warpNpc", ({ id, x, y }) => {
     const npc = getNpc(scene, id);
     if (!npc) return;
     playLeaveDissolve(npc);
-    npc.state.lastTeleport = warpTime;
     npc.setPosition(x, y);
     playSpawnDissolve(npc);
   });

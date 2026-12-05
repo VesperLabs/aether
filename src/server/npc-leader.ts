@@ -2,7 +2,7 @@ import { findPath, hasLineOfSight } from "@/rules/movement";
 import type { Point } from "@/rules/world";
 import type { Npc } from "./npc";
 import { getRoomIndex } from "./room-index";
-import { partyLeadOf } from "./npc-party";
+import { isApartFromLead, partyLeadOf } from "./npc-party";
 
 /*
  * Who an NPC follows, one rule for owned NPCs, party adventurers and packs: an owned NPC follows its
@@ -23,17 +23,16 @@ export function findLeader(npc: Npc): Point | null {
   if (npc.state.ownerId) return npc.owner() ?? null;
   /* An adventurer in a party goes along with whoever invited it, once in their room */
   const lead = partyLeadOf(npc);
-  if (lead) return lead.roomName === npc.room.name ? lead : null;
+  if (lead) return isApartFromLead(npc, lead) ? null : lead;
   return findPackLeader(npc);
 }
 
 /** Where it leashes to and walks back to: its owner, its pack's home, else its own spawn. */
 export function homeOf(npc: Npc): Point {
-  const owner = npc.owner() ?? partyLeadOf(npc);
+  const lead = npc.state.ownerId ? undefined : partyLeadOf(npc);
   /* Its party gone on through a door: it is on its way after them, not leashed back */
-  if (owner && owner.roomName !== npc.room.name && !npc.state.ownerId) {
-    return { x: npc.x, y: npc.y };
-  }
+  if (lead && isApartFromLead(npc, lead)) return { x: npc.x, y: npc.y };
+  const owner = npc.owner() ?? lead;
   if (owner) return { x: owner.x, y: owner.y };
   return packHomes.get(npc) ?? npc.startingCoords;
 }

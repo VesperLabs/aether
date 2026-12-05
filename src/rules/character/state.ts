@@ -22,7 +22,8 @@ export interface CharacterState {
   doBuffBurn: boolean;
   doHpBuffRegen: boolean;
   doMpRegen: boolean;
-  lastTeleport: number;
+  /** Times it was put somewhere rather than walked there, wrapping (see `markJumped`). */
+  jumps?: number;
   deadTime: number;
   lastBuffPoison: number;
   lastBuffBleed: number;

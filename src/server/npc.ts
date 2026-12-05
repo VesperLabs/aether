@@ -1,3 +1,4 @@
+import { markJumped } from "@/network/sync";
 import type { ActorBehaviors } from "@/content";
 import { changeHabitat, npcHabitat } from "./npc-habitat";
 import {
@@ -196,6 +197,7 @@ export class Npc extends Character {
       const { x, y } = this.home();
       this.x = x;
       this.y = y;
+      markJumped(this);
       this.calculateStats(true);
       this.state.isDead = false;
       this.state.retreatAt = undefined;

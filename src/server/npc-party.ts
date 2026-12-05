@@ -2,7 +2,7 @@ import type { Npc } from "./npc";
 import { arrivedInRoom } from "./npc-opt-in";
 import type { Player } from "./player";
 import type { Actor } from "./net/actor";
-export { isPartyMember, partyAdventurers, partyLeadOf } from "./npc-party-members";
+export { isApartFromLead, isPartyMember, partyAdventurers, partyLeadOf } from "./npc-party-members";
 import { joinPartyAsNpc, leavePartyAsNpc } from "./party-adapter";
 import { mergeBehaviors } from "@/rules/npc-behavior";
 import { members } from "./npc-party-members";

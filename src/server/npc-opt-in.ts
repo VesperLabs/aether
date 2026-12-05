@@ -6,7 +6,13 @@ import {
 } from "@/content";
 import { canTakeLoot, isGold, LOOT_GRAB_RANGE } from "@/rules/loot";
 import { mayRunErrandWith } from "./party-lead-idle";
-import { doorsOutOf, findDoorSpot, nextDoorToward, type DoorData } from "@/rules/movement";
+import {
+  doorsOutOf,
+  findDoorSpot,
+  nextDoorOnFoot,
+  type DoorData,
+  type WalkGoal,
+} from "@/rules/movement";
 import {
   approachLoot,
   behaviorOptions,
@@ -23,7 +29,7 @@ import type { Npc } from "./npc";
 import { moveNpc } from "./npc-room";
 import { senseQuest, type QuestPlan } from "./npc-quests";
 import { huntNearest, sensePull } from "./npc-hunt";
-import { partyLeadOf } from "./npc-party-members";
+import { isApartFromLead, partyLeadOf } from "./npc-party-members";
 
 /*
  * The opt-in behaviors' server side: what they sense from the world, what they carry, and how
@@ -120,7 +126,7 @@ export function senseOptIns(npc: Npc) {
   }
   /* Its party gone on through a door: it only heads after them, fighting just what attacks it */
   const lead = partyLeadOf(npc);
-  if (lead && lead.roomName !== npc.room.name) {
+  if (lead && isApartFromLead(npc, lead)) {
     if (isSenseDue("travel", tick, offset)) state.senses = { door: senseDoor(npc, state) };
     return;
   }
@@ -227,6 +233,18 @@ function hasSomethingToSell(npc: Npc) {
   );
 }
 
+/**
+ * The door it takes next on its way to `goal`, on foot: through doors inside a map too, when the
+ * way there is walled off (see `nextDoorOnFoot`).
+ */
+function doorToward(npc: Npc, goal: WalkGoal): DoorData | undefined {
+  const { world } = npc;
+  const here = npc.room.name;
+  const gridOf = (map: string) => world.rooms[map]?.pathfinder.grid;
+  const name = nextDoorOnFoot(world.doors, gridOf, { map: here, x: npc.x, y: npc.y }, goal);
+  return name ? world.doors[here]?.[name] : undefined;
+}
+
 /** Where it walks to use `door`: a spot on it a path reaches (see `findDoorSpot`). */
 function doorSpot(npc: Npc, door: DoorData): NpcSenses["door"] {
   const spot = findDoorSpot(npc.room.pathfinder, npc, door, npc.bodySize);
@@ -242,14 +260,14 @@ function senseDoor(npc: Npc, state: OptInState): NpcSenses["door"] {
   /* In a party it goes where the player it goes with went, and nowhere on its own */
   const lead = partyLeadOf(npc);
   if (lead) {
-    const toward = lead.roomName && lead.roomName !== here ? lead.roomName : undefined;
-    const door = toward && world.doors[here]?.[nextDoorToward(world.doors, here, toward) ?? ""];
-    return door ? doorSpot(npc, door) : undefined;
+    if (!lead.roomName || !isApartFromLead(npc, lead)) return undefined;
+    const door = doorToward(npc, { map: lead.roomName, point: { x: lead.x, y: lead.y } });
+    return door && doorSpot(npc, door);
   }
   /* Its quest sends it somewhere: it goes now, whatever its route or stay */
   const questRoom = state.quest?.headTo;
   if (questRoom && questRoom !== here) {
-    const door = world.doors[here]?.[nextDoorToward(world.doors, here, questRoom) ?? ""];
+    const door = doorToward(npc, { map: questRoom });
     if (door) return doorSpot(npc, door);
   }
   /* Its quest's mobs are here, or this map suits its level: it stays to hunt */
@@ -257,14 +275,19 @@ function senseDoor(npc: Npc, state: OptInState): NpcSenses["door"] {
   if (world.now() - state.arrivedAt < (options.stay ?? DEFAULT_TRAVEL_STAY)) return undefined;
   let doorName: string | undefined;
   if (options.route === "roam") {
-    const out = doorsOutOf(world.doors, here);
+    /* Only doors it can walk to: one behind walls it would push at for good */
+    const out = doorsOutOf(world.doors, here).filter((name) => {
+      const door = world.doors[here]?.[name];
+      return !!door && npc.canReach(door.centerPos);
+    });
     doorName = out[Math.floor(npc.rng() * out.length)];
   } else {
     const route = options.route as readonly string[];
     const at = route.indexOf(here);
     /* Off its route, it heads back to the start of it */
     const next = route[at < 0 ? 0 : (at + 1) % route.length];
-    doorName = next ? nextDoorToward(world.doors, here, next) : undefined;
+    const door = next ? doorToward(npc, { map: next }) : undefined;
+    return door && doorSpot(npc, door);
   }
   const door = doorName ? world.doors[here]?.[doorName] : undefined;
   return door && doorSpot(npc, door);

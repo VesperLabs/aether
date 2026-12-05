@@ -1,3 +1,4 @@
+import { markJumped } from "@/network/sync";
 import { doorArrival, isWithinDoorRange } from "@/rules/movement";
 import { PLAYER_DEFAULT_SPAWN } from "../auth/character-defaults";
 import type { ServerCharacter } from "../character";
@@ -31,6 +32,7 @@ export function moveCharacterToRoom(
     }
     player.x = x;
     player.y = y;
+    markJumped(player);
     bringOwned(world, player);
   } else {
     moveNpc(character as Npc, room, { x, y });

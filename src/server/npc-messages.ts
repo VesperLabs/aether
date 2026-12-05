@@ -5,13 +5,13 @@ import type { GameIo } from "@/network";
 export function subscribeNpcMessages(bus: GameEventBus, io: GameIo) {
   const offs = [
     bus.on("npcRespawned", ({ npcId, roomName, x, y, at }) => {
-      io.to(roomName).emit("respawnNpc", { id: npcId, x, y, respawnTime: at });
+      io.to(roomName).emit("respawnNpc", { id: npcId, x, y });
     }),
     bus.on("npcWentAway", ({ npcId, roomName }) => {
       io.to(roomName).emit("npcAway", { id: npcId });
     }),
     bus.on("npcWarped", ({ npcId, roomName, x, y, at }) => {
-      io.to(roomName).emit("warpNpc", { id: npcId, x, y, warpTime: at });
+      io.to(roomName).emit("warpNpc", { id: npcId, x, y });
     }),
   ];
   return () => offs.forEach((off) => off());

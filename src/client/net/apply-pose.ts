@@ -1,12 +1,12 @@
 import { decodeWireDirection } from "@/network/sync";
 import type { Player } from "@/client/views/player";
-import type { PoseFrame, PoseSample } from "./interpolation";
+import type { PoseSample } from "./interpolation";
 
 /** Moves a remote player or npc sprite to its blended pose. */
-export function applyPose(character: Player, pose: PoseSample, frame: PoseFrame) {
+export function applyPose(character: Player, pose: PoseSample) {
   if (character.state?.isDead) return;
-  /* Teleported between the two ticks: blending would slide it across the map */
-  if (character.state?.lastTeleport >= frame.olderTime) return;
+  /* Jumped (a door, a respawn, a warp): it holds where it is until its new place is drawn */
+  if (pose.isJumping) return;
   character.setPosition(pose.x, pose.y);
   character.direction = decodeWireDirection(pose.d, character.direction);
   character.vx = pose.vx;
