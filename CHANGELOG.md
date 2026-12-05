@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.96.0](https://github.com/VesperLabs/aether/compare/v0.95.0...v0.96.0) (2026-12-05)
+
+
+### Features
+
+* tier 4-6 gear for metal and wood, fair tap timing, companion-safe adventurers ([#504](https://github.com/VesperLabs/aether/issues/504)) ([4253dbe](https://github.com/VesperLabs/aether/commit/4253dbebb811a94d75d97bb23868fb213cd4b561))
+
 ## [0.95.0](https://github.com/VesperLabs/aether/compare/v0.94.0...v0.95.0) (2026-12-05)
 
 
