@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.94.0](https://github.com/VesperLabs/aether/compare/v0.93.0...v0.94.0) (2026-12-05)
+
+
+### Features
+
+* adventurers rest below 70% hp and roll out of npc attacks ([#499](https://github.com/VesperLabs/aether/issues/499)) ([121fd59](https://github.com/VesperLabs/aether/commit/121fd599b216706935bf8533cf9621208ddfc8d7))
+
 ## [0.93.0](https://github.com/VesperLabs/aether/compare/v0.92.1...v0.93.0) (2026-12-05)
 
 
