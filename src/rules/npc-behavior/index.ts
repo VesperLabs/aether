@@ -47,6 +47,7 @@ export { addThreat, decayThreat, pickThreatTarget, pruneThreat } from "./threat"
 export type { ThreatTable } from "./threat";
 export { subscribeThreat } from "./system";
 export { getStepInDistance, getStepInVelocity } from "./step-in";
+export { planNpcRoll } from "./roll";
 export type { NpcNextSwing } from "./hand-reach";
 export {
   countErrand,

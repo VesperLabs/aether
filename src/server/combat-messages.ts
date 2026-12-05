@@ -21,6 +21,10 @@ export function subscribeCombatMessages(bus: GameEventBus, io: GameIo) {
     bus.on("characterCastStarted", ({ characterId, roomName, ...cast }) => {
       io.to(roomName).emit("characterCastStarted", { id: characterId, ...cast });
     }),
+    /* A player's own roll is already shown by their client and their handler */
+    bus.on("characterRolled", ({ characterId, roomName, angle }) => {
+      io.to(roomName).except(characterId).emit("playerDodge", { socketId: characterId, angle });
+    }),
     bus.on("characterCastCancelled", ({ characterId, roomName }) => {
       io.to(roomName).emit("characterCastCancelled", { id: characterId });
     }),

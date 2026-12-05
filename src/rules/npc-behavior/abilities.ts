@@ -1,6 +1,7 @@
 import { findSpell } from "@/content";
 import { hasBuff, type ActiveBuff } from "@/rules/buffs";
 import { canAffordCosts, getAbilityCosts } from "@/rules/combat";
+import { isRollSpell } from "@/rules/movement";
 import { checkCastReady, type LastCast } from "@/rules/spells";
 import { NPC_BUFF_CAST_PROBABILITY } from "./constants";
 import type { Body } from "./range";
@@ -115,7 +116,10 @@ function isTargetSuitableForSpell(
 function byLeastRecent(input: Pick<AbilityChoiceInput, "abilities" | "lastCast">) {
   const castAt = (spell: NpcAbility | null | undefined) =>
     input.lastCast?.[spell?.base ?? ""] ?? -Infinity;
-  return Object.entries(input.abilities).sort(([, a], [, b]) => castAt(a) - castAt(b));
+  /* The dodge is never cast: it rolls out of a windup (see `planNpcRoll`) */
+  return Object.entries(input.abilities)
+    .filter(([, spell]) => !isRollSpell(findSpell(spell?.base)))
+    .sort(([, a], [, b]) => castAt(a) - castAt(b));
 }
 
 /** An aura it puts on itself (brute, guard). */
