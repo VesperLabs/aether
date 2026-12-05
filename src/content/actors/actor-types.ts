@@ -24,6 +24,8 @@ export interface MobProfile {
    * a crowd of adventurers rather than one face. It keeps that look through respawns.
    */
   readonly randomLook?: boolean;
+  /** Each spawn rolls a given name for its gender (`ADVENTURER_NAMES`) over `userName`. */
+  readonly randomName?: boolean;
   /** Colors it may come in: each spawn picks one at random (butterflies). A map's `tint` wins. */
   readonly tints?: readonly string[];
   readonly scale?: number;

@@ -147,7 +147,7 @@ export function planSpellCast(
       stats: npc.stats,
       budget: isNpcHunter(npc) ? getSpellBudget(npc.stats, fight.target?.stats) : undefined,
       pointBlank: isNpcHunter(npc),
-      isOnTheMove: input.isOnTheMove,
+      pace: { isOnTheMove: input.isOnTheMove, leadSneaking: input.leadSneaking },
     },
     rng,
   );

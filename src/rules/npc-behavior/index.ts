@@ -7,7 +7,7 @@ export {
   NPC_CHASE_SPEED_RATIO,
 } from "./constants";
 export { findSuitableAbility } from "./abilities";
-export { slowBuffToDrop } from "./slow-buffs";
+export { slowBuffToDrop, type FollowPace } from "./slow-buffs";
 export { calculateNpcAggroRange, decideAggro, isNpcAttackReady, isStillAggro } from "./aggro";
 export type { NpcPlayerView } from "./aggro";
 export { decideNpcAction, shouldRespawn } from "./decide";

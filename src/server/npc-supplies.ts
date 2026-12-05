@@ -34,6 +34,11 @@ export function tendSupplies(npc: Npc) {
   }
 }
 
+/** Potions and food it never sells, as a player keeps a belt of them: it drinks and eats them. */
+export function isSupply(item: { base?: string } | null | undefined) {
+  return item?.base === "hpPotion" || item?.base === "mpPotion" || item?.base === "food";
+}
+
 /**
  * Whether it is ready to go and sell: it puts on what's worth wearing first, and only goes with
  * something it wouldn't use (see `isWorthKeeping`).
@@ -46,7 +51,8 @@ function readyToSell(npc: Npc) {
   }
   const keep = questKeeps(npc);
   return (npc.inventory ?? []).some(
-    (item: Gear | null) => !!item && !keep.includes(item.key ?? "") && !isWorthKeeping(npc, item),
+    (item: Gear | null) =>
+      !!item && !isSupply(item) && !keep.includes(item.key ?? "") && !isWorthKeeping(npc, item),
   );
 }
 

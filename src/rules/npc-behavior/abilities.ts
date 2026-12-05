@@ -5,7 +5,7 @@ import { checkCastReady, type LastCast } from "@/rules/spells";
 import { NPC_BUFF_CAST_PROBABILITY } from "./constants";
 import type { Body } from "./range";
 import { getSpellBand, isInBand, type ShotBand } from "./reach";
-import { slowsWalking } from "./slow-buffs";
+import { slowsWalking, type FollowPace } from "./slow-buffs";
 import { spellDamageOn, type SpellBudget } from "./spell-worth";
 
 export interface NpcAbility {
@@ -35,8 +35,8 @@ export interface AbilityChoiceInput {
   budget?: SpellBudget;
   /** Casts its balls from any distance, point blank too, as a player can (hunters). */
   pointBlank?: boolean;
-  /** It has somewhere to be (after its party): out of a fight it puts on no buff that slows it. */
-  isOnTheMove?: boolean;
+  /** Keeping up with its party: out of a fight it puts on no slowing buff, or sneaks with them. */
+  pace?: FollowPace;
 }
 
 /**
@@ -98,7 +98,11 @@ function isTargetSuitableForSpell(
   if (isSelfBuff(spellName)) {
     if (hasBuff(input.buffs, spellName as string)) return false;
     const inFight = !!(input.target || input.inFight);
-    if (!inFight && input.isOnTheMove && slowsWalking(spellName)) return false;
+    if (!inFight && slowsWalking(spellName)) {
+      if (input.pace?.isOnTheMove) return false;
+      /* Its player went into stealth: it follows suit, not on a whim */
+      if (input.pace?.leadSneaking) return true;
+    }
     return inFight || rng() < NPC_BUFF_CAST_PROBABILITY;
   }
   return false;

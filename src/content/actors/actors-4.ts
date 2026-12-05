@@ -8,7 +8,7 @@ export const actors4 = {
     charClass: "warrior",
     randomClass: true,
     playerLike: true,
-    profile: { userName: "Adventurer", race: "human", randomLook: true },
+    profile: { userName: "Adventurer", race: "human", randomLook: true, randomName: true },
     baseStats: { level: 1 },
     /* Its class's starting weapon and spell come with it (`randomClass`) */
     equipment: {
