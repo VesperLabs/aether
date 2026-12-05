@@ -43,7 +43,8 @@ export function createBuff({
   const { duration, stats, percentStats } = buffAtLevel(definition, level);
 
   if (name === "regeneration") {
-    stats.regenHp = Number(stats.regenHp || 0) + Math.floor(Number(casterSpellPower || 1) / 5);
+    const bonus = Math.floor(Number(casterSpellPower || 0) / 5);
+    if (bonus > 0) stats.healHp = Number(stats.healHp || 0) + bonus;
   }
 
   return {

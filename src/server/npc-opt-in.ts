@@ -121,8 +121,11 @@ export function senseOptIns(npc: Npc) {
   if (isSenseDue("quest", tick, offset) && npc.behaviors?.quest) {
     state.quest = senseQuest(npc);
     const giver = state.quest.giver;
+    /* In a party, only with a keeper by its player while they stand still, as it sells */
     senses.quest =
-      giver && !isAvoiding(npc.avoiding, giver.id, npc.world.now()) ? giver : undefined;
+      giver && !isAvoiding(npc.avoiding, giver.id, npc.world.now()) && mayRunErrandWith(npc, giver)
+        ? giver
+        : undefined;
   }
   /* Its party gone on through a door: it only heads after them, fighting just what attacks it */
   const lead = partyLeadOf(npc);

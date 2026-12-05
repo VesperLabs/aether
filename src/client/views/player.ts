@@ -7,6 +7,7 @@ import { updateFootprints } from "./footprints";
 import { updateNockedArrow } from "./nocked-arrow";
 import type { FullCharacterWire } from "@/network";
 import type { BuffCharacterWire } from "@/network/sync";
+import { buffHealPerTick } from "@/rules/buffs";
 import type { SceneMain } from "@/client/scenes/main-scene";
 import { Character, type CharacterArgs } from "./character";
 import type { AbilitySlot } from "@/rules/spells";
@@ -211,7 +212,11 @@ export class Player extends Character {
     if (this.risenRegenFlags.has("doHpBuffRegen")) {
       const regenBuff = this.getBuff("regeneration");
       if (regenBuff)
-        this.takeHit({ type: "hp", amount: regenBuff?.stats?.regenHp, elements: ["holy"] });
+        this.takeHit({
+          type: "hp",
+          amount: buffHealPerTick(regenBuff, this.stats),
+          elements: ["holy"],
+        });
     }
   }
   initSpriteLayers() {

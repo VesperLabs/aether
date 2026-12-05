@@ -46,6 +46,7 @@ export { buffAtLevel, growsWithLevel } from "./buffs/buff-level";
 export { buffIcon } from "./buffs/buff-icon";
 export { bubbleIconKeys, type BubbleIcon } from "./assets/bubble-icons";
 export { DOT_TICK_MS, isDotStat } from "./buffs/damage-over-time";
+export { HEAL_TICK_MS } from "./buffs/heal-over-time";
 export type { TriggerDefinition } from "./buffs/trigger-types";
 export { mergeTriggers } from "./buffs/trigger-merge";
 export {

@@ -152,7 +152,8 @@ describe("opt-in behaviors", () => {
     expect(npc.state.ownerId).toBeFalsy();
     expect(isAlly(world, npc, player)).toBe(true);
     expect(npc.findLeader()).toBe(player);
-    expect(npc.behaviors.quest).toBeFalsy();
+    /* Its quests wait on keepers near its player, as its selling does (`npc-questers.test`) */
+    expect(npc.behaviors.quest).toBeTruthy();
     expect(world.partyState.parties[0]?.members?.length ?? 0).toBeGreaterThan(0);
     socket.emit("partyLeave");
     await server.run(socket, 100);

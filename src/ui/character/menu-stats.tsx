@@ -1,5 +1,6 @@
 import { memo, type ReactNode } from "react";
 import { convertMsToS, roundStat } from "@/rules/stats";
+import { REST_TICK_MS, restHealPerTick } from "@/rules/buffs";
 import { ColumnTitle, SectionTitle, StatRow } from "@/ui/item";
 import {
   arePropsEqualWithKeys,
@@ -164,10 +165,12 @@ export const MenuStats = memo(
             {row(
               "HP · MP",
               <Text sx={{ ...ROW_TYPE, fontWeight: "bold" }}>
-                <Text sx={{ color: "danger" }}>+{roundStat(stats.regenHp)}</Text>{" "}
-                <Text sx={{ color: resourceToken("mp") }}>+{roundStat(stats.regenMp)}</Text>{" "}
+                <Text sx={{ color: "danger" }}>
+                  +{restHealPerTick(stats)}/{convertMsToS(REST_TICK_MS)}
+                </Text>{" "}
+                <Text sx={{ color: resourceToken("mp") }}>+{roundStat(stats.regenMp)}/s</Text>{" "}
               </Text>,
-              "Health and mana regenerated",
+              "HP healed per rest tick (out of combat), MP per second",
             )}
           </Section>
           <Section title="Speed">

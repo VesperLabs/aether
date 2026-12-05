@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { acceptQuest } from "../actions";
 import { senseQuest } from "../npc-quests";
 import { performNpcAction } from "../npc-intents";
-import { startTestServer, type TestServer } from "./test-server";
+import { once, startTestServer, type TestServer } from "./test-server";
 import { optedIn as optIn } from "./opted-in";
 
 /** NPCs that opt into questing: taking, working on and turning in quests, in a real world. */
@@ -42,6 +42,29 @@ describe("questers", () => {
     Object.assign(npc, { x: keeper.x + 30, y: keeper.y });
     await server.until(socket, () => npc.quests[0].isCompleted, { maxMs: 30000 });
     expect(npc.gold).toBeGreaterThanOrEqual(goldBefore);
+  });
+
+  it("in a party, it sees a keeper beside its player once they stand still", async () => {
+    const keeper = Object.values<Anything>(server.world.npcs).find(
+      (n) => n.services?.quests?.length,
+    );
+    const { socket, player, npc } = await optedIn(
+      { hunt: { range: 1 }, quest: {}, party: {} },
+      keeper.room.name,
+    );
+    npc.baseStats.level = 99;
+    npc.calculateStats();
+    npc.state.joinsParty = true;
+    Object.assign(player, { x: keeper.x + 40, y: keeper.y });
+    Object.assign(npc, { x: keeper.x + 30, y: keeper.y });
+    const joined = once(socket, "partyUpdate");
+    socket.emit("inviteToParty", npc.id);
+    await joined;
+    expect(npc.partyId).toBe(player.partyId);
+    /* Anything it took before it joined doesn't count */
+    npc.quests = [];
+    await server.until(socket, () => npc.quests.length > 0, { maxMs: 30000 });
+    expect(npc.partyId).toBe(player.partyId);
   });
 
   it("a quester with nothing to take heads for a map that suits its level", async () => {

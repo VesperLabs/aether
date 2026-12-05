@@ -47,25 +47,30 @@ describe("createBuff", () => {
       duration: 4000,
       stats: { walkSpeed: -25 },
     });
-    expect(createBuff({ name: "protein", level: 2, now: NOW })?.stats?.regenHp).toBe(6);
+    expect(createBuff({ name: "protein", level: 2, now: NOW })?.stats?.restHealPercent).toBe(6);
     expect(createBuff({ name: "poison", level: 3, now: NOW })?.duration).toBe(6000);
   });
   it("makes regeneration stronger with the caster's spell power", () => {
     expect(
       createBuff({ name: "regeneration", level: 1, casterSpellPower: 23, now: NOW })?.stats,
     ).toEqual({
-      regenHp: 3 + 4,
+      healPercent: 1.5,
+      healHp: 4,
     });
-    expect(createBuff({ name: "regeneration", level: 1, now: NOW })?.stats?.regenHp).toBe(3);
+    expect(createBuff({ name: "regeneration", level: 1, now: NOW })?.stats).toEqual({
+      healPercent: 1.5,
+    });
   });
   it("scales regeneration with its level, then adds the caster's spell power", () => {
     expect(
       createBuff({ name: "regeneration", level: 2, casterSpellPower: 10, now: NOW })?.stats,
-    ).toEqual({ regenHp: 6 + 2 });
+    ).toEqual({ healPercent: 2, healHp: 2 });
   });
   it("doesn't change the content definition", () => {
     createBuff({ name: "regeneration", level: 1, casterSpellPower: 50, now: NOW });
-    expect(createBuff({ name: "regeneration", level: 1, now: NOW })?.stats?.regenHp).toBe(3);
+    expect(createBuff({ name: "regeneration", level: 1, now: NOW })?.stats).toEqual({
+      healPercent: 1.5,
+    });
   });
 });
 
@@ -175,10 +180,20 @@ describe("runRegen", () => {
   it("regenerates hp while resting, and from a regeneration buff", () => {
     expect(run({ buffs: [{ name: "rest" }] }).stats.hp).toBe(8);
     const both = run({
-      buffs: [{ name: "rest" }, { name: "regeneration", stats: { regenHp: 3 } }],
+      buffs: [{ name: "rest" }, { name: "regeneration", stats: { healHp: 1 } }],
     });
-    expect(both.stats.hp).toBe(10);
+    expect(both.stats.hp).toBe(9);
     expect(both.flags).toMatchObject({ doHpRegen: true, doHpBuffRegen: true });
+  });
+  it("heals more per rest tick with food", () => {
+    const fed = { ...stats, maxHp: 100, hp: 10, restHealPercent: 6 };
+    expect(run({ buffs: [{ name: "rest" }], stats: fed }).stats.hp).toBe(10 + 2 + 14);
+  });
+  it("regeneration heals in combat, without the rest tick", () => {
+    const buff = { name: "regeneration", stats: { healPercent: 1, healHp: 2 } };
+    const result = run({ buffs: [buff], stats: { ...stats, hp: 10, maxHp: 300 } });
+    expect(result.stats.hp).toBe(10 + 3 + 2);
+    expect(result.flags).toMatchObject({ doHpRegen: false, doHpBuffRegen: true });
   });
   it("poison takes hp and puts the character in combat", () => {
     const result = run({ buffs: [{ name: "poison", stats: { poisonDamage: 2 } }] });
