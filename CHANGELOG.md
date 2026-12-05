@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.91.0](https://github.com/VesperLabs/aether/compare/v0.90.1...v0.91.0) (2026-12-05)
+
+
+### Features
+
+* loot ownership, party gold sharing, and adventurers that browse while their party waits ([#485](https://github.com/VesperLabs/aether/issues/485)) ([69da6fa](https://github.com/VesperLabs/aether/commit/69da6fa092e2a7356942177fe1fe17709946ccfc))
+
 ## [0.90.1](https://github.com/VesperLabs/aether/compare/v0.90.0...v0.90.1) (2026-12-05)
 
 
