@@ -1,5 +1,5 @@
 export { buildTileGrid, isNextToSolidTile, isOutOfMap, readTileMap } from "./tilemap";
-export type { TileGrid, TileMap, TiledMapJson } from "./tilemap";
+export type { TileGrid, TileMap, TiledMapJson, TiledObject } from "./tilemap";
 export {
   fetchMapWithTilesets,
   inlineTilesets,

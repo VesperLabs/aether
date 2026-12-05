@@ -2117,6 +2117,50 @@
         }, 
         {
          "draworder":"topdown",
+         "id":33,
+         "name":"Zones",
+         "objects":[
+                {
+                 "height":448,
+                 "id":148,
+                 "name":"Crab Dunes",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":1248,
+                 "x":992,
+                 "y":1792
+                }, 
+                {
+                 "height":1056,
+                 "id":149,
+                 "name":"Orchid Grove",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":1024,
+                 "x":704,
+                 "y":320
+                }, 
+                {
+                 "height":384,
+                 "id":150,
+                 "name":"Momma's Hollow",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":352,
+                 "x":416,
+                 "y":320
+                }],
+         "opacity":1,
+         "type":"objectgroup",
+         "visible":true,
+         "x":0,
+         "y":0
+        }, 
+        {
+         "draworder":"topdown",
          "id":29,
          "name":"Signs",
          "objects":[
@@ -2174,8 +2218,8 @@
          "x":0,
          "y":0
         }],
- "nextlayerid":33,
- "nextobjectid":148,
+ "nextlayerid":34,
+ "nextobjectid":151,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.12.2",
