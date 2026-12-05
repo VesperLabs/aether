@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.92.1](https://github.com/VesperLabs/aether/compare/v0.92.0...v0.92.1) (2026-12-05)
+
+
+### Bug Fixes
+
+* fireballs stop on the mob they kill; clear react lint warnings ([#495](https://github.com/VesperLabs/aether/issues/495)) ([47d1a54](https://github.com/VesperLabs/aether/commit/47d1a54aca3bb30a6893bc6c330a7c0a8d011c63))
+
 ## [0.92.0](https://github.com/VesperLabs/aether/compare/v0.91.2...v0.92.0) (2026-12-05)
 
 
