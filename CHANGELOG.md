@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.92.0](https://github.com/VesperLabs/aether/compare/v0.91.2...v0.92.0) (2026-12-05)
+
+
+### Features
+
+* adventurers get names, keep their potions and food, and sneak with their player ([#493](https://github.com/VesperLabs/aether/issues/493)) ([2cd596a](https://github.com/VesperLabs/aether/commit/2cd596aefc45235c289ca24a2e2ca57706e3bb22))
+
 ## [0.91.2](https://github.com/VesperLabs/aether/compare/v0.91.1...v0.91.2) (2026-12-05)
 
 
