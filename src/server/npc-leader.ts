@@ -21,15 +21,19 @@ const packHomes = new WeakMap<Npc, Point>();
 /** Who `npc` follows right now, if anyone. */
 export function findLeader(npc: Npc): Point | null {
   if (npc.state.ownerId) return npc.owner() ?? null;
-  /* An adventurer in a party goes along with whoever invited it */
+  /* An adventurer in a party goes along with whoever invited it, once in their room */
   const lead = partyLeadOf(npc);
-  if (lead) return lead;
+  if (lead) return lead.roomName === npc.room.name ? lead : null;
   return findPackLeader(npc);
 }
 
 /** Where it leashes to and walks back to: its owner, its pack's home, else its own spawn. */
 export function homeOf(npc: Npc): Point {
   const owner = npc.owner() ?? partyLeadOf(npc);
+  /* Its party gone on through a door: it is on its way after them, not leashed back */
+  if (owner && owner.roomName !== npc.room.name && !npc.state.ownerId) {
+    return { x: npc.x, y: npc.y };
+  }
   if (owner) return { x: owner.x, y: owner.y };
   return packHomes.get(npc) ?? npc.startingCoords;
 }

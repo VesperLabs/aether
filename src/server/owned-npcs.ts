@@ -120,9 +120,7 @@ export function removeNpc(npc: Npc) {
 export function bringOwned(world: ServerWorld, owner: Player) {
   const room = owner.roomName ? world.rooms[owner.roomName] : undefined;
   if (!room) return;
-  /* Its own NPCs, and the party adventurers going along with it */
-  const along = Object.values(world.npcs).filter((npc) => partyLeadOf(npc) === owner);
-  for (const npc of [...ownedBy(world, owner.socketId), ...along]) {
+  for (const npc of ownedBy(world, owner.socketId)) {
     if (!npc.state.isDead) moveNpc(npc, room, { x: owner.x, y: owner.y });
   }
 }
@@ -152,6 +150,8 @@ export const keepOwnedNear: System<ServerWorld> = (world) => {
     }
     const room = owner.roomName ? world.rooms[owner.roomName] : undefined;
     if (!room || npc.state.isDead) continue;
+    /* A party adventurer gets about on its own feet, keeping its room going (`isRoomWatched`) */
+    if (!npc.state.ownerId) continue;
     if (npc.room.name !== room.name) {
       moveNpc(npc, room, { x: owner.x, y: owner.y });
     } else if (

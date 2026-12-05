@@ -1,10 +1,11 @@
-import type { ActorBehaviors } from "@/content";
 import type { Npc } from "./npc";
 import { arrivedInRoom } from "./npc-opt-in";
 import type { Player } from "./player";
 import type { Actor } from "./net/actor";
+export { isPartyMember, partyAdventurers, partyLeadOf } from "./npc-party-members";
 import { joinPartyAsNpc, leavePartyAsNpc } from "./party-adapter";
-import type { ServerWorld } from "./server-world";
+import { mergeBehaviors } from "@/rules/npc-behavior";
+import { members } from "./npc-party-members";
 
 /*
  * Adventurers that `party` join a player's party when invited, as another player would: a member
@@ -14,43 +15,30 @@ import type { ServerWorld } from "./server-world";
  * whole: nothing about it is lost.
  */
 
-interface Membership {
-  /** Its behaviors before it joined, given back when it leaves. */
-  behaviors: ActorBehaviors | undefined;
-  /** The player it goes along with: the one who invited it. */
-  withId: string;
-}
-
-const members = new WeakMap<Npc, Membership>();
-
-export const isPartyMember = (npc: Npc) => members.has(npc);
-
-/** The player a party adventurer goes along with, while they're in the game. */
-export function partyLeadOf(npc: Npc): Player | undefined {
-  const membership = members.get(npc);
-  return membership && npc.world.players[membership.withId];
-}
-
-/** The adventurers in the party `partyId`. */
-export function partyAdventurers(world: ServerWorld, partyId: string | null | undefined) {
-  if (!partyId) return [];
-  return Object.values(world.npcs).filter((npc) => isPartyMember(npc) && npc.partyId === partyId);
-}
-
 /**
- * An adventurer `player` invited joins their party, its quests and travels put aside while it goes
+ * An adventurer `player` invited joins their party, its quests and own route put aside while it goes
  * along with them. False if it won't.
  */
 export function joinParty(npc: Npc, player: Player, actor: Actor) {
-  if (!npc.behaviors?.party || isPartyMember(npc) || npc.state.ownerId || npc.state.isDead) {
+  if (!npc.behaviors?.party || members.has(npc) || npc.state.ownerId || npc.state.isDead) {
     return false;
   }
   if (npc.room?.name !== player.roomName) return false;
   if (!joinPartyAsNpc(npc.world, player.socketId, actor, npc)) return false;
   members.set(npc, { behaviors: npc.behaviors, withId: player.socketId });
-  npc.behaviors = { ...npc.behaviors, quest: undefined, travel: undefined };
+  /*
+   * Its travels keep only their door-walking: it follows its party through doors (`senseDoor`). It
+   * picks no fights of its own: only foes that hit it, or that its party is fighting (`owned-npcs`).
+   */
+  npc.behaviors = mergeBehaviors(npc.behaviors, {
+    quest: false,
+    travel: npc.behaviors.travel || { route: "roam" },
+    fight: { starts: "whenHit" },
+  });
   npc.threat = {};
   npc.setLockedPlayerId(null);
+  /* Forgets the prey and errands it sensed on its own */
+  arrivedInRoom(npc);
   return true;
 }
 

@@ -1,0 +1,42 @@
+import type { ActorBehaviors } from "@/content";
+import type { Npc } from "./npc";
+import type { Player } from "./player";
+import type { ServerWorld } from "./server-world";
+
+/* Which adventurers are in a party, and with whom (see `npc-party.ts`). */
+
+interface Membership {
+  /** Its behaviors before it joined, given back when it leaves. */
+  behaviors: ActorBehaviors | undefined;
+  /** The player it goes along with: the one who invited it. */
+  withId: string;
+}
+
+/** A Map, not a WeakMap, so the few there are can be walked (`isRoomKeptByParty`). */
+export const members = new Map<Npc, Membership>();
+
+export const isPartyMember = (npc: Npc) => members.has(npc);
+
+/** The player a party adventurer goes along with, while they're in the game. */
+export function partyLeadOf(npc: Npc): Player | undefined {
+  const membership = members.get(npc);
+  return membership && npc.world.players[membership.withId];
+}
+
+/** The adventurers in the party `partyId`. */
+export function partyAdventurers(world: ServerWorld, partyId: string | null | undefined) {
+  if (!partyId) return [];
+  return Object.values(world.npcs).filter((npc) => isPartyMember(npc) && npc.partyId === partyId);
+}
+
+/**
+ * Whether a living party adventurer is in `roomName`: it keeps its room going as the player it
+ * stands in for would (see `isRoomWatched`).
+ */
+export function isRoomKeptByParty(world: ServerWorld, roomName: string) {
+  for (const npc of members.keys()) {
+    if (world.npcs[npc.id] !== npc) members.delete(npc);
+    else if (npc.room?.name === roomName && !npc.state.isDead) return true;
+  }
+  return false;
+}
