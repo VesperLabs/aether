@@ -5,7 +5,7 @@ import {
   type ActorBehaviors,
 } from "@/content";
 import { isGold, LOOT_GRAB_RANGE } from "@/rules/loot";
-import { doorsOutOf, nextDoorToward } from "@/rules/movement";
+import { doorsOutOf, findDoorSpot, nextDoorToward, type DoorData } from "@/rules/movement";
 import {
   approachLoot,
   behaviorOptions,
@@ -22,6 +22,7 @@ import type { Npc } from "./npc";
 import { moveNpc } from "./npc-room";
 import { senseQuest, type QuestPlan } from "./npc-quests";
 import { huntNearest, sensePull } from "./npc-hunt";
+import { partyLeadOf } from "./npc-party-members";
 
 /*
  * The opt-in behaviors' server side: what they sense from the world, what they carry, and how
@@ -116,9 +117,16 @@ export function senseOptIns(npc: Npc) {
     senses.quest =
       giver && !isAvoiding(npc.avoiding, giver.id, npc.world.now()) ? giver : undefined;
   }
+  /* Its party gone on through a door: it only heads after them, fighting just what attacks it */
+  const lead = partyLeadOf(npc);
+  if (lead && lead.roomName !== npc.room.name) {
+    if (isSenseDue("travel", tick, offset)) state.senses = { door: senseDoor(npc, state) };
+    return;
+  }
   /* Drops first: the hunt and the rest wait on them */
   if (isSenseDue("loot", tick, offset)) senses.loot = reachLoot(npc, state, senseLoot(npc, state));
-  if (isSenseDue("hunt", tick, offset)) {
+  /* In a party it hunts nothing of its own: it fights its party's fights */
+  if (isSenseDue("hunt", tick, offset) && !lead) {
     huntNearest(npc, senses, state.quest?.prey ?? []);
     senses.pull = sensePull(npc);
   }
@@ -204,17 +212,30 @@ function senseShop(npc: Npc): NpcSenses["shop"] {
   return best;
 }
 
+/** Where it walks to use `door`: a spot on it a path reaches (see `findDoorSpot`). */
+function doorSpot(npc: Npc, door: DoorData): NpcSenses["door"] {
+  const spot = findDoorSpot(npc.room.pathfinder, npc, door, npc.bodySize);
+  return spot && { name: door.name, ...spot };
+}
+
 /** Once its stay is up: the door out toward the next map on its route. */
 function senseDoor(npc: Npc, state: OptInState): NpcSenses["door"] {
   const options = behaviorOptions(npc, "travel");
   if (!options) return undefined;
   const { world } = npc;
   const here = npc.room.name;
+  /* In a party it goes where the player it goes with went, and nowhere on its own */
+  const lead = partyLeadOf(npc);
+  if (lead) {
+    const toward = lead.roomName && lead.roomName !== here ? lead.roomName : undefined;
+    const door = toward && world.doors[here]?.[nextDoorToward(world.doors, here, toward) ?? ""];
+    return door ? doorSpot(npc, door) : undefined;
+  }
   /* Its quest sends it somewhere: it goes now, whatever its route or stay */
   const questRoom = state.quest?.headTo;
   if (questRoom && questRoom !== here) {
     const door = world.doors[here]?.[nextDoorToward(world.doors, here, questRoom) ?? ""];
-    if (door) return { name: door.name, ...door.centerPos };
+    if (door) return doorSpot(npc, door);
   }
   /* Its quest's mobs are here, or this map suits its level: it stays to hunt */
   if (state.quest?.prey.length || state.quest?.settled) return undefined;
@@ -231,7 +252,7 @@ function senseDoor(npc: Npc, state: OptInState): NpcSenses["door"] {
     doorName = next ? nextDoorToward(world.doors, here, next) : undefined;
   }
   const door = doorName ? world.doors[here]?.[doorName] : undefined;
-  return door && { name: door.name, ...door.centerPos };
+  return door && doorSpot(npc, door);
 }
 
 /** It came into a new room: its stay starts over and it forgets what it sensed in the last. */

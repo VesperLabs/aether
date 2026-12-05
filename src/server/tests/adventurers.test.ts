@@ -1,6 +1,9 @@
 // @vitest-environment node
 import type { Socket } from "socket.io-client";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { doorArrival } from "@/rules/movement";
+import { moveCharacterToRoom } from "../actions";
+import { getSenses } from "../npc-opt-in";
 import { once, startTestServer, type TestServer } from "./test-server";
 
 /** Adventurers: ordinary actors whose `behaviors` make them act their own way, on the same brain as mobs. */
@@ -115,5 +118,81 @@ describe("adventurers", () => {
     );
     player.x += 200;
     await server.until(socket, () => pet.state.behavior === "follow", { maxMs: 5000 });
+  });
+});
+
+describe("adventurers in a party", () => {
+  /** Logs in, spawns an adventurer and has it join the player's party. */
+  async function partyWithAdventurer() {
+    const login = await server.login();
+    const adventurer = await spawn(login.socket, "adventurer");
+    adventurer.x = login.player.x;
+    adventurer.y = login.player.y;
+    login.socket.emit("inviteToParty", adventurer.id);
+    await server.until(login.socket, () => !!adventurer.partyId, { maxMs: 5000 });
+    return { ...login, adventurer };
+  }
+
+  /** Sends `player` through the first door out of their room; returns the room it leads to. */
+  function goThroughDoor(player: Anything): string {
+    const door: Anything = Object.values(server.world.doors[player.roomName] ?? {})[0];
+    const next = server.world.doors[door.destMap][door.destDoor];
+    moveCharacterToRoom(player, door.destMap, doorArrival(player, door, next));
+    return door.destMap;
+  }
+
+  it("never appears on its party when they walk away", async () => {
+    const { socket, player, adventurer } = await partyWithAdventurer();
+    adventurer.x = player.x + 1000;
+    await server.run(socket, 500);
+    expect(Math.hypot(adventurer.x - player.x, adventurer.y - player.y)).toBeGreaterThan(480);
+  });
+
+  it("stays in a room others still watch, heading for the door its party took", async () => {
+    const { socket, player, adventurer } = await partyWithAdventurer();
+    const other = await server.login();
+    const from = adventurer.room.name;
+    const to = goThroughDoor(player);
+    await server.run(socket, 500);
+    expect(adventurer.room.name).toBe(from);
+    expect(getSenses(adventurer)?.door).toBeTruthy();
+    expect(to).not.toBe(from);
+    other.socket.disconnect();
+    socket.disconnect();
+  });
+
+  it("left alone in a room, walks through the door after its party", async () => {
+    const { socket, player, adventurer } = await partyWithAdventurer();
+    /* Away from the other tests' players, in a room only they share */
+    goThroughDoor(player);
+    moveCharacterToRoom(adventurer, player.roomName, { x: player.x, y: player.y });
+    const from = player.roomName;
+    const to = goThroughDoor(player);
+    await server.run(socket, 500);
+    /* Never appears on them: it is still walking, its room kept going by it */
+    expect(adventurer.room.name).toBe(from);
+    expect(adventurer.vx || adventurer.vy).toBeTruthy();
+    await server.until(socket, () => adventurer.room.name === to, { maxMs: 60000 });
+    socket.disconnect();
+  });
+
+  it("respawns where it spawned and keeps going, not on its party", async () => {
+    const { socket, player, adventurer } = await partyWithAdventurer();
+    goThroughDoor(player);
+    moveCharacterToRoom(adventurer, player.roomName, { x: player.x, y: player.y });
+    adventurer.setDead();
+    await server.until(socket, () => !adventurer.state.isDead, { maxMs: 20000 });
+    await server.run(socket, 500);
+    expect(adventurer.room.name).not.toBe(player.roomName);
+    expect(adventurer.unwatchedSince).toBeUndefined();
+    socket.disconnect();
+  });
+
+  it("picks no fights of its own, only its party's", async () => {
+    const { socket, adventurer } = await partyWithAdventurer();
+    expect(adventurer.behaviors.fight.starts).toBe("whenHit");
+    await server.run(socket, 3000);
+    expect(adventurer.threatTargetId()).toBeFalsy();
+    socket.disconnect();
   });
 });

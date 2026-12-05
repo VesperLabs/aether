@@ -81,4 +81,5 @@ export {
 export type { Habitat } from "./terrain";
 export { isInWater, isOnIce } from "./tilemap";
 export { isWaterTerrain, readTerrainQuarters } from "./terrain-corners";
+export { findDoorSpot } from "./door-spot";
 export { findOpenSpot } from "./open-spot";

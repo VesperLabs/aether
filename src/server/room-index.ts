@@ -1,6 +1,7 @@
 import type { Npc } from "./npc";
 import type { Player } from "./player";
 import type { ServerWorld } from "./server-world";
+import { isRoomKeptByParty } from "./npc-party-members";
 import { createSpatialHash, groupByRoom, type SpatialHash, type System } from "@/rules/world";
 
 /** Cell size of the per-room lookups: a bit over a melee mob's aggro range. */
@@ -41,7 +42,14 @@ export function countRoomClients(world: ServerWorld, roomName: string) {
   return world.io.sockets.adapter.rooms.get(roomName)?.size ?? 0;
 }
 
-/** Whether anyone would see this room's NPCs act. */
+/**
+ * Whether this room's NPCs act: someone is there to see them, or a party adventurer is, which keeps
+ * its room going as the player it stands in for would. Free adventurers don't: they roam everywhere.
+ */
 export function isRoomWatched(world: ServerWorld, roomName: string) {
-  return getRoomIndex(world, roomName).players.size > 0 || countRoomClients(world, roomName) > 0;
+  return (
+    getRoomIndex(world, roomName).players.size > 0 ||
+    countRoomClients(world, roomName) > 0 ||
+    isRoomKeptByParty(world, roomName)
+  );
 }
