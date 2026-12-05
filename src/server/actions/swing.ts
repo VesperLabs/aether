@@ -95,29 +95,33 @@ export function swing(
   return { pierces: pierce.count, shotId: shot?.isShot ? shot.id : undefined };
 }
 
-/** Casts if the spell is ready and affordable. Returns whether it cast. */
+/**
+ * Casts if the spell is ready and affordable. Returns undefined if it didn't, else the id of the
+ * shot it loosed, if that flies on its own (clients follow it by that id).
+ */
 export function castSpell(
   character: ServerCharacter,
   { abilitySlot, castAngle, charge, isLanding, target }: CastRequest,
-): boolean {
+): { shotId?: string } | undefined {
   const ability = character.getAbilityDetails(abilitySlot);
   const { spellName, spell, rank } = ability;
-  if (!rank || !spellName) return false;
-  if (!character.canCastSpell(abilitySlot, true, isLanding)) return false;
+  if (!rank || !spellName) return undefined;
+  if (!character.canCastSpell(abilitySlot, true, isLanding)) return undefined;
   payCosts(character, getAbilityCosts({ cast: ability.cast }));
 
   character.dispelBuffsByProperty("dispelBeforeAttack");
   if (spell.vanishes) vanish(character);
 
-  if (character.room)
-    createSpell(character.room, {
-      caster: character,
-      target,
-      spellName,
-      castAngle,
-      rank,
-      abilitySlot,
-      charge,
-    });
-  return true;
+  const shot = character.room
+    ? createSpell(character.room, {
+        caster: character,
+        target,
+        spellName,
+        castAngle,
+        rank,
+        abilitySlot,
+        charge,
+      })
+    : undefined;
+  return { shotId: shot?.isShot ? shot.id : undefined };
 }

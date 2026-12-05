@@ -67,7 +67,14 @@ export const commands = {
       heldMs: z.number().nonnegative().nullish(),
     })
     .optional(),
-  castSpell: z.object({ abilitySlot: spellSlot, castAngle: z.number().nullish() }).optional(),
+  castSpell: z
+    .object({
+      abilitySlot: spellSlot,
+      castAngle: z.number().nullish(),
+      /** The client's own number for this cast, echoed in `shotFired` to name its shot. */
+      shotKey: z.number().int().nullish(),
+    })
+    .optional(),
   /**
    * Begins a spell with a cast time. A charged one (it does damage) fills until `releaseCast`; any
    * other fires at the player's aim when its time is up.

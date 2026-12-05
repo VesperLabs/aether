@@ -201,7 +201,7 @@ export interface ServerToClientEvents {
     /** A shot whose pierce went off: how many foes it goes on through before it sticks. */
     pierces?: number;
   }) => void;
-  /** An attack of this player's (by the `shotKey` it sent) loosed a shot: its id and its pierce. */
+  /** An attack or instant cast of this player's (by the `shotKey` it sent) loosed a shot: its id and its pierce. */
   shotFired: (payload: { shotKey: number; shotId: string; pierces?: number }) => void;
   /** Another player started a dodge roll along `angle` (radians). */
   playerDodge: (payload: { socketId: string; angle: number }) => void;
@@ -210,6 +210,8 @@ export interface ServerToClientEvents {
     id: string;
     abilitySlot?: number | string | null;
     castAngle?: number | null;
+    /** The shot it loosed, if it flies: its hits name it (`HitMessage.shot`). */
+    shotId?: string;
   }) => void;
   /**
    * A timed spell, or an NPC's windup before a swing (`kind: "attack"`), began: it lands in `castMs`
@@ -231,6 +233,8 @@ export interface ServerToClientEvents {
     castAngle: number;
     /** A dual-wielder's second swipe of a weapon spell: drawn only, the cast already ended. */
     isFollowUp?: boolean;
+    /** The shot it loosed, if it flies: its hits name it (`HitMessage.shot`). */
+    shotId?: string;
   }) => void;
   /** Something started in flight in the room: a spell on its own. */
   effectStarted: (effect: EffectWire) => void;

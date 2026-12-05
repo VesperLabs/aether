@@ -39,7 +39,7 @@ export function attack(
 
 export function castSpell(
   ctx: CommandContext,
-  { abilitySlot, castAngle }: ParsedCommand<"castSpell"> = {},
+  { abilitySlot, castAngle, shotKey }: ParsedCommand<"castSpell"> = {},
 ) {
   const player = ctx.world.players[ctx.socketId];
   if (!isInRoom(player)) return;
@@ -51,7 +51,10 @@ export function castSpell(
   }
   const lungeAt = player.state.lungeAt;
   const request = { abilitySlot: slot, castAngle: castAngle ?? undefined } as CastRequest;
-  if (!castInstantSpell(player, request)) return;
+  const cast = castInstantSpell(player, request);
+  if (!cast) return;
+  /* The caster's own shot is already flying, so it's told the id to match */
+  if (cast.shotId && shotKey != null) ctx.actor.emit("shotFired", { shotKey, shotId: cast.shotId });
   // A lunge carries the player further than walking; their client moves them through it
   if (player.state.lungeAt !== lungeAt) grantLungeMove(player);
 }

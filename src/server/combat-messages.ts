@@ -13,10 +13,10 @@ export function subscribeCombatMessages(bus: GameEventBus, io: GameIo) {
         .except(characterId)
         .emit("characterAttack", { id: characterId, ...attack });
     }),
-    bus.on("characterCast", ({ characterId, roomName, abilitySlot, castAngle }) => {
+    bus.on("characterCast", ({ characterId, roomName, ...cast }) => {
       io.to(roomName)
         .except(characterId)
-        .emit("characterCastSpell", { id: characterId, abilitySlot, castAngle });
+        .emit("characterCastSpell", { id: characterId, ...cast });
     }),
     bus.on("characterCastStarted", ({ characterId, roomName, ...cast }) => {
       io.to(roomName).emit("characterCastStarted", { id: characterId, ...cast });
@@ -24,17 +24,9 @@ export function subscribeCombatMessages(bus: GameEventBus, io: GameIo) {
     bus.on("characterCastCancelled", ({ characterId, roomName }) => {
       io.to(roomName).emit("characterCastCancelled", { id: characterId });
     }),
-    bus.on(
-      "characterCastLanded",
-      ({ characterId, roomName, abilitySlot, castAngle, isFollowUp }) => {
-        io.to(roomName).emit("characterCastLanded", {
-          id: characterId,
-          abilitySlot,
-          castAngle,
-          isFollowUp,
-        });
-      },
-    ),
+    bus.on("characterCastLanded", ({ characterId, roomName, ...cast }) => {
+      io.to(roomName).emit("characterCastLanded", { id: characterId, ...cast });
+    }),
     bus.on("characterStatChanged", ({ characterId, roomName, type, amount }) => {
       io.to(roomName).emit("characterStatChanged", { id: characterId, type, amount });
     }),

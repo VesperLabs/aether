@@ -15,13 +15,14 @@ const CAST_POSE_MS = 300;
 export interface CastArgs {
   castAngle?: number;
   abilitySlot?: number | string;
+  /** The server's id for the shot it loosed: the hero's own instant one is told after (`shotFired`). */
+  shotId?: string;
 }
 
 export interface AttackArgs extends CastArgs {
   count: number;
   direction?: string;
-  /** The server's id for the shot it loosed, and how many foes it pierces: the hero's own is told after (`shotFired`). */
-  shotId?: string;
+  /** How many foes the shot pierces: the hero's own is told after (`shotFired`). */
   pierces?: number;
   /** A double strike's second swipe: the server swings it on its own, so it's only drawn. */
   isFollowUp?: boolean;
@@ -112,20 +113,22 @@ export function landCast(player: Player, args: CastArgs) {
 }
 
 /** Draws a timed spell going off, holding the cast pose briefly as it does. */
-export function drawCastStrike(player: Player, { abilitySlot, castAngle }: CastArgs) {
+export function drawCastStrike(player: Player, { abilitySlot, castAngle, shotId }: CastArgs) {
   holdCastPose(player, CAST_POSE_MS);
   const ability = player.getAbilityDetails(abilitySlot);
-  player.scene.add.existing(new Spell(player.scene, { ...ability, castAngle, caster: player }));
+  const args = { ...ability, id: shotId, castAngle, caster: player };
+  player.scene.add.existing(new Spell(player.scene, args));
 }
 
-export function doCast(player: Player, { abilitySlot, castAngle }: CastArgs) {
+export function doCast(player: Player, { abilitySlot, castAngle, shotId }: CastArgs) {
   const { isHero } = player || {};
   const ability = player.getAbilityDetails(abilitySlot);
 
+  const shotKey = isHero ? nextShotKey() : undefined;
   if (isHero) {
     if (!player.canCastSpell(abilitySlot)) return;
     if (player?.hasBuff("stun")) return;
-    player.scene.socket.emit("castSpell", { abilitySlot, castAngle });
+    player.scene.socket.emit("castSpell", { abilitySlot, castAngle, shotKey });
   }
   holdCastPose(player, CAST_POSE_MS);
   const isDash = ability.spell.delivery.type === "dash";
@@ -135,7 +138,9 @@ export function doCast(player: Player, { abilitySlot, castAngle }: CastArgs) {
     player.state.lungeAngle = castAngle;
   }
 
-  player.scene.add.existing(new Spell(player.scene, { ...ability, castAngle, caster: player }));
+  const shot = new Spell(player.scene, { ...ability, id: shotId, castAngle, caster: player });
+  player.scene.add.existing(shot);
+  if (shotKey !== undefined) awaitShotId(shotKey, shot);
 }
 
 export function doGrab(player: Player) {
