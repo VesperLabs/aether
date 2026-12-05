@@ -121,4 +121,4 @@ export type { CharClass } from "./stats";
 export { PREVIEW_DICE, cloneJson, randomNumber, type Dice } from "./random";
 export { toRoman } from "./roman";
 export { itemLinkName } from "./items/item-link-name";
-export { levelPower } from "./power-curve";
+export { levelPower, tierLevel } from "./power-curve";

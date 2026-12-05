@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ITEM_CATALOG, ItemBuilder, PREVIEW_DICE, type Item } from "@/content";
+import { ITEM_CATALOG, ItemBuilder, PREVIEW_DICE, tierLevel, type Item } from "@/content";
 import { rollAttack } from "@/rules/combat";
 import { calculateStats, getBaseStats, type StatBag } from "./rules";
 import { npcStats } from "./npc";
@@ -10,7 +10,17 @@ import { defenseReduction, DEFENSE_PER_POWER } from "./power";
  * could wear. Run it to see the numbers while tuning (`BALANCE=1 npx vitest run src/rules/stats/power --silent=false`).
  */
 
-const LEVELS = [1, 5, 10, 15, 20, 30];
+/** The highest weapon tier made so far: past its levels, nobody has gear to keep up. */
+const TOP_TIER = Math.max(
+  ...Object.values(ITEM_CATALOG)
+    .filter((item) => item.type === "weapon")
+    .map((item) => Number(item.tier ?? 1)),
+);
+/** The first and last level of every tier there's gear for: fresh gear, and gear about to be outgrown. */
+const LEVELS = Array.from({ length: TOP_TIER }, (_, i) => [
+  tierLevel(i + 1),
+  tierLevel(i + 2) - 1,
+]).flat();
 const SAMPLES = 4000;
 
 function seeded(seed: number) {
@@ -110,10 +120,10 @@ describe("balance table", () => {
   });
 
   /* Full charges: each hit is as big as it gets, so a fight takes fewer of them than taps would */
-  it("takes a real fight (3 to 10 fully charged geared hits) to kill a same-level mob", () => {
+  it("takes a real fight (3 to 12 fully charged geared hits) to kill a same-level mob", () => {
     for (const row of rows) {
       expect(row.hitsToKill, `level ${row.level}`).toBeGreaterThanOrEqual(3);
-      expect(row.hitsToKill, `level ${row.level}`).toBeLessThanOrEqual(10);
+      expect(row.hitsToKill, `level ${row.level}`).toBeLessThanOrEqual(12);
     }
   });
 
@@ -148,8 +158,8 @@ describe("level gap", () => {
     };
   };
 
-  it("makes a mob 4 levels up win the fight while you're low level", () => {
-    for (const level of [1, 5]) {
+  it("makes a mob 4 levels up win the fight against common gear, so zones can't be skipped", () => {
+    for (const level of LEVELS) {
       const { toKill, toDie } = fight(level, 4);
       expect(toKill, `level ${level}`).toBeGreaterThan(toDie);
     }

@@ -22,9 +22,27 @@ export function defenseReduction(defense: number, attackerLevel: number): number
 }
 
 /**
- * A monster's HP at its level, before its own `maxHp` override. Grows faster than the power curve,
- * since players' attributes and gear mods add damage on top of it.
+ * Levels per step of a monster's power. Gear steps every 8 levels (`levelPower`), monsters every 5,
+ * so a monster outgrows the gear you're wearing as you level: late in a tier you need the next
+ * tier (or cards) to keep up, and a zone a few levels above you is a real threat until you do.
+ */
+const MONSTER_LEVELS_PER_POWER = 5;
+
+/** How strong a monster is at its level: 1 at level 1, one more every `MONSTER_LEVELS_PER_POWER`. */
+function monsterPower(level: number): number {
+  return 1 + (Math.max(1, level) - 1) / MONSTER_LEVELS_PER_POWER;
+}
+
+/**
+ * A monster's HP at its level, before its own `maxHp` override. Grows faster than its power, since
+ * players' attributes and gear mods add damage on top of it.
  */
 export function monsterHealth(level: number): number {
-  return Math.round(18 * levelPower(level) ** 1.5);
+  return Math.round(18 * monsterPower(level) ** 1.5);
+}
+
+/** A monster's natural weapon (claws, teeth) at its level, before `NATURAL_WEAPON_SCALE`. */
+export function naturalWeaponDamage(level: number): [number, number] {
+  const power = monsterPower(level);
+  return [Math.round(power), Math.round(2 * power)];
 }
