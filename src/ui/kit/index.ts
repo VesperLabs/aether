@@ -43,4 +43,4 @@ export { treeBranches } from "./tree-branches";
 export { RomanNumeral } from "./roman-numeral";
 export { Typewriter } from "./typewriter";
 export { GILDED_TOP_LEFT_CORNER } from "./modal-gilding";
-export { GLASS_EDGE, GLASS_WASH_LAYER } from "./glass";
+export { PANE_WASH_LAYER } from "./pane";

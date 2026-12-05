@@ -1,5 +1,6 @@
 /** Loot rules: what a kill drops, what is lying on the ground, when it expires, who can grab it. */
 import { GOLD_TYPE } from "./gold";
+import { canTakeLoot } from "./ownership";
 
 /** Milliseconds a drop stays on the ground before it expires. */
 export const LOOT_EXPIRE_TIME = 600000; // 10 min
@@ -56,6 +57,8 @@ export interface Loot {
   texture?: string;
   grabMessage?: boolean;
   isPermanent?: boolean;
+  /** Who may take it first (see `ownership.ts`). */
+  ownerIds?: string[];
 }
 
 /** Asks for a new drop on the ground. */
@@ -71,6 +74,8 @@ export interface LootSpawn {
   texture?: string;
   grabMessage?: boolean;
   isPermanent?: boolean;
+  /** Who may take it first: a kill's item drops are its killer's party's for a while. */
+  ownerIds?: string[];
 }
 
 /** `Math.floor(rng() * (max - min + 1)) + min`, or `min` when the range is empty. */
@@ -171,7 +176,7 @@ export function createLoot(
   spawn: LootSpawn | undefined,
   context: { id: string; roomName: string; now: number },
 ): Loot | null {
-  const { x, y, item, texture, grabMessage = true, isPermanent } = spawn ?? {};
+  const { x, y, item, texture, grabMessage = true, isPermanent, ownerIds } = spawn ?? {};
   if (!x || !y || !item) return null;
   return {
     id: context.id,
@@ -183,6 +188,7 @@ export function createLoot(
     texture,
     grabMessage,
     isPermanent,
+    ...(ownerIds?.length ? { ownerIds } : {}),
   };
 }
 
@@ -302,7 +308,9 @@ export type GrabOutcome =
   /** There is no room; the loot stays on the ground. */
   | "inventoryFull"
   /** A gold pile: it goes into the purse, which is never full. */
-  | "gold";
+  | "gold"
+  /** Someone else's drop, still in its owner time; it stays on the ground. */
+  | "notYours";
 
 /** The client only sends a grab within 32px of the loot; the extra 32px forgives latency and movement. */
 export const LOOT_GRAB_RANGE = 64;
@@ -315,7 +323,12 @@ export interface GrabInput {
     roomName?: string;
     x?: number;
     y?: number;
+    ownerIds?: readonly string[];
+    dropTime?: number;
   } | null;
+  /** Who grabs and when, for ownership. Without them, ownership isn't checked. */
+  grabberId?: string;
+  now?: number;
   /** Where the grabber stands. When given, the grab must be in the loot's room and in range. */
   grabberPosition?: { roomName?: string; x: number; y: number };
   /** Whether the grabber exists. */
@@ -333,6 +346,13 @@ export function resolveGrab(input: GrabInput): GrabOutcome {
   if (input.grabberIsDead) return "ignore";
   if (input.grabberPosition && !isInGrabRange(input.grabberPosition, input.loot)) return "ignore";
   if (item.type === GOLD_TYPE) return "gold";
+  if (
+    input.grabberId !== undefined &&
+    input.now !== undefined &&
+    !canTakeLoot({ ...input.loot, dropTime: input.loot.dropTime ?? 0 }, input.grabberId, input.now)
+  ) {
+    return "notYours";
+  }
   if (item.type === "stackable" && input.hasStackToJoin) return "stack";
   return input.inventoryFull ? "inventoryFull" : "pickup";
 }

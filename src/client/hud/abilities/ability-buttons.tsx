@@ -9,7 +9,7 @@ import { isMobile, RomanNumeral } from "@/ui";
 import { CooldownTimer, getLatestCooldown } from "./cooldown-timer";
 import { ItemTooltip } from "@/ui";
 import { SkillButton } from "./skill-button";
-import type { ResourceCosts } from "./cost-badge";
+import type { ResourceCosts } from "./skill-disc";
 import { canAffordCosts, getAbilityCosts } from "@/rules/combat";
 import { Box, Flex, Text } from "@/ui";
 import React, { memo, useEffect, useState } from "react";
@@ -83,9 +83,8 @@ const TintedIconLoader = ({
     return window.dispatchEvent(new CustomEvent("HERO_AIM_START", { detail: slotKey }));
   };
 
-  /* Spells and balls carry their costs on them */
-  const costs: ResourceCosts =
-    isSpell || isThrowable(item?.base) ? getAbilityCosts(item.stats) : {};
+  /* Spells and balls carry their costs on them, with how they cast */
+  const costs: ResourceCosts = isSpell || isThrowable(item?.base) ? getAbilityCosts(item) : {};
 
   return (
     <Box

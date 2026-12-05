@@ -21,6 +21,7 @@ export {
   isSpellExpired,
   ridesCaster,
   strikesWithWeapon,
+  swingsBlade,
   usesLeftHand,
   usesRightHand,
 } from "./shape";

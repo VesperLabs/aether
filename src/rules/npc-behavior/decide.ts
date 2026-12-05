@@ -124,6 +124,7 @@ export interface NpcBehaviorInput {
   threatTarget?: NpcPlayerView | null;
   /** The NPC this one follows, if it has a leader nearby. */
   leader?: Body | null;
+  /** Its leader stood still a while: it may mill about and run errands near them. */ leaderIdle?: boolean;
   /** Is there no wall between the NPC and `target`? Assumed clear when not given. */
   hasClearShot?: (target: Body) => boolean;
   /** Can it go straight to `to`, inside the map and its habitat? Assumed so when not given. */

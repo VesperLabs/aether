@@ -13,6 +13,7 @@ import {
 } from "./actions";
 import { arrivedInRoom, questKeeps } from "./npc-opt-in";
 import { equipSoon, errandReady } from "./npc-errand";
+import { isWorthKeeping } from "./npc-equip";
 import type { ServerCharacter } from "./character";
 import { findCharacter } from "./find-character";
 import type { Npc } from "./npc";
@@ -98,11 +99,13 @@ function sellAll(npc: Npc, keeperId: string) {
   if (!canTalkToNpc(npc, { x: keeper.x, y: keeper.y, roomName: keeper.room.name })) return;
   /* Not what its quest needs */
   const keep = questKeeps(npc);
-  (npc.inventory ?? []).forEach((item: { key?: string; amount?: number } | null, slot: number) => {
-    if (!item || keep.includes(item.key ?? "")) return;
-    const from = { location: "inventory", slot, amount: item.amount };
-    moveItem(npc, { from, to: { location: "shop" } }, keeper);
-  });
+  (npc.inventory ?? []).forEach(
+    (item: { id?: string; key?: string; amount?: number } | null, slot: number) => {
+      if (!item || keep.includes(item.key ?? "") || isWorthKeeping(npc, item)) return;
+      const from = { location: "inventory", slot, amount: item.amount };
+      moveItem(npc, { from, to: { location: "shop" } }, keeper);
+    },
+  );
 }
 
 /** Holds a swing as a player would, a tell's worth at least, then lets go at its target. */

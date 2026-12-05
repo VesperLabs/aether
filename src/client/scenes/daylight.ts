@@ -4,7 +4,7 @@ import { CAVE_LIGHT, skyLightAt } from "@/client/views/sky-light";
 import type { SceneMain } from "./main-scene";
 import { currentHour } from "./world-clock";
 import { DAYLIGHT_DEPTH } from "./world-depths";
-import { glassAtNight } from "@/ui/kit/glass";
+import { paneAtNight } from "@/ui/kit/pane";
 import { createLightTextures } from "@/client/views/lights";
 import { drawLights } from "./light-layers";
 
@@ -227,13 +227,13 @@ function drawDaylight(scene: SceneMain) {
 
 let shownNight: number | undefined;
 
-/** Tells the HUD how dark the world is, 0 to 1, so its glass can stand out at night. */
+/** Tells the HUD how dark the world is, 0 to 1, so its panes can stand out at night. */
 function showNightToHud(night: number) {
   /* In twentieths, so the page restyles only when it visibly changes */
   const rounded = Math.round(night * 20) / 20;
   if (rounded === shownNight) return;
   shownNight = rounded;
-  for (const [name, value] of Object.entries(glassAtNight(rounded))) {
+  for (const [name, value] of Object.entries(paneAtNight(rounded))) {
     document.documentElement.style.setProperty(name, value);
   }
 }

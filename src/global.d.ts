@@ -38,6 +38,7 @@ interface Loot {
   texture?: string;
   grabMessage?: boolean;
   isPermanent?: boolean;
+  ownerIds?: string[];
 }
 
 interface Drop {

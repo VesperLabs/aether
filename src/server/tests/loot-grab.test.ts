@@ -2,7 +2,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ItemBuilder } from "@/content";
 import { MAX_INVENTORY_ITEMS } from "@/rules/inventory";
-import { goldItem } from "@/rules/loot";
+import { goldItem, LOOT_OWNER_TIME } from "@/rules/loot";
 import { spawnLoot } from "../loot-adapter";
 import { createServerDice } from "../server-dice";
 import { once, replies, startTestServer, TEST_SEED, type TestServer } from "./test-server";
@@ -63,5 +63,27 @@ describe("grabbing loot", () => {
     ).toBe(false);
     expect((await error)[0]).toMatchObject({ type: "error", message: "Inventory is full." });
     expect(world.loots[loot.id]).toBeTruthy();
+  });
+
+  it("keeps someone else's drop theirs for a few seconds, then lets anyone take it", async () => {
+    const item = build("linenRobe");
+    const { socket, player, world } = await server.login("warrior");
+    spawnLoot(world, player.roomName, {
+      x: player.x,
+      y: player.y,
+      item,
+      ownerIds: ["someoneElse"],
+    });
+    const loot = Object.values<Anything>(world.loots).find((l) => l.item === item);
+    const error = once(socket, "message");
+    expect(
+      await replies(socket, "lootGrabbed", () => socket.emit("grabLoot", { lootId: loot.id })),
+    ).toBe(false);
+    expect((await error)[0]).toMatchObject({ message: "That isn't yours yet." });
+    await server.run(socket, LOOT_OWNER_TIME);
+    const grabbed = once(socket, "lootGrabbed");
+    socket.emit("grabLoot", { lootId: loot.id });
+    await grabbed;
+    expect(world.loots[loot.id]).toBeUndefined();
   });
 });

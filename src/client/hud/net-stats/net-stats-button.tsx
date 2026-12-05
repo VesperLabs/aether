@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { useThemeUI } from "theme-ui";
-import { Box, Flex, GLASS_EDGE, GLASS_WASH_LAYER, Text } from "@/ui";
+import { Box, Flex, PANE_WASH_LAYER, Text } from "@/ui";
 import { useAppContext } from "@/client/hud/app/context";
 import { readNetStats, type NetStats } from "@/client/net/net-stats";
 import { msToHours } from "@/rules/stats";
-import { DiscButton, GLASS_PILL } from "@/client/hud/app/glass-disc";
+import { DiscButton, PANE_PILL } from "@/client/hud/app/pane-disc";
 import { useFrameStats } from "./use-frame-stats";
 
 /** Snapshots come every tick; a gap this many ticks long is a visible hitch. */
@@ -77,7 +77,7 @@ const SignalIcon = ({ verdict, isConnected }: { verdict: Verdict; isConnected: b
 const GRAPH_WINDOW_MS = 10_000;
 const GRAPH_WIDTH = 200;
 const HITCH_COLOR = "#fca5a5";
-/** Cards inside the panel: a shade over the glass, half as dark as the glass itself. */
+/** Cards inside the panel: a shade over the pane, half as dark as the pane itself. */
 const INSET_BG = "shadow.15";
 
 /** Snapshot gaps over the last 10 seconds as an area, newest on the right. Hitches get a red tick. */
@@ -196,8 +196,7 @@ const NetStatsPanel = ({ stats, verdict }: { stats: NetStats; verdict: Verdict }
         p: "8px",
         borderRadius: 10,
         bg: "shadow.30",
-        backgroundImage: GLASS_WASH_LAYER,
-        boxShadow: GLASS_EDGE,
+        backgroundImage: PANE_WASH_LAYER,
         color: "white",
         fontSize: 0,
         lineHeight: 1.2,
@@ -288,7 +287,7 @@ export const NetStatsButton = () => {
   const verdict = judge(stats);
   return (
     <Box sx={{ position: "relative" }}>
-      <Box sx={GLASS_PILL}>
+      <Box sx={PANE_PILL}>
         <DiscButton label="Network stats" onClick={() => setOpen(!open)}>
           <SignalIcon verdict={verdict} isConnected={isConnected} />
         </DiscButton>

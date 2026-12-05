@@ -4,7 +4,7 @@ import { Box, isMobile } from "@/ui";
 import { MINI_MAP_MARGIN, MINI_MAP_OPEN_VAR, MINI_MAP_SIZE } from "@/client/views/minimap-size";
 import { ROOM_CHANGED_EVENT, currentRoomName } from "@/client/scenes/room-changed";
 import { useAppContext } from "./context";
-import { GLASS_PILL } from "./glass-disc";
+import { PANE_PILL } from "./pane-disc";
 
 /* Grows and fades with the minimap, like its frame. */
 const open = `var(${MINI_MAP_OPEN_VAR}, 0)`;
@@ -43,8 +43,8 @@ export const MapPlaque = () => {
         height: "16px",
         px: "8px",
         pt: "1px",
-        /* The same dark glass as the buttons beside the minimap */
-        ...GLASS_PILL,
+        /* The same dark pane as the buttons beside the minimap */
+        ...PANE_PILL,
         p: undefined,
         pointerEvents: "none",
         color: "white",

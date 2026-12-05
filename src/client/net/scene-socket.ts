@@ -24,7 +24,7 @@ import { correctHeroPosition } from "@/client/net/position-correction";
 import { playCritShake, playHitImpact } from "@/client/views/hit-impact";
 import { playDrainRing } from "@/client/views/drain-ring";
 import type { DrainResource } from "@/rules/combat";
-import { beginCast, endCast, landCast } from "@/client/views/player-actions";
+import { beginCast, drawCastStrike, endCast, landCast } from "@/client/views/player-actions";
 import { playCastBar } from "@/client/views/cast-bar";
 import { drawHitShapes } from "@/client/views/hit-shapes";
 import { playLeaveDissolve, playSpawnDissolve } from "@/client/views/dissolve";
@@ -281,9 +281,11 @@ export function bindSceneSocket(scene: SceneMain) {
     if (c.isHero) window.dispatchEvent(new CustomEvent("HERO_CAST_ENDED"));
   });
 
-  socket.on("characterCastLanded", ({ id, abilitySlot, castAngle }) => {
+  socket.on("characterCastLanded", ({ id, abilitySlot, castAngle, isFollowUp }) => {
     const c = getCharacter(scene, id);
     if (!c) return;
+    /* A dual-wielder's second swipe: just drawn, the cast and its cooldown are done */
+    if (isFollowUp) return drawCastStrike(c, { abilitySlot, castAngle });
     landCast(c, { abilitySlot, castAngle });
     if (c.isHero) window.dispatchEvent(new CustomEvent("HERO_CAST_ENDED", { detail: abilitySlot }));
   });

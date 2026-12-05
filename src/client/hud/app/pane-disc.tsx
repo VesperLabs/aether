@@ -1,21 +1,20 @@
 import type { MouseEvent, ReactNode } from "react";
 import type { ThemeUIStyleObject } from "theme-ui";
-import { Box, GLASS_EDGE, GLASS_WASH_LAYER } from "@/ui";
+import { Box, PANE_WASH_LAYER } from "@/ui";
 
 /** The collapsed disc's size. */
 export const DISC_SIZE = 30;
 
-/** The glass behind every top right bar button. */
-export const GLASS_PILL: ThemeUIStyleObject = {
+/** The pane behind every top right bar button. */
+export const PANE_PILL: ThemeUIStyleObject = {
   p: "4px",
   borderRadius: 999,
   bg: "shadow.30",
-  backgroundImage: GLASS_WASH_LAYER,
-  boxShadow: GLASS_EDGE,
+  backgroundImage: PANE_WASH_LAYER,
   pointerEvents: "all",
 };
 
-/** The round button inside a glass pill. */
+/** The round button inside a pane pill. */
 export const DiscButton = ({
   label,
   onClick,

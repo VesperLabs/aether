@@ -1,6 +1,8 @@
 import { cloneJson } from "@/content";
 import type { LootMessage } from "@/network";
-import { addStackAmounts, resolveGrab, type GrabOutcome } from "@/rules/loot";
+import { addStackAmounts, resolveGrab, splitGold, type GrabOutcome } from "@/rules/loot";
+import { sharedRecipientIds } from "@/rules/party";
+import { findCharacter } from "../find-character";
 import type { ServerCharacter } from "../character";
 import { removeLoot } from "../loot-adapter";
 
@@ -34,6 +36,8 @@ export function grab(character: ServerCharacter, lootId: unknown, direction?: st
   const outcome = resolveGrab({
     loot: ground,
     hasGrabber: true,
+    grabberId: character.id,
+    now: world.now(),
     grabberIsDead: character.state?.isDead,
     grabberPosition: { roomName: character.roomName ?? undefined, x: character.x, y: character.y },
     hasStackToJoin: !!stackTarget,
@@ -42,13 +46,12 @@ export function grab(character: ServerCharacter, lootId: unknown, direction?: st
   if (outcome === "ignore" || !character.room || !character.roomName) return { outcome: "ignore" };
   /* Face the loot */
   if (direction) character.direction = direction;
-  if (outcome === "inventoryFull" || !item) return { outcome, loot };
+  if (outcome === "inventoryFull" || outcome === "notYours" || !item) return { outcome, loot };
 
   removeLoot(world, key);
   const { characterId, roomName } = character;
   if (outcome === "gold") {
-    character.gold = (character.gold || 0) + (Number(item?.amount) || 0);
-    world.events.emit("characterGoldChanged", { characterId });
+    shareGold(character, Number(item?.amount) || 0, loot?.grabMessage !== false);
   } else {
     if (outcome === "stack" && stackTarget) {
       stackTarget.amount = addStackAmounts(stackTarget.amount, item?.amount);
@@ -61,4 +64,30 @@ export function grab(character: ServerCharacter, lootId: unknown, direction?: st
   }
   world.events.emit("characterLootGrabbed", { characterId, roomName, loot: loot as never });
   return { outcome, loot };
+}
+
+/**
+ * Splits picked-up gold with the grabber's party in the room, as it is picked up: each member
+ * finds their share as if they had picked it up themselves.
+ */
+function shareGold(character: ServerCharacter, amount: number, announce: boolean) {
+  const { world, id, partyId, roomName } = character;
+  const ids = sharedRecipientIds(world.partyState, {
+    partyId,
+    id,
+    roomName: roomName ?? "",
+  });
+  /* The grabber first, so it keeps what doesn't divide */
+  const order = [id, ...ids.filter((other) => other !== id)];
+  for (const part of splitGold(amount, order)) {
+    const member = part.id === id ? character : findCharacter(world, part.id);
+    if (!member) continue;
+    member.gold = (member.gold || 0) + part.amount;
+    world.events.emit("characterGoldChanged", { characterId: member.characterId });
+    world.events.emit("characterGoldFound", {
+      characterId: member.characterId,
+      amount: part.amount,
+      announce,
+    });
+  }
 }

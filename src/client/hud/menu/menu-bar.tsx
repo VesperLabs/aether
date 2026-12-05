@@ -1,7 +1,7 @@
 import {
   Box,
   Flex,
-  GLASS_WASH_LAYER,
+  PANE_WASH_LAYER,
   KeyboardKey,
   Menu,
   MenuAbilities,
@@ -175,9 +175,8 @@ export const MenuBar = () => {
         maxHeight: `calc((100dvh - ${keyboardOffset}px) / ${zoom})`,
       }}
     >
-      {/* One frost behind the menus, so their edges don't each frost on their own. Its tint and
-      the menus' own make the dark glass the action buttons match. It starts below the room left
-      for a portrait sticking out above the menus. */}
+      {/* One pane behind the menus, the same flat dark as the action buttons. It starts below the
+      room left for a portrait sticking out above the menus. */}
       <Box
         sx={{
           position: "absolute",
@@ -185,7 +184,7 @@ export const MenuBar = () => {
           top: `var(${OVERHANG_VAR}, 0px)`,
           zIndex: -1,
           bg: "shadow.30",
-          backgroundImage: GLASS_WASH_LAYER,
+          backgroundImage: PANE_WASH_LAYER,
         }}
       />
       {/* Sits above the menus without taking their height, so menus can fill the screen. On the

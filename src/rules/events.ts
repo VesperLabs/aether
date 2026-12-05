@@ -95,6 +95,8 @@ interface CharacterCastLandedEvent {
   roomName: string;
   abilitySlot: string | number;
   castAngle: number;
+  /** A dual-wielder's second swipe of a weapon spell: drawn only, the cast already ended. */
+  isFollowUp?: boolean;
 }
 
 /** A character's hp or mp changed by `amount` (a cost paid, say). */
@@ -108,6 +110,14 @@ interface CharacterStatChangedEvent {
 /** What a character carries changed, so a player's save is due. */
 interface CharacterCarryChangedEvent {
   characterId: string;
+}
+
+/** A character got gold from a pile on the ground: one they picked up, or their party's share of it. */
+interface CharacterGoldFoundEvent {
+  characterId: string;
+  amount: number;
+  /** Tell them in chat; off for piles placed without a grab message. */
+  announce: boolean;
 }
 
 /** A player or NPC picked loot up off the ground. `loot` is a plain copy of it as it lay. */
@@ -159,6 +169,7 @@ export interface GameEvents {
   characterInventoryChanged: CharacterCarryChangedEvent;
   characterGoldChanged: CharacterCarryChangedEvent;
   characterLootGrabbed: CharacterLootGrabbedEvent;
+  characterGoldFound: CharacterGoldFoundEvent;
   /** A keeper's shelves changed (something sold), so everyone browsing them needs the new stock. */
   shopStockChanged: { npcId: string };
   /** A character was moved to another room, or another spot in its own (a door, a respawn). */

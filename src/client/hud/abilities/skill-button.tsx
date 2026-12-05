@@ -4,7 +4,7 @@ import { isMobile } from "@/ui";
 import type { PressHandler } from "@/ui";
 import type { ReactNode } from "react";
 import type { ThemeUIStyleObject } from "theme-ui";
-import { CostBadge, hasCosts, type ResourceCosts } from "./cost-badge";
+import { SkillDisc, type ResourceCosts } from "./skill-disc";
 import { DISABLED_OPACITY } from "./cooldown-timer";
 
 export const SkillButton = ({
@@ -32,7 +32,6 @@ export const SkillButton = ({
   disabled?: boolean;
   children?: ReactNode;
 }) => {
-  const withCosts = hasCosts(costs);
   return (
     <Button
       /* Fired by their own controller buttons, so the menu highlight passes them over */
@@ -47,18 +46,12 @@ export const SkillButton = ({
         opacity: disabled ? DISABLED_OPACITY : 1,
         /* Dimming (can't afford, chat with no one near) fades instead of snapping */
         transition: "opacity .3s ease",
-        /* With costs, the glass is drawn by CostBadge as one shape with its pills */
-        ...(withCosts && {
-          backgroundColor: "transparent",
-          backgroundImage: "none",
-          backdropFilter: "none",
-          boxShadow: "none",
-          isolation: "isolate",
-        }),
+        /* Its pane is the SkillDisc: over its cooldown ring, under its icon */
+        isolation: "isolate",
         ...sx,
       }}
     >
-      {withCosts && costs && <CostBadge costs={costs} />}
+      <SkillDisc costs={costs} />
       <Icon icon={icon || `./assets/icons/${iconName}.png`} />
       {keyboardKey && (
         <KeyboardKey

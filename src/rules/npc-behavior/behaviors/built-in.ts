@@ -3,11 +3,14 @@ import {
   NPC_FOLLOW_FLY_DISTANCE,
   NPC_FOLLOW_PATH_DISTANCE,
   NPC_HOME_RANGE,
+  NPC_MILL_RANGE,
 } from "../constants";
+import { decideMill } from "../mill";
+import type { NpcMovement } from "../decide";
 import { behaviorOptions } from "../behavior-options";
 import { getCharacterDirection } from "@/rules/world";
 import { checkInRange, distanceBetween } from "../range";
-import type { NpcBehavior } from "./types";
+import type { BehaviorContext, NpcBehavior } from "./types";
 
 /* What every NPC does whatever its `behaviors`: driven by its parts and state, never listed. */
 
@@ -20,11 +23,15 @@ export const reset: NpcBehavior = {
       : { type: "returnToSpawn", pathed: true },
 };
 
-/** Stay close to a leader, waiting at heel when near. */
+/**
+ * Stay close to a leader, waiting at heel when near. While the leader stands still a while, it
+ * mills about near them instead, and errands (selling, shopping) come first.
+ */
 export const follow: NpcBehavior = {
-  score: ({ input }) => (input.leader ? 0.65 : 0),
-  move: ({ input }) => {
+  score: ({ input }) => (input.leader ? (input.leaderIdle ? 0.5 : 0.65) : 0),
+  move: ({ input }, rng) => {
     const distance = distanceBetween(input.npc, input.leader);
+    if (input.leaderIdle && distance <= NPC_MILL_RANGE) return mill(input, rng);
     if (distance <= NPC_FOLLOW_DISTANCE) return { type: "standStill" };
     return { type: "follow", pathed: distance > NPC_FOLLOW_PATH_DISTANCE };
   },
@@ -42,6 +49,21 @@ export const follow: NpcBehavior = {
       : undefined;
   },
 };
+
+/** Strolls a few steps, pauses, strolls again (see `mill.ts`). */
+function mill(input: BehaviorContext["input"], rng: () => number): NpcMovement {
+  const { time, state, npc } = input;
+  const step = decideMill(
+    {
+      time,
+      nextWanderAt: state.nextWanderAt,
+      walkSpeed: npc.stats?.walkSpeed as number,
+      moving: !!(npc.vx || npc.vy),
+    },
+    rng,
+  );
+  return { type: "wander", ...step };
+}
 
 /** Stuck in a wall or off the map: head home. */
 export const unstuck: NpcBehavior = {

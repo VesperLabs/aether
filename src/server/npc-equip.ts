@@ -12,6 +12,7 @@ import { moveItem } from "./actions";
 import type { Npc } from "./npc";
 
 export type Gear = {
+  key?: string;
   id?: string;
   tier?: number;
   type?: string;
@@ -61,6 +62,19 @@ export function hasGearToChange(npc: Npc) {
     (item: Gear | null) =>
       !!item && (!!cardTarget(npc, item) || (item.slot !== "hands" && !!upgradeSlot(npc, item))),
   );
+}
+
+/**
+ * Whether it would use `item`: a piece that beats what it wears, a card for its gear, or a weapon
+ * its best loadout holds. Those it never sells.
+ */
+export function isWorthKeeping(npc: Npc, item: Gear) {
+  if (!npc.behaviors?.equip) return false;
+  if (item.slot === "hands") {
+    const loadout = chooseHands(npc);
+    return !!item.id && (loadout?.handRight === item.id || loadout?.handLeft === item.id);
+  }
+  return !!upgradeSlot(npc, item) || !!cardTarget(npc, item);
 }
 
 type Card = Gear & { base?: string; mod?: string; amount?: number };

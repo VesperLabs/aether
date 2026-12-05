@@ -17,7 +17,13 @@ import {
   type BuffName,
   type TriggerDefinition,
 } from "@/content";
-import { getPierceKeep, getProcChance, getProcScale } from "@/rules/combat";
+import {
+  getAbilityCosts,
+  getPierceKeep,
+  getProcChance,
+  getProcScale,
+  type CostedAbility,
+} from "@/rules/combat";
 import { isChargedAbility } from "@/rules/spells";
 import { formatStats, isSwingStat, type FormattedStat } from "@/rules/stats";
 import { CONSUMABLES_BASES } from "./constants";
@@ -298,7 +304,6 @@ export function describeItem(
   const requirements = item.requirements ?? {};
   const set = item.setName ? getSetBonus(item.setName) : undefined;
   const base = item.base ?? "";
-  const stats = (item.stats ?? {}) as Record<string, number>;
   const tier = item.tier ?? 1;
   const fixed = item.fixedMod ? sumMods([item.fixedMod as ModName], tier) : undefined;
   const slotted = sumMods((item.mods ?? []).filter(Boolean) as ModName[], tier);
@@ -382,9 +387,9 @@ export function describeItem(
       ? (spellDetails as Record<string, { description?: string }>)[base]?.description
       : undefined,
     cost: ItemBuilder.getItemCost(item) * (item.amount || 1),
-    resourceCosts: (["mp", "hp"] as const)
-      .filter((resource) => stats[`${resource}Cost`])
-      .map((resource) => ({ resource, amount: stats[`${resource}Cost`] })),
+    resourceCosts: Object.entries(getAbilityCosts(item as CostedAbility))
+      .filter(([, amount]) => amount > 0)
+      .map(([resource, amount]) => ({ resource: resource as "mp" | "hp", amount })),
   };
 }
 

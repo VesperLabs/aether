@@ -1,7 +1,9 @@
 // @vitest-environment node
 import type { Socket } from "socket.io-client";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { goldItem } from "@/rules/loot";
 import { issuePlayTicket } from "../auth/play-tickets";
+import { spawnLoot } from "../loot-adapter";
 import { settle, startTestServer, type TestServer } from "./test-server";
 
 /** Party flows against the real game server with two connected clients. */
@@ -158,5 +160,32 @@ describe("party", () => {
     const update = await bUpdate;
     expect(update.message).toContain("has left the party");
     expect(update.party.members).toEqual([expect.objectContaining({ id: b.id, isLeader: true })]);
+  });
+
+  it("drops gold as a pile on a kill, and shares it when a member picks it up", async () => {
+    const { a, b } = await partyOfTwo();
+    const { world } = server;
+    const picker = world.players[a.id!]!;
+    const member = world.players[b.id!]!;
+    const pickerGold = picker.gold || 0;
+    const memberGold = member.gold || 0;
+    spawnLoot(world, picker.roomName!, { x: picker.x, y: picker.y, item: goldItem(11) });
+    /* Lying on the ground, it is nobody's yet */
+    expect(member.gold || 0).toBe(memberGold);
+    const loot = Object.values<Anything>(world.loots).find((l) => l.item?.amount === 11);
+    const memberFound = once(b, "message");
+    const memberSynced = new Promise<Anything>((resolve) => {
+      const onUpdate = (update: Anything) => {
+        if (update.id !== member.id) return;
+        b.off("playerUpdate", onUpdate);
+        resolve(update);
+      };
+      b.on("playerUpdate", onUpdate);
+    });
+    a.emit("grabLoot", { lootId: loot.id });
+    expect(await memberFound).toMatchObject({ type: "reward", message: "Found 5 gold" });
+    expect(await memberSynced).toMatchObject({ gold: memberGold + 5 });
+    expect(picker.gold).toBe(pickerGold + 6);
+    expect(member.gold).toBe(memberGold + 5);
   });
 });

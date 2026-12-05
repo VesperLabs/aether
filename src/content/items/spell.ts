@@ -192,8 +192,9 @@ export const spellItems = {
       effects: { minFireDamage: 1, maxFireDamage: 3 },
       buffs: { burn: 1 },
       buffChance: 30,
-      /* A swing: it charges at the weapon's pace, this only marks it as charged */
-      cast: { mpCost: 4, castTime: 300 },
+      /* A swing: it charges at the weapon's pace, this only marks it as charged. A dual-wielder's
+         charged one swipes twice and pays for each, so it costs a little less than a spell */
+      cast: { mpCost: 3, castTime: 300 },
       requirements: { charClass: "warrior", weaponType: "melee" },
     },
     fireball2: { tier: 2, base: "fireball" },

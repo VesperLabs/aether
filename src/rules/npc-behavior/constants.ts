@@ -55,6 +55,10 @@ export const NPC_FOLLOW_DISTANCE = 40;
  * Pathing steps between tile centres, which turns it sideways and back, so it is the last resort.
  */
 export const NPC_FOLLOW_PATH_DISTANCE = 160;
+/** A party adventurer's player standing still this long, ms, it is free to mill about and run errands. */
+export const LEADER_IDLE_MS = 3000;
+/** Milling about while its player stands still, it strays at most this far from them, px. */
+export const NPC_MILL_RANGE = 80;
 /** A pet that can fly (a caught sparrow) takes off this far behind its leader, px, to catch up. */
 export const NPC_FOLLOW_FLY_DISTANCE = 96;
 /** The behavior an NPC is already doing gets this much added to its score, so it doesn't flicker. */

@@ -8,6 +8,7 @@ import {
 } from "@/rules/combat";
 import { getCastTime, isChargedAbility, type AbilitySlot } from "@/rules/spells";
 import type { ServerCharacter } from "../character";
+import { queueSpellDoubleStrike } from "./double-strike";
 import { castSpell } from "./swing";
 
 export type CharacterCast = PendingCast<AbilitySlot>;
@@ -132,6 +133,7 @@ function landCast(player: ServerCharacter, charge?: number) {
   if (!castSpell(player, { abilitySlot, castAngle, charge, isLanding: true })) {
     return emitCancelled(player);
   }
+  if (charge !== undefined) queueSpellDoubleStrike(player, { abilitySlot, castAngle, charge });
   if (!player.roomName) return;
   player.world.events.emit("characterCastLanded", {
     characterId: player.characterId,

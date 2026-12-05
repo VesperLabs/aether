@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { SEASON_ICONS, type Season } from "@/content";
 import { Box, Text, Tooltip, TooltipContent } from "@/ui";
 import { SEASON_CHANGED_EVENT, currentHour, currentSeason } from "@/client/scenes/world-clock";
-import { DISC_SIZE, GLASS_PILL } from "@/client/hud/app/glass-disc";
+import { DISC_SIZE, PANE_PILL } from "@/client/hud/app/pane-disc";
 import { isDaytime, skyColorAt } from "./sky-color";
 import { SeasonIconImage } from "./season-icon-image";
 
@@ -51,7 +51,7 @@ export const SkyDisc = () => {
   const season = useSeason();
   const hour = useHour();
   return (
-    <Box data-tooltip-id={TOOLTIP_ID} sx={{ ...GLASS_PILL, position: "relative" }}>
+    <Box data-tooltip-id={TOOLTIP_ID} sx={{ ...PANE_PILL, position: "relative" }}>
       <Tooltip id={TOOLTIP_ID}>
         <TooltipContent>
           <Text>{SEASON_NAMES[season]}</Text>
