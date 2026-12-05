@@ -59,7 +59,8 @@ export const CooldownTimer = memo(
             position: "absolute",
             top: 0,
             left: 0,
-            zIndex: -1,
+            /* Under the button's pane, its SkillDisc (-2) */
+            zIndex: -3,
             "& circle:first-of-type": {
               opacity: 0,
               color: "#000",

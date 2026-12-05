@@ -4,7 +4,8 @@ import {
   DEFAULT_TRAVEL_STAY,
   type ActorBehaviors,
 } from "@/content";
-import { isGold, LOOT_GRAB_RANGE } from "@/rules/loot";
+import { canTakeLoot, isGold, LOOT_GRAB_RANGE } from "@/rules/loot";
+import { mayRunErrandWith } from "./party-lead-idle";
 import { doorsOutOf, findDoorSpot, nextDoorToward, type DoorData } from "@/rules/movement";
 import {
   approachLoot,
@@ -152,6 +153,8 @@ function senseLoot(npc: Npc, state: OptInState): NpcSenses["loot"] {
   for (const loot of Object.values(npc.world.loots)) {
     if (loot.roomName !== npc.room.name || loot.expiredSince || !loot.item) continue;
     if (state.unreachableLoot?.has(loot.id) || !npc.canReach(loot)) continue;
+    /* Someone else's drop: leave it until it's anyone's, rather than grabbing in vain */
+    if (!canTakeLoot(loot, npc.id, npc.world.now())) continue;
     /* Going along with someone: only what lies near them, so it never wanders off for a drop */
     if (leader && Math.hypot(loot.x - leader.x, loot.y - leader.y) > LEADER_LOOT_RANGE) continue;
     const { item } = loot;
@@ -195,7 +198,10 @@ function senseShop(npc: Npc): NpcSenses["shop"] {
   if (!options) return undefined;
   const carried = (npc.inventory ?? []).filter(Boolean).length;
   const sellWhen = options.sellWhen ?? "full";
-  const wantsToSell = sellWhen === "full" ? npc.isInventoryFull() : carried >= sellWhen;
+  /* Waiting on its party's player, it sells what it carries, full or not */
+  const wantsToSell =
+    (partyLeadOf(npc) && hasSomethingToSell(npc)) ||
+    (sellWhen === "full" ? npc.isInventoryFull() : carried >= sellWhen);
   if (!wantsToSell || carried === 0) return undefined;
   let best: NpcSenses["shop"];
   let bestDistance = Infinity;
@@ -203,6 +209,7 @@ function senseShop(npc: Npc): NpcSenses["shop"] {
     if (keeper === npc || keeper.room?.name !== npc.room.name) continue;
     if (!keeper.services?.shop || keeper.state.isDead || !npc.canReach(keeper)) continue;
     if (isAvoiding(npc.avoiding, keeper.id, npc.world.now())) continue;
+    if (!mayRunErrandWith(npc, keeper)) continue;
     const distance = Math.hypot(keeper.x - npc.x, keeper.y - npc.y);
     if (distance < bestDistance) {
       best = { id: keeper.id, x: keeper.x, y: keeper.y };
@@ -210,6 +217,14 @@ function senseShop(npc: Npc): NpcSenses["shop"] {
     }
   }
   return best;
+}
+
+/** Carries something its quests don't keep. */
+function hasSomethingToSell(npc: Npc) {
+  const keep = questKeeps(npc);
+  return (npc.inventory ?? []).some(
+    (item: { key?: string } | null) => item && !keep.includes(item.key ?? ""),
+  );
 }
 
 /** Where it walks to use `door`: a spot on it a path reaches (see `findDoorSpot`). */

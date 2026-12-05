@@ -10,6 +10,14 @@ export function strikesWithWeapon(spell: SpellDefinition) {
   return spell.delivery.type === "swing" || spell.delivery.type === "dash";
 }
 
+/**
+ * Swings the blade in hand, as a plain melee attack or a weapon spell (flame slash) does: a
+ * dual-wielder's charged one swipes both blades (see `isDoubleStrike`).
+ */
+export function swingsBlade(spell: SpellDefinition) {
+  return spell.delivery.type === "swing";
+}
+
 /** Projectiles and dashes go where they are aimed; the rest happen where the caster stands. */
 export function isAimed(spell: SpellDefinition) {
   return spell.delivery.type === "projectile" || spell.delivery.type === "dash";

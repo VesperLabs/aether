@@ -34,7 +34,7 @@ function mergeGroups(stats: Record<string, StatValue>): Record<string, StatValue
 
 export const formatStats = (stats: Record<string, StatValue> = {}) =>
   Object.entries(mergeGroups(stats)).reduce<Record<string, FormattedStat>>((acc, [key, value]) => {
-    // skip these
+    /* A spell's costs show as their own pills (`resourceCosts`), not among its cast lines */
     if (["mpCost", "hpCost"].includes(key)) return acc;
 
     // combine damage min-max into one x - x stat:

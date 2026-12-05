@@ -229,6 +229,8 @@ export interface ServerToClientEvents {
     id: string;
     abilitySlot: number | string;
     castAngle: number;
+    /** A dual-wielder's second swipe of a weapon spell: drawn only, the cast already ended. */
+    isFollowUp?: boolean;
   }) => void;
   /** Something started in flight in the room: a spell on its own. */
   effectStarted: (effect: EffectWire) => void;

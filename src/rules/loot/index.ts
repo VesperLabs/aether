@@ -13,3 +13,4 @@ export {
 export type { GrabOutcome, LootItem, LootSpawn, MapLoot, Rng } from "./rules";
 export { subscribeLoot } from "./system";
 export { goldItem, goldToDrop, isGold } from "./gold";
+export { canTakeLoot, LOOT_OWNER_TIME, splitGold } from "./ownership";

@@ -11,6 +11,7 @@ export {
   getSwingDelay,
   isOutOfCombat,
 } from "./attack";
+export type { CostedAbility } from "./attack";
 export { getChargeTime } from "./charge";
 export {
   getHeldCharge,

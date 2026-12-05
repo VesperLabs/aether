@@ -1,4 +1,4 @@
-import { getAbilityCosts, getHeldCharge, recordSwing } from "@/rules/combat";
+import { canAffordCosts, getAbilityCosts, getHeldCharge, recordSwing } from "@/rules/combat";
 import type { AbilitySlot } from "@/rules/spells";
 import type { ServerCharacter } from "../character";
 import { rollShotPierce } from "../shot-pierce";
@@ -30,6 +30,12 @@ export interface CastRequest {
   target?: SpellTarget;
 }
 
+/** Takes an ability's costs (see `getAbilityCosts`) and tells the room. */
+export function payCosts(character: ServerCharacter, costs: { mp: number; hp: number }) {
+  payCost(character, "mp", costs.mp);
+  payCost(character, "hp", costs.hp);
+}
+
 /** Takes `cost` of a stat (hp, mp) and tells the room. */
 function payCost(character: ServerCharacter, statType: string, cost: number) {
   if (cost <= 0) return;
@@ -58,14 +64,15 @@ export function swing(
     return undefined;
 
   const { stats: _, cast, ...spellDetails } = character.getAttackActionName({ count, abilitySlot });
-  const costs = getAbilityCosts(cast);
+  const costs = getAbilityCosts({ cast });
+  /* A double strike's second swipe pays again: without the mana for it, it doesn't swing */
+  if (charge !== undefined && !canAffordCosts(character.stats, costs)) return undefined;
   /* The charge is timed on the server's clock, from the press it saw to this release */
   const now = character.world.now();
   const swingStats = (count === 2 && character.offHandStats) || character.stats;
   state.swingCharge = charge ?? getHeldCharge(character, count, now, heldMs);
   state.chargeStartedAt = undefined;
-  payCost(character, "mp", costs.mp);
-  payCost(character, "hp", costs.hp);
+  payCosts(character, costs);
 
   character.direction = direction;
   if (castAngle) state.lastAngle = castAngle;
@@ -93,11 +100,11 @@ export function castSpell(
   character: ServerCharacter,
   { abilitySlot, castAngle, charge, isLanding, target }: CastRequest,
 ): boolean {
-  const { spellName, spell, rank, cast } = character.getAbilityDetails(abilitySlot);
+  const ability = character.getAbilityDetails(abilitySlot);
+  const { spellName, spell, rank } = ability;
   if (!rank || !spellName) return false;
   if (!character.canCastSpell(abilitySlot, true, isLanding)) return false;
-  payCost(character, "mp", cast?.mpCost || 0);
-  payCost(character, "hp", cast?.hpCost || 0);
+  payCosts(character, getAbilityCosts({ cast: ability.cast }));
 
   character.dispelBuffsByProperty("dispelBeforeAttack");
   if (spell.vanishes) vanish(character);

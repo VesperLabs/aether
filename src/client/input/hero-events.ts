@@ -18,6 +18,7 @@ import {
   getSpellCooldown,
   isAimed,
   isChargedAbility,
+  swingsBlade,
   type AbilitySlot,
 } from "@/rules/spells";
 import type { Player } from "@/client/views/player";
@@ -202,9 +203,15 @@ export function addGlobalEventListeners(scene: SceneHud) {
     const charge = getHeldCharge(hero, count, now);
     const heldMs = getHeldMs(hero, now);
     hero.doAttack?.({ count, castAngle, direction: hero.direction, abilitySlot, heldMs });
-    /* A charge past a tap with two blades swipes the other one too; the server swings it on its own */
-    if (!abilitySlot && isDoubleStrike(charge, hero)) {
-      const followUp = { count: otherHand(count), castAngle, direction: hero.direction };
+    /* A charge past a tap with two blades swipes the other one too, a weapon spell's too; the
+       server swings it on its own */
+    if (isDoubleStrike(charge, hero) && swingsBlade(hero.getAbilityDetails(abilitySlot).spell)) {
+      const followUp = {
+        count: otherHand(count),
+        castAngle,
+        direction: hero.direction,
+        abilitySlot,
+      };
       hero.scene.time.delayedCall(SWING_MS, () =>
         hero.doAttack?.({ ...followUp, isFollowUp: true }),
       );

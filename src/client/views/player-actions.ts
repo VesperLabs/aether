@@ -105,12 +105,16 @@ export function endCast(player: Player, isLanded = false) {
 }
 
 /** A timed spell fired. The server has charged for it, so this only draws it. */
-export function landCast(player: Player, { abilitySlot, castAngle }: CastArgs) {
+export function landCast(player: Player, args: CastArgs) {
   endCast(player, true);
-  /* Only now, briefly, as it goes off */
+  /* The aim was faced for the whole cast; once it fires the hero is free to turn */
+  drawCastStrike(player, args);
+}
+
+/** Draws a timed spell going off, holding the cast pose briefly as it does. */
+export function drawCastStrike(player: Player, { abilitySlot, castAngle }: CastArgs) {
   holdCastPose(player, CAST_POSE_MS);
   const ability = player.getAbilityDetails(abilitySlot);
-  /* The aim was faced for the whole cast; once it fires the hero is free to turn */
   player.scene.add.existing(new Spell(player.scene, { ...ability, castAngle, caster: player }));
 }
 

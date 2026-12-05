@@ -121,6 +121,27 @@ describe("opt-in behaviors", () => {
     expect(decision.behavior).toBe("loot");
   });
 
+  it("one in a party sells only once its leader has stood still a while", () => {
+    const behaviors = { loot: {}, trade: {}, fight: false as const };
+    const senses = { shop: { id: "keeper", x: 200, y: 0 } };
+    const leader = { x: 20, y: 0 };
+    const decide = (leaderIdle: boolean) =>
+      decideNpcAction(input({ npc: { behaviors }, rest: { senses, leader, leaderIdle } }), never);
+    expect(decide(false).behavior).toBe("follow");
+    expect(decide(true).behavior).toBe("trade");
+  });
+
+  it("one in a party mills about near its leader while they stand still", () => {
+    const behaviors = { fight: false as const };
+    const leader = { x: 20, y: 0 };
+    const decision = decideNpcAction(
+      input({ npc: { behaviors }, rest: { leader, leaderIdle: true } }),
+      () => 0,
+    );
+    expect(decision.behavior).toBe("follow");
+    expect(decision.movement).toMatchObject({ type: "wander" });
+  });
+
   it("goes to a quest keeper in its room before selling, shopping or looting", () => {
     const behaviors = {
       loot: {},

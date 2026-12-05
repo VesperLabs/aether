@@ -60,6 +60,7 @@ function lootForMobKill(
     y: kill.y,
     item,
     npcId: kill.mobId,
+    ownerIds: kill.recipientIds,
   }));
   /* Gold is its own pile, on top of the item cap */
   const gold = rollGoldDrop(

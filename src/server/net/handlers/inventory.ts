@@ -19,11 +19,13 @@ export function grabLoot(
   if (outcome === "inventoryFull") {
     return actor.emit("message", { type: "error", message: "Inventory is full." });
   }
+  if (outcome === "notYours") {
+    return actor.emit("message", { type: "error", message: "That isn't yours yet." });
+  }
   const item = loot?.item;
   if (outcome === "ignore" || !loot?.grabMessage || !item) return;
-  if (outcome === "gold") {
-    return sendItemMessage(actor, "reward", `Found ${Number(item.amount) || 0} gold`, []);
-  }
+  /* Gold is announced to everyone who got a share (`loot-messages.ts`) */
+  if (outcome === "gold") return;
   sendItemMessage(actor, "reward", `Found ${itemCount(item, Number(item.amount) || 1)}`, [item]);
 }
 

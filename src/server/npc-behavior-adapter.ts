@@ -1,6 +1,7 @@
 import { getSenses, homeAwayFromSpawn } from "./npc-opt-in";
 import type { ServerCharacter } from "./character";
 import { findCharacter } from "./find-character";
+import { isPartyLeadIdle } from "./party-lead-idle";
 import type { Npc } from "./npc";
 import { getRoomIndex } from "./room-index";
 import { isAlly } from "./allegiance-adapter";
@@ -120,6 +121,7 @@ export function buildNpcBehaviorInput(
     nearestPlayer,
     threatTarget: toPlayerView(findCharacter(world, npc.threatTargetId())),
     leader: npc.findLeader(),
+    leaderIdle: isPartyLeadIdle(npc),
     hasClearShot: shootsOverWalls(npc)
       ? undefined
       : (target) => hasLineOfSight(room.map.grid, npc, target),

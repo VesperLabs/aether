@@ -1,6 +1,6 @@
 import { findSpell, type SpellDefinition } from "@/content";
 import type { StatBag } from "@/rules/stats";
-import { getChargeTime } from "@/rules/combat";
+import { canAffordCosts, getAbilityCosts, getChargeTime } from "@/rules/combat";
 import { getSpell, strikesWithWeapon } from "./shape";
 
 /** When each spell was last cast, plus `global` for the shared cast delay. */
@@ -152,10 +152,7 @@ export function canCastSpell(input: CanCastInput): CanCastResult {
   ) {
     return { allowed: false };
   }
-  const mpCost = ability?.cast?.mpCost || 0;
-  const hpCost = ability?.cast?.hpCost || 0;
-
-  const allowed = stats?.mp >= mpCost && stats?.hp > hpCost;
+  const allowed = canAffordCosts(stats, getAbilityCosts(ability));
 
   /* Only a cast that goes ahead starts the cooldowns; one refused for its cost must not */
   let castTimes: LastCast | undefined;

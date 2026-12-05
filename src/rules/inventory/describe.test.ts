@@ -12,7 +12,7 @@ describe("describeItem", () => {
     const d = describeItem({
       name: "Sword",
       base: "short-sword",
-      stats: { minAttackDamage: 2, maxAttackDamage: 5, hp: 10, mpCost: 3 },
+      stats: { minAttackDamage: 2, maxAttackDamage: 5, hp: 10 },
       percentStats: { vitality: 5 },
     });
     expect(d.kind).toBe("short sword");
@@ -22,6 +22,10 @@ describe("describeItem", () => {
       { label: "hp", value: "+10" },
       { label: "vitality", value: "+5%" },
     ]);
+  });
+
+  it("shows a spell's costs, which come with how it casts", () => {
+    const d = describeItem({ base: "fireball", cast: { mpCost: 3, castTime: 800 } });
     expect(d.resourceCosts).toEqual([{ resource: "mp", amount: 3 }]);
   });
 

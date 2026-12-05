@@ -77,8 +77,14 @@ export function canAffordCosts(
   return (stats?.mp ?? 0) >= (costs.mp ?? 0) && (stats?.hp ?? 0) > (costs.hp ?? 0);
 }
 
-/** What an attack's ability costs. Missing costs are 0. */
-export function getAbilityCosts(cast: { mpCost?: number; hpCost?: number } | null | undefined) {
+/** The part of an ability its costs come from: how it casts, never its stats. */
+export interface CostedAbility {
+  cast?: { mpCost?: number; hpCost?: number } | null;
+}
+
+/** What an ability (a spell, a ball) costs to use, from its `cast`. Missing costs are 0. */
+export function getAbilityCosts(ability: CostedAbility | null | undefined) {
+  const cast = ability?.cast;
   return { mp: cast?.mpCost || 0, hp: cast?.hpCost || 0 };
 }
 

@@ -3,7 +3,7 @@ import { Box, Flex, Slider, Text } from "@/ui";
 import { useAppContext } from "@/client/hud/app/context";
 import { useAudioToggle, useVolumeSetting } from "@/client/hud/settings/use-audio-settings";
 import type { SceneMain } from "@/client/scenes/main-scene";
-import { DISC_SIZE, DiscButton, GLASS_PILL } from "@/client/hud/app/glass-disc";
+import { DISC_SIZE, DiscButton, PANE_PILL } from "@/client/hud/app/pane-disc";
 import { MarqueeText } from "./marquee-text";
 
 interface NowPlaying {
@@ -90,7 +90,7 @@ const VolumeIcon = ({ muted }: { muted: boolean }) => (
 );
 
 /**
- * Glass disc with a bouncing equalizer, in the top right bar. Clicking it opens the track, time,
+ * Pane disc with a bouncing equalizer, in the top right bar. Clicking it opens the track, time,
  * volume and a play/stop button.
  */
 export const MusicPlayer = () => {
@@ -118,7 +118,7 @@ export const MusicPlayer = () => {
         alignItems: "center",
         flexDirection: "row-reverse",
         gap: 2,
-        ...GLASS_PILL,
+        ...PANE_PILL,
         fontSize: 0,
         maxWidth: expanded ? 226 : DISC_SIZE,
         overflow: "hidden",

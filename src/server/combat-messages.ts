@@ -24,9 +24,17 @@ export function subscribeCombatMessages(bus: GameEventBus, io: GameIo) {
     bus.on("characterCastCancelled", ({ characterId, roomName }) => {
       io.to(roomName).emit("characterCastCancelled", { id: characterId });
     }),
-    bus.on("characterCastLanded", ({ characterId, roomName, abilitySlot, castAngle }) => {
-      io.to(roomName).emit("characterCastLanded", { id: characterId, abilitySlot, castAngle });
-    }),
+    bus.on(
+      "characterCastLanded",
+      ({ characterId, roomName, abilitySlot, castAngle, isFollowUp }) => {
+        io.to(roomName).emit("characterCastLanded", {
+          id: characterId,
+          abilitySlot,
+          castAngle,
+          isFollowUp,
+        });
+      },
+    ),
     bus.on("characterStatChanged", ({ characterId, roomName, type, amount }) => {
       io.to(roomName).emit("characterStatChanged", { id: characterId, type, amount });
     }),

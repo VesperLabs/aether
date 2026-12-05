@@ -54,7 +54,7 @@ function isWorthCasting(input: AbilityChoiceInput, spell: NpcAbility | null | un
   if (!budget || !stats || !getSpellBand(spell?.base) || isWeaponStrike(spell?.base)) return true;
   const damage = spellDamageOn(spell?.effects, budget);
   if (damage <= budget.attackDamage) return false;
-  const mpCost = getAbilityCosts(spell?.cast).mp ?? 0;
+  const mpCost = getAbilityCosts(spell).mp ?? 0;
   return !mpCost || (stats.mp ?? 0) - mpCost >= budget.mpReserve;
 }
 
@@ -75,7 +75,7 @@ function isSpellCastable(input: AbilityChoiceInput, spell: NpcAbility | null | u
 
 /** Whether it has the mp and hp the spell costs, by the rule players are held to. */
 function canAfford(input: AbilityChoiceInput, spell: NpcAbility | null | undefined) {
-  const costs = getAbilityCosts(spell?.cast);
+  const costs = getAbilityCosts(spell);
   if (!input.stats || (!costs.mp && !costs.hp)) return true;
   return canAffordCosts(input.stats, costs);
 }

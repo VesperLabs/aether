@@ -38,6 +38,7 @@ describe("subscribeLoot", () => {
       y: 20,
       item: { id: "sword", rarity: "common" },
       npcId: "m1",
+      ownerIds: ["p1"],
     });
   });
 

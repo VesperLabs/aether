@@ -13,7 +13,7 @@ import { SkyDisc } from "@/client/hud/sky-disc/sky-disc";
 /** Gap between the bar and the minimap's left edge. */
 const MINIMAP_GAP = 6;
 
-/** The row of glass discs beside the minimap's top left: the sky (season and time), net stats, then music. */
+/** The row of pane discs beside the minimap's top left: the sky (season and time), net stats, then music. */
 export const TopRightBar = () => {
   const { userSettings, zoom } = useAppContext();
   const scale = isMobile ? 1 : Number(zoom) || 1;

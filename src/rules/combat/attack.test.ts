@@ -189,7 +189,7 @@ describe("death", () => {
 describe("getAbilityCosts", () => {
   it("treats missing costs as 0 instead of NaN", () => {
     expect(getAbilityCosts(undefined)).toEqual({ mp: 0, hp: 0 });
-    expect(getAbilityCosts({ mpCost: 3 })).toEqual({ mp: 3, hp: 0 });
+    expect(getAbilityCosts({ cast: { mpCost: 3 } })).toEqual({ mp: 3, hp: 0 });
   });
 });
 

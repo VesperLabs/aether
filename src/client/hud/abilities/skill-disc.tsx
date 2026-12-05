@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { Box, GLASS_WASH_LAYER, Text } from "@/ui";
+import { Box, PANE_WASH_LAYER, Text } from "@/ui";
 
 export interface ResourceCosts {
   hp?: number;
@@ -20,23 +20,19 @@ const PILL_HEIGHT = 14;
 /** A pill is this wide for one digit and grows by `DIGIT_WIDTH` for each more. */
 const PILL_MIN_WIDTH = 14;
 const DIGIT_WIDTH = 6;
-/** How far the glass may reach past the button's box, so pills on the rim fit inside it. */
-const GLASS_PAD = 12;
+/** How far the disc may reach past the button's box, so pills on the rim fit inside it. */
+const DISC_PAD = 12;
 
 /** The costs worth showing, in rim order (lowest first). */
 function getShownCosts(costs: ResourceCosts) {
   return COST_COLORS.filter(([key]) => (costs[key] ?? 0) > 0);
 }
 
-export function hasCosts(costs: ResourceCosts | undefined) {
-  return !!costs && getShownCosts(costs).length > 0;
-}
-
 interface Pill {
   key: string;
   color: string;
   amount: number;
-  /** Centre, in the glass's frame. */
+  /** Centre, in the disc's frame. */
   x: number;
   y: number;
   width: number;
@@ -47,17 +43,17 @@ interface Pill {
 interface Layout {
   width: number;
   height: number;
-  /** The glass outline: the button's circle and every pill as one shape, as an SVG mask. */
+  /** The fill: the button's circle and every pill as one shape, as an SVG mask. */
   mask: string;
   pills: Pill[];
 }
 
 function layOut(costs: ResourceCosts, buttonWidth: number, buttonHeight: number): Layout {
   const shown = getShownCosts(costs);
-  const width = buttonWidth + GLASS_PAD * 2;
-  const height = buttonHeight + GLASS_PAD * 2;
-  const cx = GLASS_PAD + buttonWidth / 2;
-  const cy = GLASS_PAD + buttonHeight / 2;
+  const width = buttonWidth + DISC_PAD * 2;
+  const height = buttonHeight + DISC_PAD * 2;
+  const cx = DISC_PAD + buttonWidth / 2;
+  const cy = DISC_PAD + buttonHeight / 2;
   const r = Math.min(buttonWidth, buttonHeight) / 2;
   /* Spread evenly by arc length; the first pill is the lowest, the last nearest the top */
   const step = PILL_SPACING / r;
@@ -81,18 +77,18 @@ function layOut(costs: ResourceCosts, buttonWidth: number, buttonHeight: number)
       (p) =>
         `<rect x="${p.x - p.width / 2}" y="${p.y - PILL_HEIGHT / 2}" width="${p.width}" height="${PILL_HEIGHT}" rx="${PILL_HEIGHT / 2}" transform="rotate(${p.turn} ${p.x} ${p.y})"/>`,
     ),
-  ];
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">${shapes.join("")}</svg>`;
+  ].join("");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">${shapes}</svg>`;
   return { width, height, mask: `url("data:image/svg+xml,${encodeURIComponent(svg)}")`, pills };
 }
 
 /**
- * The glass of a skill button with costs: the round button and a pill per cost on its top-right
- * rim, drawn as one shape so they read as fused. The button turns its own background off when it
- * has costs (see `SkillButton`). Sized from the real button (layout sizes, so the HUD's zoom
- * transform doesn't throw it off).
+ * The pane of every skill button: a flat dark disc like every HUD pane (see `pane.ts`), with no
+ * edge, and a pill per cost on its top-right rim, drawn as one shape so they read
+ * as fused. With no costs it is just the disc, so every skill button looks the same. Sized from the
+ * real button (layout sizes, so the HUD's zoom transform doesn't throw it off).
  */
-export const CostBadge = ({ costs }: { costs: ResourceCosts }) => {
+export const SkillDisc = ({ costs = {} }: { costs?: ResourceCosts }) => {
   const ref = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
   useLayoutEffect(() => {
@@ -104,15 +100,15 @@ export const CostBadge = ({ costs }: { costs: ResourceCosts }) => {
     observer.observe(button);
     return () => observer.disconnect();
   }, []);
-  const layout = size && hasCosts(costs) ? layOut(costs, size.width, size.height) : null;
+  const layout = size ? layOut(costs, size.width, size.height) : null;
 
   return (
     <Box
       ref={ref}
       sx={{
         position: "absolute",
-        left: -GLASS_PAD,
-        top: -GLASS_PAD,
+        left: -DISC_PAD,
+        top: -DISC_PAD,
         width: layout?.width ?? 0,
         height: layout?.height ?? 0,
         zIndex: -2,
@@ -125,9 +121,8 @@ export const CostBadge = ({ costs }: { costs: ResourceCosts }) => {
             sx={{
               position: "absolute",
               inset: 0,
-              /* Same glass as a plain skill button */
-              backgroundColor: "shadow.50",
-              backgroundImage: GLASS_WASH_LAYER,
+              bg: "shadow.50",
+              backgroundImage: PANE_WASH_LAYER,
               maskImage: layout.mask,
               maskSize: "100% 100%",
             }}
@@ -143,7 +138,7 @@ export const CostBadge = ({ costs }: { costs: ResourceCosts }) => {
                 fontSize: 0,
                 lineHeight: 1,
                 color: p.color,
-                textShadow: "0 0 2px #000, 0 0 2px #000",
+                textShadow: "1px 1px 0 #000",
               }}
             >
               {p.amount}

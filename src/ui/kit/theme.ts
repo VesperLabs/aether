@@ -1,5 +1,4 @@
 import tColors from "./colors-tailwind.json";
-import { GLASS_EDGE, GLASS_WASH_LAYER } from "./glass";
 
 /**
  * The one text size for every control: inputs, dropdowns, buttons and button groups. With the
@@ -124,10 +123,8 @@ export const theme = {
     skill: {
       variant: "buttons.default",
       opacity: 1,
-      /* As dark as an open menu: the menu bar's tint under the menu's own */
-      backgroundColor: "shadow.50",
-      backgroundImage: GLASS_WASH_LAYER,
-      boxShadow: GLASS_EDGE,
+      /* Its pane is a SkillDisc, drawn as one shape with any cost pills on its rim */
+      bg: "transparent",
       borderRadius: "100%",
     },
     header: {
