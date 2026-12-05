@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.91.2](https://github.com/VesperLabs/aether/compare/v0.91.1...v0.91.2) (2026-12-05)
+
+
+### Bug Fixes
+
+* party works across rooms, adventurers keep up and go home ([#490](https://github.com/VesperLabs/aether/issues/490)) ([8ac7ab1](https://github.com/VesperLabs/aether/commit/8ac7ab17f7a1eb21cb47bcf213a19edcc584884b))
+
 ## [0.91.1](https://github.com/VesperLabs/aether/compare/v0.91.0...v0.91.1) (2026-12-05)
 
 
