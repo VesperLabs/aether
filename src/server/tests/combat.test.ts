@@ -293,6 +293,8 @@ describe("casting spells", () => {
     const { socket, world, player, events } = await login("mage");
     const { mob, place } = weakMobNear(world, player, { x: 40, y: 0 });
     mob.stats.hp = mob.stats.maxHp = 100000;
+    /* Standing still: a mob that wanders or closes in steps out of the bolt's line, and it never lands */
+    mob.behaviors = { fight: false, wander: false };
     player.stats.critChance = 0;
     player.state.lastAngle = 0;
     const hitFor = async (holdMs: number) => {
