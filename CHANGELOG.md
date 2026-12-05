@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.89.0](https://github.com/VesperLabs/aether/compare/v0.88.0...v0.89.0) (2026-12-05)
+
+
+### Features
+
+* adventurers choose their weapons and fight with spells that beat their swing ([#479](https://github.com/VesperLabs/aether/issues/479)) ([042a0c9](https://github.com/VesperLabs/aether/commit/042a0c9b26d7fa38d4112b1d8c3bcfdc970fd6ce))
+
 ## [0.88.0](https://github.com/VesperLabs/aether/compare/v0.87.0...v0.88.0) (2026-12-04)
 
 
