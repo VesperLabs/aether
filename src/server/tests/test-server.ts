@@ -33,6 +33,15 @@ export interface TestServer {
     done: () => boolean,
     options?: { step?: () => void; everyMs?: number; maxMs?: number },
   ): Promise<void>;
+  /**
+   * Brings a dead NPC back through the game's own respawn, without waiting out its respawn time:
+   * its death is backdated by that time, then the world runs until it is up. Waiting it out is
+   * many seconds of game time that only the waiting tests.
+   */
+  respawn(
+    socket: Socket,
+    npc: { state: { isDead?: boolean; deadTime: number }; respawnTime: number },
+  ): Promise<void>;
   close(): void;
 }
 
@@ -85,6 +94,10 @@ export async function startTestServer(): Promise<TestServer> {
         step?.();
         await server.run(socket, everyMs);
       }
+    },
+    async respawn(socket, npc) {
+      npc.state.deadTime = clock.now() - npc.respawnTime;
+      await server.until(socket, () => !npc.state.isDead, { maxMs: 1000 });
     },
     close() {
       sockets.forEach((socket) => socket.disconnect());

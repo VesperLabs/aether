@@ -1,18 +1,16 @@
 // @vitest-environment node
-import { afterAll, beforeAll, describe, expect, it, onTestFinished } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ItemBuilder } from "@/content";
 import { nextDoorToward } from "@/rules/movement";
-import { acceptQuest, moveCharacterToRoom } from "../actions";
 import { spawnLoot } from "../loot-adapter";
 import { checkBehaviorNeeds, growFromKills } from "../npc-opt-in";
 import { equipUpgrades } from "../npc-equip";
 import { isAlly } from "../allegiance-adapter";
-import { senseQuest } from "../npc-quests";
-import { performNpcAction } from "../npc-intents";
 import { createServerDice } from "../server-dice";
 import { once, startTestServer, TEST_SEED, type TestServer } from "./test-server";
+import { optedIn as optIn } from "./opted-in";
 
-/** NPCs that opt into looting, trading, travelling and growing, in a real world. */
+/** NPCs that opt into looting, trading, travelling, growing and equipping, in a real world. */
 let server: TestServer;
 
 type Anything = any;
@@ -25,20 +23,8 @@ beforeAll(async () => {
 
 afterAll(() => server?.close());
 
-/** A peaceful NPC in `roomName` (the player's, by default) with these behaviors, the player watching from afar. */
-async function optedIn(behaviors: Record<string, unknown>, roomName?: string) {
-  const { socket, world, player } = await server.login("warrior");
-  const room = roomName ?? player.roomName;
-  if (room !== player.roomName) moveCharacterToRoom(player, room, { x: player.x, y: player.y });
-  /* A mob that walks about all day: not a keeper, a pet, or a critter that goes away at times */
-  const candidates = Object.values<Anything>(world.npcs).filter(
-    (n) => n.room?.name === room && !n.state.isDead && !n.talks && !n.state.ownerId,
-  );
-  const npc = candidates.find((n) => n.aggressive) ?? candidates[0];
-  npc.behaviors = { fight: false, wander: false, ...behaviors };
-  player.stats.hp = player.stats.maxHp = 100000;
-  return { socket, world, player, npc };
-}
+const optedIn = (behaviors: Record<string, unknown>, roomName?: string) =>
+  optIn(server, behaviors, roomName);
 
 describe("opt-in behaviors", () => {
   it("a looter walks to a drop and picks it up", async () => {
@@ -87,73 +73,6 @@ describe("opt-in behaviors", () => {
     npc.state.deadTime = -Infinity;
     npc.tryRespawn();
     expect(npc.baseStats.level).toBe(level);
-  });
-
-  it("a hunter goes after a mob on sight, and the mob fights back", async () => {
-    const { socket, world, npc } = await optedIn({ hunt: {}, fight: {} });
-    const prey = Object.values<Anything>(world.npcs).find(
-      (n) =>
-        n !== npc &&
-        n.room?.name === npc.room.name &&
-        !n.state.isDead &&
-        !n.talks &&
-        n.behaviors?.fight !== false,
-    );
-    Object.assign(prey, { x: npc.x + 40, y: npc.y });
-    /* Every other mob keeps out of it: ones that attack on sight would join in */
-    const others = Object.values<Anything>(world.npcs).filter(
-      (other) => other !== npc && other !== prey && !other.talks,
-    );
-    const kept = others.map((other) => other.behaviors);
-    for (const other of others) other.behaviors = { fight: false };
-    onTestFinished(() => others.forEach((other, i) => (other.behaviors = kept[i])));
-    prey.stats.hp = prey.stats.maxHp = 100000;
-    npc.stats.hp = npc.stats.maxHp = 100000;
-    await server.until(socket, () => prey.stats.hp < 100000, { maxMs: 20000 });
-    expect(npc.threatTargetId()).toBe(prey.id);
-    await server.until(socket, () => prey.threatTargetId() === npc.id, { maxMs: 5000 });
-  });
-
-  it("a hunter's kill drops loot like a player's, and it doesn't walk home after", async () => {
-    const { socket, world, npc } = await optedIn({ hunt: {}, fight: {} });
-    const prey = Object.values<Anything>(world.npcs).find(
-      (n) =>
-        n !== npc &&
-        n.room?.name === npc.room.name &&
-        !n.state.isDead &&
-        !n.talks &&
-        n.behaviors?.fight !== false,
-    );
-    Object.assign(prey, { x: npc.x + 30, y: npc.y });
-    Object.assign(prey.stats, { hp: 1, dodgeChance: 0, blockChance: 0 });
-    npc.stats.hp = npc.stats.maxHp = 100000;
-    const kills: Anything[] = [];
-    world.events.on("mobKilled", (kill: Anything) => kill.mobId === prey.id && kills.push(kill));
-    await server.until(socket, () => prey.state.isDead, { maxMs: 20000 });
-    expect(kills).toEqual([expect.objectContaining({ killerId: npc.id })]);
-    await server.run(socket, 500);
-    expect(npc.state.isResetting).toBeFalsy();
-  });
-
-  it("a hurt hunter rests until it has healed before it hunts again", async () => {
-    const { socket, world, npc } = await optedIn({ hunt: { restBelow: 0.5, restUntil: 0.9 } });
-    const prey = Object.values<Anything>(world.npcs).find(
-      (n) =>
-        n !== npc &&
-        n.room?.name === npc.room.name &&
-        !n.state.isDead &&
-        !n.talks &&
-        n.behaviors?.fight !== false,
-    );
-    Object.assign(prey, { x: npc.x + 40, y: npc.y });
-    npc.stats.hp = Math.floor(npc.stats.maxHp * 0.3);
-    await server.run(socket, 1000);
-    expect(npc.state.behavior).toBe("recover");
-    expect(npc.threatTargetId()).toBeFalsy();
-    /* Healed past `restUntil`: back to the hunt, after whichever mob is nearest */
-    npc.stats.hp = npc.stats.maxHp;
-    Object.assign(prey, { x: npc.x + 40, y: npc.y });
-    await server.until(socket, () => !!npc.threatTargetId(), { maxMs: 5000 });
   });
 
   it("an NPC that equips puts on stronger gear it carries, and keeps what's better on", async () => {
@@ -213,80 +132,6 @@ describe("opt-in behaviors", () => {
     expect(piles.map((l) => l.item.amount)).toEqual(expect.arrayContaining([10, 5]));
   });
 
-  it("a quester takes a kill quest from a keeper, and turns it in once its kills are done", async () => {
-    const isBounty = (q: Anything) =>
-      q?.objectives?.length && q.objectives.every((o: Anything) => o.type === "bounty");
-    const keeper = Object.values<Anything>(server.world.npcs).find((n) =>
-      n.services?.quests?.some(isBounty),
-    );
-    /* Its hunt reaches nowhere, so the keeper's mobs don't keep it busy */
-    const { socket, npc } = await optedIn({ hunt: { range: 1 }, quest: {} }, keeper.room.name);
-    npc.baseStats.level = 99;
-    npc.calculateStats();
-    Object.assign(npc, { x: keeper.x + 30, y: keeper.y });
-    await server.until(socket, () => npc.quests.length > 0, { maxMs: 30000 });
-    const quest = server.world.quests[npc.quests[0].questId];
-    expect(isBounty(quest)).toBe(true);
-    const goldBefore = npc.gold;
-    for (const { monster, amount } of quest.objectives) {
-      for (let i = 0; i < amount; i++) npc.addNpcKill(monster);
-    }
-    Object.assign(npc, { x: keeper.x + 30, y: keeper.y });
-    await server.until(socket, () => npc.quests[0].isCompleted, { maxMs: 30000 });
-    expect(npc.gold).toBeGreaterThanOrEqual(goldBefore);
-  });
-
-  it("a quester with nothing to take heads for a map that suits its level", async () => {
-    const { npc } = await optedIn({ hunt: { range: 1 }, quest: {} }, "wildwood");
-    /* Every quest done already, so only the zones are left to choose from */
-    npc.quests = Object.keys(server.world.quests).map((questId) => ({
-      questId,
-      isCompleted: true,
-    }));
-    const at = (level: number) => {
-      npc.baseStats.level = level;
-      npc.calculateStats();
-      return senseQuest(npc);
-    };
-    /* The wildwood's mobs are level 1: a newcomer stays; at 10 it heads for the foothills */
-    expect(at(1)).toMatchObject({ settled: true });
-    expect(at(10)).toMatchObject({ headTo: "foothills" });
-  });
-
-  it("a quester with a quest unfinished stays put rather than wander off its route", async () => {
-    const { npc } = await optedIn({ hunt: { range: 1 }, quest: {}, travel: { route: "roam" } });
-    const questId = Object.keys(server.world.quests)[0];
-    npc.quests = [{ questId, isCompleted: false }];
-    expect(senseQuest(npc)).toMatchObject({ settled: true });
-  });
-
-  it("a hunter leaves a mob in a pack alone and goes after a lonely one", async () => {
-    const { socket, world, npc } = await optedIn({ hunt: { maxCrowd: 1 }, fight: {} });
-    const mobs = Object.values<Anything>(world.npcs).filter(
-      (n) =>
-        n !== npc &&
-        n.room?.name === npc.room.name &&
-        !n.state.isDead &&
-        !n.talks &&
-        n.behaviors?.fight !== false &&
-        !n.behaviors?.hunt,
-    );
-    const [packed, friend1, friend2, lonely] = mobs;
-    for (const mob of [packed, friend1, friend2]) mob.behaviors = { fight: { starts: "onSight" } };
-    /* A pack of three close by, a lone one further off */
-    Object.assign(packed, { x: npc.x + 60, y: npc.y });
-    Object.assign(friend1, { x: npc.x + 70, y: npc.y + 20 });
-    Object.assign(friend2, { x: npc.x + 70, y: npc.y - 20 });
-    Object.assign(lonely, { x: npc.x - 120, y: npc.y });
-    /* Every other mob in the room keeps out of it */
-    for (const mob of mobs.slice(4)) mob.behaviors = { fight: false };
-    npc.threat = {};
-    /* Whole, so it isn't resting from an earlier fight */
-    npc.stats.hp = npc.stats.maxHp;
-    await server.until(socket, () => !!npc.threatTargetId(), { maxMs: 3000 });
-    expect(npc.threatTargetId()).toBe(lonely.id);
-  });
-
   it("an adventurer invited to your party joins at once, and goes its way when the party ends", async () => {
     const { socket, player, world, npc } = await optedIn({
       hunt: {},
@@ -296,6 +141,8 @@ describe("opt-in behaviors", () => {
     });
     /* Set as an adventurer spawns; this one was given its behaviors after */
     npc.state.joinsParty = true;
+    /* Beside the player, as anyone they invite is: one across walls it can't walk round follows no one */
+    Object.assign(npc, { x: player.x, y: player.y });
     const joined = once(socket, "partyUpdate");
     socket.emit("inviteToParty", npc.id);
     await joined;
@@ -312,35 +159,6 @@ describe("opt-in behaviors", () => {
     expect(npc.partyId).toBeFalsy();
     expect(npc.findLeader()).toBeFalsy();
     expect(npc.behaviors.quest).toBeTruthy();
-  });
-
-  it("an item quest has it hunt what drops the item, and keep the item", async () => {
-    const { npc } = await optedIn({ hunt: {}, quest: {} });
-    npc.quests = [];
-    acceptQuest(npc, "crab-claws");
-    const plan = senseQuest(npc);
-    expect(plan.keep).toEqual(["crabClaw"]);
-    expect(plan.prey).toContain("crab");
-  });
-
-  it("a talk quest is done by walking up to the keeper it names", async () => {
-    const keeper = Object.values<Anything>(server.world.npcs).find((n) => n.name === "tudwick");
-    const { npc } = await optedIn({ hunt: { range: 1 }, quest: {} }, keeper.room.name);
-    npc.quests = [];
-    acceptQuest(npc, "find-tudwick");
-    Object.assign(npc, { x: keeper.x + 30, y: keeper.y });
-    const plan = senseQuest(npc);
-    expect(plan.giver).toMatchObject({ id: keeper.id, intent: "talk" });
-    const talk = { type: "talkTo", npcId: keeper.id } as const;
-    const quest = server.world.quests["find-tudwick"];
-    /* It takes a moment, the keeper turned to it, as with a player */
-    performNpcAction(npc, talk, undefined);
-    expect(npc.getPlayerQuestStatus(quest).isReady).toBe(false);
-    expect(keeper.talkingIds).toContain(npc.id);
-    npc.errand.doneAt = server.world.now();
-    performNpcAction(npc, talk, undefined);
-    expect(npc.getPlayerQuestStatus(quest).isReady).toBe(true);
-    expect(keeper.talkingIds).not.toContain(npc.id);
   });
 
   it("refuses an NPC that trades without looting", () => {

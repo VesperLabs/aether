@@ -33,7 +33,7 @@ describe("adventurer respawn", () => {
     npc.setDead();
     expect(npc.talkingIds).toEqual([]);
     expect(keeper.talkingIds).not.toContain(npc.id);
-    await server.until(socket, () => !npc.state.isDead, { maxMs: 600_000, everyMs: 1000 });
+    await server.respawn(socket, npc);
     const start = { x: npc.x, y: npc.y };
     await server.run(socket, 20_000);
     expect(Math.hypot(npc.x - start.x, npc.y - start.y)).toBeGreaterThan(50);
