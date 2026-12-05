@@ -21,6 +21,7 @@ import { updateStormStrength } from "./storm-strength";
 import { updatePrecipitation } from "./precipitation";
 import { updateRainSplashes } from "./rain-splashes";
 import { animateMinimap, createMinimap, updateMinimap } from "./minimap";
+import { checkHeroArea } from "./area-changed";
 
 /** A remote player close enough to the hero to video chat with. */
 export interface NearbyPlayer {
@@ -135,6 +136,7 @@ export class SceneMain extends Phaser.Scene {
       enableDoors(this);
       updateMinimap(this);
       checkProximities(this, time);
+      checkHeroArea(hero.x, hero.y);
     }
 
     updateDaylight(this);

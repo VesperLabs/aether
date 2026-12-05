@@ -13,6 +13,8 @@ export interface TiledObject {
   y: number;
   width?: number;
   height?: number;
+  /** A polygon's corners, relative to `x` and `y`. */
+  polygon?: Array<{ x: number; y: number }>;
   properties?: TiledProperty[];
 }
 
