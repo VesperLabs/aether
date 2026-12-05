@@ -97,6 +97,11 @@ export interface ActorDefinition {
    * player does (adventurers). `charClass` is then only what the wiki shows.
    */
   readonly randomClass?: boolean;
+  /**
+   * Starts with a new player's stats instead of a monster's, and dies like one: no loot table or
+   * world drop, only a share of the gold it carries (adventurers).
+   */
+  readonly playerLike?: boolean;
   readonly profile: MobProfile;
   readonly baseStats: { readonly level: number } & { readonly [K in StatName]?: number };
   readonly abilities?: MobAbilities;

@@ -1,4 +1,4 @@
-export { runRegen } from "./regen";
+export { catchUpRegen, runRegen } from "./regen";
 export type { RegenTimers } from "./regen";
 export {
   addBuffBonuses,

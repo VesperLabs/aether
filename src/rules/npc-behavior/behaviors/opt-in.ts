@@ -18,8 +18,11 @@ function walkTo(input: BehaviorContext["input"], to: Point): NpcMovement {
   return { type: "walkTo", to, pathed: !input.canTravel || !input.canTravel(to) };
 }
 
-/** Close enough to a drop to call it underfoot, px from its middle. */
-const ON_DROP_RANGE = 3;
+/**
+ * Close enough to a drop to pick it up, px from its middle: a short step, not to the pixel. Nudged
+ * apart from others near it (a party at its leader's feet), it would jitter round the exact spot.
+ */
+const ON_DROP_RANGE = 12;
 const isOnDrop = (npc: Point, drop: Point) =>
   Math.hypot(drop.x - npc.x, drop.y - npc.y) <= ON_DROP_RANGE;
 

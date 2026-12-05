@@ -162,7 +162,25 @@ describe("opt-in behaviors", () => {
     expect(npc.equipment.armor.key).toBe("leatherCoat");
   });
 
-  it("an NPC that equips fills a bare slot, but never an empty hand", async () => {
+  it("an NPC that equips puts plate over a robe of the same tier and worth", async () => {
+    const { npc } = await optedIn({ loot: {}, equip: {} });
+    npc.equipment.armor = ItemBuilder.buildItem(dice, "linenRobe");
+    Object.assign(npc.stats, { strength: 999 });
+    npc.inventory = [ItemBuilder.buildItem(dice, "copperPlate")];
+    equipUpgrades(npc);
+    expect(npc.equipment.armor.key).toBe("copperPlate");
+  });
+
+  it("an NPC that equips sockets the cards it carries into what it holds", async () => {
+    const { npc } = await optedIn({ loot: {}, equip: {} });
+    npc.equipment.handRight = ItemBuilder.buildItem(dice, { key: "sword", slots: 2 });
+    npc.inventory = [ItemBuilder.buildItem(dice, "hornetCard", 3)];
+    equipUpgrades(npc);
+    expect(npc.equipment.handRight.mods).toEqual(["sharp", "sharp"]);
+    expect(npc.inventory[0]?.amount).toBe(1);
+  });
+
+  it("an NPC that equips fills a bare slot, empty hands too", async () => {
     const { npc } = await optedIn({ loot: {}, equip: {} });
     delete npc.equipment.boots;
     npc.equipment.handRight = null;
@@ -173,7 +191,7 @@ describe("opt-in behaviors", () => {
     Object.assign(npc.stats, { dexterity: 999, strength: 999 });
     equipUpgrades(npc);
     expect(npc.equipment.boots?.key).toBe("rawhideBoots");
-    expect(npc.equipment.handRight).toBeFalsy();
+    expect(npc.equipment.handRight?.key).toBe("sword");
   });
 
   it("anyone who dies drops a tenth of their gold where they fell", async () => {

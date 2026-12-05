@@ -56,3 +56,6 @@ export {
 export type { ErrandStreak, ErrandType, PendingErrand } from "./errand";
 export { approachLoot, type LootApproach } from "./loot-reach";
 export { STALL_PATH_MS, trackWalk, type WalkProgress } from "./stall";
+export { narrate, type NpcBusyWith } from "./narration";
+export { gearScore } from "./gear-score";
+export { chooseLoadout, handStrength, HAND_STYLES, type HandItem, type HandStyle } from "./loadout";

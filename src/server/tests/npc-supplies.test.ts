@@ -84,7 +84,11 @@ describe("adventurer supplies", () => {
     npc.gold = price;
     expect(senseGear(npc)).toBeUndefined();
     npc.gold = price * 2;
-    expect(senseGear(npc)).toMatchObject({ id: keeper.id, slot });
+    /* The best piece it'd wear on any shelf in the room: by its stats, never its price */
+    const pick = senseGear(npc);
+    const seller = server.world.npcs[pick!.id] as Anything;
+    expect(seller.room.name).toBe(npc.room.name);
+    expect(seller.services.shop[pick!.slot].item.cost).toBeLessThanOrEqual(npc.gold);
   });
 
   it("learns spells of its class: a new one into a free slot, a stronger one over its own", async () => {

@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { buffIcon } from "@/content";
+import { bubbleIconKeys } from "@/content";
 import { getTrimmedFrame } from "./trimmed-frame";
 const Sprite = Phaser.GameObjects.Sprite;
 type Sprite = Phaser.GameObjects.Sprite;
@@ -13,14 +13,14 @@ const MAX_WORD = 20;
 /** A buff icon in a message, in bubble pixels: spell art is 32px. */
 const ICON_SIZE = 24;
 const LINE_GAP = 2;
-/** `&poison` in a message draws the poison icon; anything else after `&` stays text. */
+/** `&poison` or `&coin` in a message draws that icon; an unknown code stays text. */
 const ICON_CODE = /^&([A-Za-z0-9_-]+)$/;
 
 let fontMetrics: { textHeight: number; space: number } | undefined;
 
 /**
- * A speech bubble over a character's head. Its message is words and icon codes (`&poison`):
- * players type them after `!` in chat.
+ * A speech bubble over a character's head. Its message is words and icon codes (`&poison`,
+ * `&coin`): players type them after `!` in chat, and NPCs that `narrate` say what they're doing.
  */
 export class Bubble extends Phaser.GameObjects.Container {
   declare headY: number;
@@ -112,8 +112,8 @@ export class Bubble extends Phaser.GameObjects.Container {
   /** One word as what it draws: an icon for a known code, else text in runs short enough to wrap. */
   private pieces(word: string): Piece[] {
     const code = word.match(ICON_CODE)?.[1];
-    const key = code && buffIcon(code);
-    if (key && this.scene.textures.exists(key)) {
+    const key = code && bubbleIconKeys(code).find((name) => this.scene.textures.exists(name));
+    if (key) {
       const icon = new Sprite(this.scene, 0, 0, key, getTrimmedFrame(this.scene, key));
       return [icon.setOrigin(0, 0).setScale(ICON_SIZE / 32)];
     }

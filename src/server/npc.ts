@@ -51,6 +51,9 @@ import {
   isOutOfHabitat,
   type Habitat,
 } from "@/rules/movement";
+import { isSwinging } from "@/rules/combat";
+import { hushNarration, narrateErrand, settleNarration } from "./speech-bubble";
+import { catchUpRegen } from "@/rules/buffs";
 
 /** What an NPC is created from: a content definition placed in a room. */
 type NpcArgs = CharacterArgs &
@@ -62,6 +65,7 @@ type NpcArgs = CharacterArgs &
     shop?: Array<ShopEntry>;
     quests?: readonly string[];
     drops?: Array<Drop>;
+    playerLike?: boolean;
     behaviors?: ActorBehaviors;
     habitat?: Habitat;
   };
@@ -73,6 +77,8 @@ type NpcArgs = CharacterArgs &
 export class Npc extends Character {
   public respawnTime: number;
   public drops: Array<Drop>;
+  /** Drops only the gold it carries when it dies, like a player (see the actor's `playerLike`). */
+  public playerLike: boolean;
   public talkingIds: Array<string>;
   /** The content's shop lines and the game day they were stocked; see `server/shop-stock`. */
   public shopEntries?: Array<ShopEntry>;
@@ -92,8 +98,14 @@ export class Npc extends Character {
   /** Its last finished errands, and keepers it leaves be (by id, until when) after they came to nothing. */
   public errandStreak?: ErrandStreak;
   public avoiding?: Record<string, number>;
+  /** How it likes to fight when its kit allows several ways (see `rules/npc-behavior/loadout`). */
+  public handStyle?: string;
   /** When it puts on what it just got, after a moment's look at it. */
   public equipAt?: number;
+  /** When its room was last left empty: it catches up on resting once someone is back. */
+  public unwatchedSince?: number;
+  /** When its narration icon clears (see `hushNarration`). */
+  public hushAt?: number;
   /** What it does: its actor's behaviors with its map spawn's merged over them. */
   public behaviors?: ActorBehaviors;
   public habitat?: Habitat; // unset walks on land
@@ -115,6 +127,7 @@ export class Npc extends Character {
     this.respawnTime = 10000;
     /* Actors without a `drops` part drop nothing of their own. */
     this.drops = args?.drops as Array<Drop>;
+    this.playerLike = !!args.playerLike;
     this.equipment = buildEquipment(world.dice, equipment);
     this.abilities = buildEquipment(world.dice, abilities);
     this.talkingIds = [];
@@ -221,14 +234,20 @@ export class Npc extends Character {
       this.threat = {};
       this.vx = 0;
       this.vy = 0;
-      this.stats.hp = this.stats.maxHp; //heal to full
-      this.stats.mp = this.stats.maxMp;
+      /* It heals what it would have resting, all at once when someone comes back */
+      this.unwatchedSince ??= now;
       this.pendingCast = undefined;
       /* No buff runs out on its own here, so none lasts: a ball's catch can't come. It rests,
        * so whoever joins sees it resting from the start, not after an update they may miss. */
       if (this.buffs.some((buff) => buff.name !== "rest")) this.expireBuffs(true);
       this.checkIsResting();
       return;
+    }
+    if (this.unwatchedSince !== undefined) {
+      if (!state?.isDead) {
+        Object.assign(this.stats, catchUpRegen(this.stats, now - this.unwatchedSince));
+      }
+      this.unwatchedSince = undefined;
     }
 
     this.checkIsResting();
@@ -254,13 +273,18 @@ export class Npc extends Character {
     tendSupplies(this);
     const decision = decideNpcAction(buildNpcBehaviorInput(this, { time, delta, now }), this.rng);
     this.applyDecision(decision);
+    settleNarration(this);
   }
   applyDecision(decision: NpcDecision) {
     const { state, world } = this;
     if (state.npcAttackReady !== decision.npcAttackReady) {
       state.npcAttackReady = decision.npcAttackReady;
     }
-    if (state.isAttacking !== decision.isAttacking) state.isAttacking = decision.isAttacking;
+    /* The pose lasts the swing, as a player's does, not its whole cooldown: an archer doesn't
+     * walk about with its bow drawn between shots */
+    const swinging =
+      !!decision.isAttacking && isSwinging(state, this.stats, this.hasRangedWeapon(), world.now());
+    if (!!state.isAttacking !== swinging) state.isAttacking = swinging;
     if (decision.resetAttackTimer) state.lastAttack = this.world.now();
     if (state.lockedPlayerId !== decision.lockedPlayerId) {
       state.lockedPlayerId = decision.lockedPlayerId;
@@ -271,7 +295,13 @@ export class Npc extends Character {
       world?.players?.[decision.expireStealthOfPlayerId]?.expireBuff("stealth");
     }
 
-    if (decision.behavior !== state.behavior) state.behavior = decision.behavior;
+    if (decision.behavior !== state.behavior) {
+      const wasResting = state.behavior === "recover";
+      state.behavior = decision.behavior;
+      /* Resting to heal shows over its head for as long as it rests */
+      if (decision.behavior === "recover") narrateErrand(this, "rest");
+      else if (wasResting) hushNarration(this);
+    }
     changeHabitat(this, decision.habitat);
     if (decision.startReset) {
       state.isResetting = true;

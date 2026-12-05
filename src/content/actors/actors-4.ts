@@ -7,6 +7,7 @@ export const actors4 = {
       "Fresh off the road, out to make a name: picks up whatever falls, sells it in town and moves on.",
     charClass: "warrior",
     randomClass: true,
+    playerLike: true,
     profile: { userName: "Adventurer", race: "human", randomLook: true },
     baseStats: { level: 1 },
     /* Its class's starting weapon and spell come with it (`randomClass`) */
@@ -26,6 +27,7 @@ export const actors4 = {
       travel: { route: "roam", stay: 20_000 },
       grow: {},
       party: {},
+      narrate: {},
     },
   },
 } as const satisfies Readonly<Record<string, ActorDefinition>>;

@@ -144,3 +144,27 @@ export function runRegen({
   }
   return result;
 }
+
+/**
+ * What a resting character heals over `elapsedMs` it wasn't ticked for (an NPC in a room nobody
+ * was in): the hp and mp ticks it would have had, each capped at its max.
+ */
+export function catchUpRegen(
+  stats: {
+    hp: number;
+    maxHp: number;
+    mp: number;
+    maxMp: number;
+    regenHp?: number;
+    regenMp?: number;
+  },
+  elapsedMs: number,
+): { hp: number; mp: number } {
+  const hpTicks = Math.floor(Math.max(0, elapsedMs) / HP_REGEN_INTERVAL);
+  const mpTicks = Math.floor(Math.max(0, elapsedMs) / MP_REGEN_INTERVAL);
+  const hpPerTick = Number(stats.regenHp || 0) + Math.ceil(stats.maxHp * REST_HEAL_SHARE);
+  return {
+    hp: Math.min(stats.maxHp, stats.hp + hpTicks * hpPerTick),
+    mp: Math.min(stats.maxMp, stats.mp + mpTicks * Number(stats.regenMp || 0)),
+  };
+}

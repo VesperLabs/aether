@@ -1,8 +1,9 @@
 // @vitest-environment node
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { Socket } from "socket.io-client";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { ItemBuilder } from "@/content";
 import { createServerDice } from "../server-dice";
-import { startTestServer, TEST_SEED, type TestServer } from "./test-server";
+import { once, startTestServer, TEST_SEED, type TestServer } from "./test-server";
 
 /** Hunters strike with their weapon spells (flame slash) mid-melee, as a warrior player does. */
 let server: TestServer;
@@ -12,19 +13,43 @@ type Anything = any;
 const dice = createServerDice(TEST_SEED + 6);
 
 beforeAll(async () => {
+  process.env.ENABLE_CHEATS = "true";
   server = await startTestServer();
 }, 60000);
 
+afterEach(() => {
+  for (const npc of Object.values<Anything>(server.world.npcs)) {
+    if (!npc.state.isCheatSpawned) continue;
+    delete server.world.npcs[npc.id];
+    server.world.netIds.release(npc.id);
+  }
+});
+
+/** Spawns an adventurer next to the player. */
+async function spawnAdventurer(socket: Socket): Promise<Anything> {
+  const reply = once(socket, "message");
+  socket.emit("message", { message: "/npc spawn adventurer" });
+  expect((await reply)[0].type).toBe("system");
+  return Object.values<Anything>(server.world.npcs).find(
+    (npc) => npc.name === "adventurer" && npc.state.isCheatSpawned,
+  );
+}
+
 afterAll(() => server?.close());
 
-/** A mob in the player's room made a hunter of `charClass` with these abilities, its prey beside it. */
+/** An adventurer of `charClass` with this weapon and these abilities, its prey (a mob) beside it. */
 async function hunterBesidePrey(charClass: string, weapon: string, ...spells: string[]) {
   const { socket, world, player } = await server.login("warrior");
-  const mobs = Object.values<Anything>(world.npcs).filter(
-    (n) => n.room?.name === player.roomName && !n.state.isDead && !n.talks && !n.state.ownerId,
+  const prey = Object.values<Anything>(world.npcs).find(
+    (n) =>
+      n.room?.name === player.roomName &&
+      !n.state.isDead &&
+      !n.talks &&
+      !n.playerLike &&
+      n.behaviors?.fight !== false,
   );
-  const npc = mobs.find((n) => n.aggressive) ?? mobs[0];
-  const prey = mobs.find((n) => n !== npc && n.behaviors?.fight !== false);
+  const npc = await spawnAdventurer(socket);
+  /* Only the fight: it doesn't wander off to loot, sell or travel mid-test */
   npc.behaviors = { hunt: {}, fight: {} };
   npc.charClass = charClass;
   npc.equipment.handRight = ItemBuilder.buildItem(dice, weapon);

@@ -1,9 +1,8 @@
-import { SHOP_INFLATION } from "@/rules/inventory";
 import { isAvoiding, type NpcSenses } from "@/rules/npc-behavior";
 import { consume } from "./actions";
 import type { Npc } from "./npc";
 import type { ShopSlot } from "./npc-build";
-import { upgradeSlot } from "./npc-equip";
+import { upgradeSlot, wornStrength } from "./npc-equip";
 import { getSenses, isOptInSenseDue, questKeeps } from "./npc-opt-in";
 
 /*
@@ -32,23 +31,23 @@ export function tendSupplies(npc: Npc) {
   }
 }
 
-/** The best gear on a shelf in its room that it would wear and can afford: what it shops for. */
+/** The best gear (see `wornStrength`) on a shelf in its room that it would wear and can afford: what it shops for. */
 export function senseGear(npc: Npc): NpcSenses["gear"] {
   if (!npc.behaviors?.equip || npc.isInventoryFull()) return undefined;
   const budget = (npc.gold ?? 0) * GEAR_SPEND_SHARE;
   let best: NpcSenses["gear"];
-  let bestCost = 0;
+  let bestValue = 0;
   for (const keeper of Object.values(npc.world.npcs)) {
     if (keeper === npc || keeper.room?.name !== npc.room.name || keeper.state.isDead) continue;
     if (isAvoiding(npc.avoiding, keeper.id, npc.world.now()) || !npc.canReach(keeper)) continue;
     ((keeper.services?.shop ?? []) as ShopSlot[]).forEach((shelf, slot) => {
       const item = shelf.item;
       if (!item?.slot || !shelf.stock || (item.cost ?? 0) > budget) return;
-      /* Worth what a player gets back for it: the shelf price is marked up */
-      const worth = (item.cost ?? 0) / SHOP_INFLATION;
-      if (worth <= bestCost || !upgradeSlot(npc, item, worth)) return;
+      /* Gear by how good it is, a spell by its level: never by its price */
+      const value = item.slot === "spell" ? (item.level ?? 0) : wornStrength(npc, item);
+      if (value <= bestValue || !upgradeSlot(npc, item)) return;
       best = { id: keeper.id, x: keeper.x, y: keeper.y, slot };
-      bestCost = worth;
+      bestValue = value;
     });
   }
   return best;

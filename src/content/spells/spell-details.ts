@@ -1,11 +1,13 @@
 import type { SpellDefinition, SpellLook } from "./spell-types";
 
-/** A ball that flies 120px along the aim and grows with rank. */
+/** A ball that flies 120px along the aim, grows with rank and stops at the first one it hits. */
 function ball(name: string, speed: number, look: Partial<SpellLook> = {}) {
   return {
     delivery: { type: "projectile", size: 16, speed, range: 120 },
     scale: { base: 0.25, perRank: 0.1 },
     npcRange: [50, 200],
+    /* Bursts on the first one it hits, as an arrow sticks in it */
+    pierces: false,
     look: { visibleMs: 1400, layer: "above", sprite: { animation: `spell-anim-${name}` }, ...look },
   } as const;
 }
@@ -104,23 +106,23 @@ export const spellDetails = {
     }),
     targets: ["enemy"],
     scale: { base: 0.15, perRank: 0.1 },
-    description: "Deals fire damage to enemies this spell passes through, and may set them alight.",
+    description: "Deals fire damage to the first enemy it hits, and may set them alight.",
   },
   waterball: {
     ...ball("waterball", 200, { light: { color: "0x4A8AD8", radius: 32 }, sound: "spell-water" }),
     targets: ["enemy"],
-    description: "Deals water damage to enemies this spell passes through.",
+    description: "Deals water damage to the first enemy it hits.",
   },
   lightball: {
     ...ball("lightball", 200, { light: { color: "0xFFF07A", radius: 64 }, sound: "spell-light" }),
     targets: ["enemy"],
-    description: "Deals light damage to enemies this spell passes through.",
+    description: "Deals light damage to the first enemy it hits.",
   },
   holyball: {
     ...ball("holyball", 200, { tint: "0xCCFFCC", light: { color: "0xCCFFCC", radius: 48 } }),
     targets: ["ally", "enemy"],
     cooldown: 5000,
-    description: "Aim to shoot. Heals allies and burns enemies.",
+    description: "Aim to shoot. Heals the first ally or burns the first enemy it hits.",
   },
   quake: {
     delivery: { type: "burst", shape: "box", size: 32, hitMs: 100 },
