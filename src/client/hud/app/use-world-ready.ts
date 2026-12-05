@@ -13,9 +13,12 @@ export function useWorldReady(isLoggedIn: boolean) {
     return () => window.removeEventListener("WORLD_READY", onWorldReady);
   }, []);
 
-  useEffect(() => {
+  /* Logging in or out waits for the world to settle again */
+  const [readyFor, setReadyFor] = useState(isLoggedIn);
+  if (readyFor !== isLoggedIn) {
+    setReadyFor(isLoggedIn);
     setIsWorldReady(false);
-  }, [isLoggedIn]);
+  }
 
   return isWorldReady;
 }

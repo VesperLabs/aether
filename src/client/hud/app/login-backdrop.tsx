@@ -29,10 +29,8 @@ export function LoginBackdrop({
   const [isLifted, setIsLifted] = useState(false);
   const isRedeeming = useIsRedeeming(hasTicket);
 
-  useEffect(() => {
-    if (isLoggedIn) return;
-    setIsLifted(false);
-  }, [isLoggedIn]);
+  /* Logging out lowers it again */
+  if (isLifted && !isLoggedIn) setIsLifted(false);
 
   /* From the very first frame, so the login form is simply there */
   const isCovering = !isLoggedIn || !isWorldReady;

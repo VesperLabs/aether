@@ -31,6 +31,7 @@ export const useOriginalEdit = ({
 
   const canvas = useMemo(
     () => (targetImage ? cropFrame(targetImage, frame, cell) : undefined),
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- revision only forces a fresh copy
     [targetImage, frame, cell, revision],
   );
 

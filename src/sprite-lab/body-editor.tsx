@@ -98,7 +98,9 @@ export const BodyEditor = ({
   footer: ReactNode;
 }) => {
   const stack = useFrameStack(base, layers, pending);
-  const [weaponImage, setWeaponImage] = useState<HTMLCanvasElement | null>(null);
+  const [loaded, setLoaded] = useState<{ weapon: Sheet; image: HTMLCanvasElement }>();
+  /* Only the art of the weapon in hand, never the last one's while it loads */
+  const weaponImage = (weapon && loaded?.weapon === weapon && loaded.image) || null;
   const [selected, setSelected] = useState<Handle>("top");
   const grabbed = useRef<Handle>(undefined);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -115,10 +117,9 @@ export const BodyEditor = ({
 
   useEffect(() => {
     let live = true;
-    if (!weapon) setWeaponImage(null);
-    else
+    if (weapon)
       loadSheet(weapon).then((image) => {
-        if (live) setWeaponImage(image);
+        if (live && image) setLoaded({ weapon, image });
       });
     return () => {
       live = false;

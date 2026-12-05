@@ -66,6 +66,8 @@ interface CharacterCastEvent {
   roomName: string;
   abilitySlot: string | number;
   castAngle: number;
+  /** The shot it loosed, if it flies on its own. */
+  shotId?: string;
 }
 
 /**
@@ -97,6 +99,8 @@ interface CharacterCastLandedEvent {
   castAngle: number;
   /** A dual-wielder's second swipe of a weapon spell: drawn only, the cast already ended. */
   isFollowUp?: boolean;
+  /** The shot it loosed, if it flies on its own. */
+  shotId?: string;
 }
 
 /** A character's hp or mp changed by `amount` (a cost paid, say). */

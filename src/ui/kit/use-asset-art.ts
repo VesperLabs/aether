@@ -28,6 +28,7 @@ export function useAssetArt(
       live = false;
     };
     /* Keyed on the art, not the asset object, which callers rebuild every render */
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [key, shouldTrim]);
   return art && art.key === key ? art.url : undefined;
 }

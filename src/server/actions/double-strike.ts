@@ -57,13 +57,14 @@ function updateSpellDoubleStrike(caster: ServerCharacter) {
   if (!canAffordCosts(caster.stats, costs)) return;
   payCosts(caster, costs);
   state.lastAttackCount = otherHand(state.lastAttackCount ?? 1);
-  createSpell(room, { caster, spellName, castAngle, rank, abilitySlot, charge });
+  const shot = createSpell(room, { caster, spellName, castAngle, rank, abilitySlot, charge });
   caster.world.events.emit("characterCastLanded", {
     characterId,
     roomName,
     abilitySlot,
     castAngle,
     isFollowUp: true,
+    shotId: shot.isShot ? shot.id : undefined,
   });
 }
 

@@ -81,7 +81,7 @@ export const FrameEditor = ({
   useEffect(paintView);
 
   useEffect(() => {
-    setUndoStack([]);
+    setUndoStack([]); // oxlint-disable-line react/set-state-in-effect
     setSelection(undefined);
     float.current = undefined;
     beforeNudge.current = undefined;

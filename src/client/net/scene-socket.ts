@@ -254,10 +254,11 @@ export function bindSceneSocket(scene: SceneMain) {
     p.state.dodgeAngle = angle;
   });
 
-  socket.on("characterCastSpell", ({ id, abilitySlot, castAngle }) => {
+  socket.on("characterCastSpell", ({ id, abilitySlot, castAngle, shotId }) => {
     getCharacter(scene, id)?.doCast?.({
       abilitySlot: abilitySlot ?? undefined,
       castAngle: castAngle ?? undefined,
+      shotId,
     });
   });
 
@@ -280,12 +281,12 @@ export function bindSceneSocket(scene: SceneMain) {
     if (c.isHero) window.dispatchEvent(new CustomEvent("HERO_CAST_ENDED"));
   });
 
-  socket.on("characterCastLanded", ({ id, abilitySlot, castAngle, isFollowUp }) => {
+  socket.on("characterCastLanded", ({ id, abilitySlot, castAngle, isFollowUp, shotId }) => {
     const c = getCharacter(scene, id);
     if (!c) return;
     /* A dual-wielder's second swipe: just drawn, the cast and its cooldown are done */
-    if (isFollowUp) return drawCastStrike(c, { abilitySlot, castAngle });
-    landCast(c, { abilitySlot, castAngle });
+    if (isFollowUp) return drawCastStrike(c, { abilitySlot, castAngle, shotId });
+    landCast(c, { abilitySlot, castAngle, shotId });
     if (c.isHero) window.dispatchEvent(new CustomEvent("HERO_CAST_ENDED", { detail: abilitySlot }));
   });
 

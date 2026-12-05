@@ -24,7 +24,7 @@ export function useChatFocus(tabChat: boolean, inputBox: RefObject<HTMLElement |
       window.removeEventListener("pointerdown", onPointerDown, true);
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [tabChat]);
+  }, [tabChat, inputBox]);
 
   /* Opened with a controller: straight into typing, as the keyboard's Enter puts you in the
    * box, with the on-screen keyboard up (fields don't take focus by themselves on a pad) */
@@ -34,7 +34,7 @@ export function useChatFocus(tabChat: boolean, inputBox: RefObject<HTMLElement |
       typeInChat(inputBox);
     });
     return () => cancelAnimationFrame(frame);
-  }, [tabChat]);
+  }, [tabChat, inputBox]);
 }
 
 /** Puts the cursor in the chat box, with the on-screen keyboard up on a controller. */

@@ -154,7 +154,7 @@ export function useSlotDrag({
       springOpen.stop();
       cancelHold();
     };
-  }, [enabled]);
+  }, [enabled, autoscroll, springOpen]);
 
   const dragBinds = enabled ? { onMouseDown: handleMouseDown, onTouchStart: handleTouchStart } : {};
 

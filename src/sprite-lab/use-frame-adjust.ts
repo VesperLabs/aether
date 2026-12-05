@@ -47,13 +47,19 @@ export const useFrameAdjust = ({
     setOpen(false);
   };
 
+  /* Puts the canvas back, outside React, so it waits for the render that left */
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect
     if (!active && open) cancel();
   });
 
+  const [adjusting, setAdjusting] = useState(frameId);
+  if (adjusting !== frameId) {
+    setAdjusting(frameId);
+    setOpen(false);
+  }
   useEffect(() => {
     before.current = undefined;
-    setOpen(false);
   }, [frameId]);
 
   return {

@@ -32,20 +32,23 @@ export function attack(character: ServerCharacter, request: AttackRequest) {
 /**
  * An instant spell, by a player or an NPC. Timed ones only fire through `startCast`; instant ones
  * cut in, even mid-cast, dropping a held charge, which starts over, but leaving the cast going.
- * Rolls are movement and go through their own path. Whether it cast.
+ * Rolls are movement and go through their own path. Undefined if it didn't cast, else its shot's id
+ * (see `castSpell`).
  */
 export function castInstantSpell(character: ServerCharacter, request: CastRequest) {
   const { abilitySlot } = request;
-  if (hasCastTime(character, abilitySlot)) return false;
-  if (isRollSpell(character.getAbilityDetails(abilitySlot).spell)) return false;
-  if (!castSpell(character, request)) return false;
+  if (hasCastTime(character, abilitySlot)) return undefined;
+  if (isRollSpell(character.getAbilityDetails(abilitySlot).spell)) return undefined;
+  const cast = castSpell(character, request);
+  if (!cast) return undefined;
   if (character.pendingCast) dropHeldCharge(character, character.world.now());
-  if (!character.roomName) return true;
+  if (!character.roomName) return cast;
   character.world.events.emit("characterCast", {
     characterId: character.characterId,
     roomName: character.roomName,
     abilitySlot: abilitySlot ?? 0,
     castAngle: request.castAngle ?? 0,
+    shotId: cast.shotId,
   });
-  return true;
+  return cast;
 }

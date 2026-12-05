@@ -130,9 +130,8 @@ function landCast(player: ServerCharacter, charge?: number) {
   player.pendingCast = undefined;
   const { abilitySlot } = cast;
   const castAngle = player.state.lastAngle ?? 0;
-  if (!castSpell(player, { abilitySlot, castAngle, charge, isLanding: true })) {
-    return emitCancelled(player);
-  }
+  const landed = castSpell(player, { abilitySlot, castAngle, charge, isLanding: true });
+  if (!landed) return emitCancelled(player);
   if (charge !== undefined) queueSpellDoubleStrike(player, { abilitySlot, castAngle, charge });
   if (!player.roomName) return;
   player.world.events.emit("characterCastLanded", {
@@ -140,5 +139,6 @@ function landCast(player: ServerCharacter, charge?: number) {
     roomName: player.roomName,
     abilitySlot,
     castAngle,
+    shotId: landed.shotId,
   });
 }

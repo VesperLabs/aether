@@ -70,10 +70,12 @@ export const useBodyDraft = (base: Sheet | undefined, isActive: () => boolean = 
   const redo = () => step(future, past, setFuture, setPast);
 
   /* A new body starts a fresh history */
-  useEffect(() => {
+  const [historyOf, setHistoryOf] = useState(body);
+  if (historyOf !== body) {
+    setHistoryOf(body);
     setPast([]);
     setFuture([]);
-  }, [body]);
+  }
 
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {

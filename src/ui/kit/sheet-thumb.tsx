@@ -26,8 +26,10 @@ export const SheetThumb = ({
   const rectKey = rect?.join(",");
 
   useEffect(() => {
+    /* Keyed on the rect's numbers, not the array, which callers rebuild every render */
+    const previewRect = rectKey?.split(",").map(Number);
     const asset = assetList.find((option) => option.texture === texture);
-    const shown = asset && (rect ? { ...asset, previewRect: rect } : asset);
+    const shown = asset && (previewRect ? { ...asset, previewRect } : asset);
     return shown && assetToCanvas({ asset: shown, tint, setImageData: setUrl });
   }, [texture, tint, rectKey]);
 

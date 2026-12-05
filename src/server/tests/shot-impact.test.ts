@@ -46,4 +46,24 @@ describe("shot impacts", () => {
     expect(hits.length).toBeGreaterThan(0);
     expect(hits.every((h) => h.shot === undefined)).toBe(true);
   });
+
+  it("a fireball's killing hit names the shot its cast announced, so screens stop it there", async () => {
+    const { socket, world, player, events } = await login("mage");
+    const { mob, place } = weakMobNear(world, player, { x: 12, y: 0 });
+
+    await server.until(socket, () => mob.state.isDead, {
+      step: () => {
+        place();
+        player.stats.mp = player.stats.maxMp;
+        socket.emit("startCast", { abilitySlot: 1 });
+        socket.emit("releaseCast", {});
+      },
+      everyMs: 150,
+    });
+
+    const announced = new Set(events.characterCastLanded.map((cast) => cast.shotId));
+    const kill = events.assignDamage.flat().find((hit) => hit.type === "death");
+    expect(kill?.shot?.id).toBeDefined();
+    expect(announced.has(kill?.shot?.id)).toBe(true);
+  });
 });
