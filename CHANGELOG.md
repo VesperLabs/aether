@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.90.0](https://github.com/VesperLabs/aether/compare/v0.89.0...v0.90.0) (2026-12-05)
+
+
+### Features
+
+* adventurers pull mobs from packs and finish a zone's quests before moving on ([#481](https://github.com/VesperLabs/aether/issues/481)) ([b72ca06](https://github.com/VesperLabs/aether/commit/b72ca06c35dcfffbf91c776f17ee348089d74d3c))
+
 ## [0.89.0](https://github.com/VesperLabs/aether/compare/v0.88.0...v0.89.0) (2026-12-05)
 
 
