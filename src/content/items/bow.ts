@@ -14,10 +14,26 @@ export const bowFamilies = {
         flavor: "A short bow, quick to draw and easy to carry.",
       },
       { key: "swiftBow", name: "Swift Bow", flavor: "A light bow strung for fast shots." },
-      null,
-      null,
-      null,
-      null,
+      {
+        key: "huntingBow",
+        name: "Hunting Bow",
+        flavor: "A hunter's bow, light and quick to draw.",
+      },
+      {
+        key: "recurveBow",
+        name: "Recurve Bow",
+        flavor: "Its curved tips snap back for a faster arrow.",
+      },
+      {
+        key: "compositeBow",
+        name: "Composite Bow",
+        flavor: "Wood, horn and sinew laminated into one hard bow.",
+      },
+      {
+        key: "windBow",
+        name: "Wind Bow",
+        flavor: "A bow so light its arrows seem to ride the wind.",
+      },
     ],
   },
   longBow: {
@@ -33,10 +49,26 @@ export const bowFamilies = {
         name: "Great Bow",
         flavor: "A huge bow. Few have the strength to draw it fully.",
       },
-      null,
-      null,
-      null,
-      null,
+      {
+        key: "warBow",
+        name: "War Bow",
+        flavor: "A heavy bow drawn for battle, not for deer.",
+      },
+      {
+        key: "rangersBow",
+        name: "Ranger's Bow",
+        flavor: "A long bow made for shooting across valleys.",
+      },
+      {
+        key: "heartwoodBow",
+        name: "Heartwood Bow",
+        flavor: "Carved from a tree's heart. It never warps.",
+      },
+      {
+        key: "skyBow",
+        name: "Sky Bow",
+        flavor: "A bow with reach to the clouds.",
+      },
     ],
   },
 } as const satisfies Families;

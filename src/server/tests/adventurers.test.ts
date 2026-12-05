@@ -3,6 +3,7 @@ import type { Socket } from "socket.io-client";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { doorArrival } from "@/rules/movement";
 import { moveCharacterToRoom } from "../actions";
+import { huntNearest } from "../npc-hunt";
 import { getSenses } from "../npc-opt-in";
 import { once, startTestServer, type TestServer } from "./test-server";
 
@@ -118,6 +119,25 @@ describe("adventurers", () => {
     );
     player.x += 200;
     await server.until(socket, () => pet.state.behavior === "follow", { maxMs: 5000 });
+  });
+
+  it("never hunts a player's companion", async () => {
+    const { socket, player } = await server.login();
+    expect((await cheat(socket, "/npc spawn crab follower")).type).toBe("system");
+    const companion = Object.values<Anything>(server.world.npcs).find(
+      (npc) => npc.state.ownerId === socket.id,
+    );
+    expect((await cheat(socket, "/npc spawn adventurer")).type).toBe("system");
+    const hunter = Object.values<Anything>(server.world.npcs).find(
+      (npc) => npc.name === "adventurer" && npc.state.isCheatSpawned && !npc.state.ownerId,
+    );
+    hunter.x = player.x + 40;
+    hunter.y = player.y;
+    companion.x = hunter.x;
+    companion.y = player.y;
+    huntNearest(hunter, {} as Anything, []);
+    expect(hunter.threatTargetId()).not.toBe(companion.id);
+    socket.disconnect();
   });
 });
 

@@ -38,7 +38,7 @@ function monsterPower(level: number): number {
  * players' attributes and gear mods add damage on top of it.
  */
 export function monsterHealth(level: number): number {
-  return Math.round(18 * monsterPower(level) ** 1.5);
+  return Math.round(18 * monsterPower(level) ** 1.47);
 }
 
 /** A monster's natural weapon (claws, teeth) at its level, before `NATURAL_WEAPON_SCALE`. */

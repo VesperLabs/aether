@@ -28,9 +28,24 @@ export const crossbowFamilies = {
         texture: "crossbow-gold",
         material: "ingot",
       },
-      null,
-      null,
-      null,
+      {
+        key: "latchbow",
+        name: "Latchbow",
+        flavor: "A steel prod with a latch that spans it in one pull.",
+        texture: "crossbow-gold",
+      },
+      {
+        key: "repeater",
+        name: "Repeater",
+        flavor: "A crossbow fed from a magazine on top.",
+        texture: "crossbow-gold",
+      },
+      {
+        key: "ballista",
+        name: "Ballista",
+        flavor: "A siege engine cut down to carry. Somehow.",
+        texture: "crossbow-gold",
+      },
     ],
   },
 } as const satisfies Families;

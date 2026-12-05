@@ -163,13 +163,18 @@ export function animateMinimap(scene: SceneMain, show: boolean) {
   });
 }
 
-/** Keep the minimap to tiles plus dots: hide every other object from it, then redraw the dots. */
+/** Data key marking a non-tile object the minimap still draws: map props redrawn as images. */
+export const ON_MINIMAP = "onMinimap";
+
+/** Keep the minimap to tiles, props and dots: hide every other object from it, then redraw the dots. */
 export function updateMinimap(scene: SceneMain) {
   const { minimap } = scene;
   if (!minimap?.visible || !dots) return;
 
   for (const obj of scene.children.list) {
-    if (obj === dots || obj instanceof Phaser.Tilemaps.TilemapLayer) continue;
+    if (obj === dots || obj instanceof Phaser.Tilemaps.TilemapLayer || obj.getData(ON_MINIMAP)) {
+      continue;
+    }
     if ((obj.cameraFilter & minimap.id) === 0) minimap.ignore(obj);
   }
 

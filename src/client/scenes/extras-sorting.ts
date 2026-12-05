@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { debugExtras } from "./extras-debug";
+import { ON_MINIMAP } from "./minimap";
 import { findProps, propFoot, type CellAt } from "./extras-props";
 import { pixelsOf } from "./tile-pixels";
 
@@ -136,7 +137,8 @@ export function sortExtras(
         .image(tile.pixelX + layer.x, tile.pixelY + tile.baseHeight + layer.y, "__DEFAULT")
         .setOrigin(0, 1)
         .setFlip(tile.flipX, tile.flipY)
-        .setDepth(SORT_DEPTH + layer.y + foot);
+        .setDepth(SORT_DEPTH + layer.y + foot)
+        .setData(ON_MINIMAP, true);
       const entry = { tile, image, shown: "" };
       redraw(entry);
       sorted.push(entry);

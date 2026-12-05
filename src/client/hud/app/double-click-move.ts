@@ -32,8 +32,12 @@ export function doubleClickMove(
   const from = { bagId, slot: slotKey, location };
   const isOpen = (slots: Slots, slot: string) => !slots?.[slot];
 
-  /* Worn gear and slotted spells come off into the first open inventory slot */
-  if (location === "equipment" || (location === "abilities" && item?.type === "spell")) {
+  /* Worn gear and slotted spells come off, and shop items are bought, into the first open inventory slot */
+  if (
+    location === "equipment" ||
+    location === "shop" ||
+    (location === "abilities" && item?.type === "spell")
+  ) {
     const inventory = hero?.inventory ?? [];
     const open = Array.from({ length: MAX_INVENTORY_ITEMS }, (_, i) => i).find(
       (i) => !inventory[i],
