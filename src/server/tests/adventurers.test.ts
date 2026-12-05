@@ -96,7 +96,7 @@ describe("adventurers", () => {
     const [first] = crowd;
     const look = JSON.stringify(first.profile);
     first.setDead();
-    await server.until(socket, () => !first.state.isDead, { maxMs: 20000 });
+    await server.respawn(socket, first);
     expect(JSON.stringify(first.profile)).toBe(look);
   });
 
@@ -104,7 +104,7 @@ describe("adventurers", () => {
     const { socket } = await server.login();
     const adventurer = await spawn(socket, "adventurer");
     adventurer.setDead();
-    await server.until(socket, () => !adventurer.state.isDead, { maxMs: 20000 });
+    await server.respawn(socket, adventurer);
   });
 
   it("a follower follows its owner", async () => {
@@ -181,7 +181,7 @@ describe("adventurers in a party", () => {
     goThroughDoor(player);
     moveCharacterToRoom(adventurer, player.roomName, { x: player.x, y: player.y });
     adventurer.setDead();
-    await server.until(socket, () => !adventurer.state.isDead, { maxMs: 20000 });
+    await server.respawn(socket, adventurer);
     await server.run(socket, 500);
     expect(adventurer.room.name).not.toBe(player.roomName);
     expect(adventurer.unwatchedSince).toBeUndefined();

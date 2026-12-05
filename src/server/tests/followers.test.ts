@@ -122,7 +122,7 @@ describe("followers", () => {
     expect(wild.state.isDead).toBe(true);
     expect(wild.state.ownerId).toBeFalsy();
 
-    await server.until(socket, () => !wild.state.isDead, { maxMs: 20000 });
+    await server.respawn(socket, wild);
     expect({ x: wild.x, y: wild.y }).toEqual(wild.startingCoords);
     await cheat(socket, "/npc clear");
   });
