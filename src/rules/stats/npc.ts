@@ -1,4 +1,4 @@
-import { monsterHealth, unarmedDamage } from "./power";
+import { monsterHealth, naturalWeaponDamage } from "./power";
 import { HP_PER_VITALITY } from "./scaling";
 import { calculateStats, getBaseStats, mergeAndAddValues, type StatBag } from "./rules";
 
@@ -35,8 +35,10 @@ export function npcBaseStats({ baseStats = {}, charClass, playerLike }: NpcStats
     maxHp: monsterHealth(level) - classStats.vitality * HP_PER_VITALITY,
     maxMp: 0,
     // claws and teeth: a natural weapon, harder than a fist, added on top of them
-    minDamage: classStats.minDamage + Math.round(unarmedDamage(level)[0] * NATURAL_WEAPON_SCALE),
-    maxDamage: classStats.maxDamage + Math.round(unarmedDamage(level)[1] * NATURAL_WEAPON_SCALE),
+    minDamage:
+      classStats.minDamage + Math.round(naturalWeaponDamage(level)[0] * NATURAL_WEAPON_SCALE),
+    maxDamage:
+      classStats.maxDamage + Math.round(naturalWeaponDamage(level)[1] * NATURAL_WEAPON_SCALE),
     walkSpeed: classStats.walkSpeed - 30,
     intelligence: classStats.intelligence + level,
     strength: classStats.strength + level,
