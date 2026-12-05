@@ -25,9 +25,24 @@ export const pantsFamilies = {
         flavor: "Ghoul-hide trousers. Don't ask where the seams came from.",
         tint: "0x889988",
       },
-      null,
-      null,
-      null,
+      {
+        key: "drakehidePants",
+        name: "Drakehide Pants",
+        flavor: "Drakehide trousers, scaled at the knee.",
+        tint: "0xF09070",
+      },
+      {
+        key: "wyrmhidePants",
+        name: "Wyrmhide Pants",
+        flavor: "Wyrmhide trousers that bend like leather and hold like mail.",
+        tint: "0x80D8A8",
+      },
+      {
+        key: "titanhidePants",
+        name: "Titanhide Pants",
+        flavor: "Titanhide trousers. Nothing bites through.",
+        tint: "0xD8CCBC",
+      },
     ],
   },
 } as const satisfies Families;

@@ -13,7 +13,7 @@ describe("materialsForLevel", () => {
     expect(keys("wood", 17)).toEqual(["yewLog"]);
   });
   it("falls back to the highest common item made when its tier has none", () => {
-    expect(keys("cloth", 60)).toEqual(["spellweaveScrap"]);
+    expect(keys("cloth", 60)).toEqual(["starweaveScrap"]);
   });
 });
 
