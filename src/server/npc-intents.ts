@@ -146,6 +146,7 @@ function chargeAttack(
     if (!swung) return;
     npc.action = pose;
     state.npcAttackReady = false;
+    state.lastSwingAt = npc.world.now();
     stepIntoSwing(npc, { ...target, bodySize: targetPlayer.bodySize }, castAngle);
   });
 }

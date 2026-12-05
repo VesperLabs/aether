@@ -19,13 +19,24 @@ export class Character extends withCharacterModel(Phaser.GameObjects.Container) 
   /** The client only builds characters that are in the room it shows. */
   declare roomName: string;
   declare room: RoomData;
+  /** NPCs only: it fights for itself, on the adventurers' side (`rules/allegiance`). */
+  isIndependent?: boolean;
+  /** The party it's in: party members are allies. */
+  partyId?: string | null;
   constructor(scene: Phaser.Scene, args: CharacterArgs) {
     super(scene, args.x, args.y, []);
     this.initCharacter(args, Date.now);
+    this.updateSide(args);
     scene.physics.add.existing(this);
     /* The server collides and hits feet with the scaled body, so match it */
     this.body.setCircle(this.bodySize, -this.bodySize, -this.bodySize);
     this.createHitBox(scene);
+  }
+
+  /** What decides whose side it's on, as the server reads it (`toSide`). */
+  updateSide(data: Pick<FullCharacterWire, "isIndependent" | "partyId">) {
+    this.isIndependent = data.isIndependent;
+    this.partyId = data.partyId;
   }
 
   /** The box spells hit, the same one the server checks (relative to the character). */

@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, onTestFinished } from "vitest";
 import { ItemBuilder } from "@/content";
 import { nextDoorToward } from "@/rules/movement";
 import { acceptQuest, moveCharacterToRoom } from "../actions";
@@ -100,6 +100,13 @@ describe("opt-in behaviors", () => {
         n.behaviors?.fight !== false,
     );
     Object.assign(prey, { x: npc.x + 40, y: npc.y });
+    /* Every other mob keeps out of it: ones that attack on sight would join in */
+    const others = Object.values<Anything>(world.npcs).filter(
+      (other) => other !== npc && other !== prey && !other.talks,
+    );
+    const kept = others.map((other) => other.behaviors);
+    for (const other of others) other.behaviors = { fight: false };
+    onTestFinished(() => others.forEach((other, i) => (other.behaviors = kept[i])));
     prey.stats.hp = prey.stats.maxHp = 100000;
     npc.stats.hp = npc.stats.maxHp = 100000;
     await server.until(socket, () => prey.stats.hp < 100000, { maxMs: 20000 });
@@ -244,6 +251,13 @@ describe("opt-in behaviors", () => {
     /* The wildwood's mobs are level 1: a newcomer stays; at 10 it heads for the foothills */
     expect(at(1)).toMatchObject({ settled: true });
     expect(at(10)).toMatchObject({ headTo: "foothills" });
+  });
+
+  it("a quester with a quest unfinished stays put rather than wander off its route", async () => {
+    const { npc } = await optedIn({ hunt: { range: 1 }, quest: {}, travel: { route: "roam" } });
+    const questId = Object.keys(server.world.quests)[0];
+    npc.quests = [{ questId, isCompleted: false }];
+    expect(senseQuest(npc)).toMatchObject({ settled: true });
   });
 
   it("a hunter leaves a mob in a pack alone and goes after a lonely one", async () => {

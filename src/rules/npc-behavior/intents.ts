@@ -1,12 +1,17 @@
 import { getChargeTime } from "@/rules/combat";
 import { checkCastReady, getCastTime, isChargedAbility } from "@/rules/spells";
 import type { CardinalDirection, Rng } from "@/rules/world";
-import { findSuitableAbility, isSelfBuff, pickWeaponStrike, type NpcAbility } from "./abilities";
+import {
+  findSuitableAbility,
+  getCastingBand,
+  isSelfBuff,
+  pickWeaponStrike,
+  type NpcAbility,
+} from "./abilities";
 import { getNpcCharge, isNpcHunter } from "./behavior-options";
 import { NPC_EXTRA_CAST_TIME, NPC_LUNGE_EXTRA_WINDUP, NPC_WARNING_DELAY } from "./constants";
 import type { NpcBehaviorInput } from "./decide";
 import { isLungeSpell } from "./lunge";
-import { getSpellBand } from "./reach";
 import { getSpellBudget } from "./spell-worth";
 
 /**
@@ -141,12 +146,13 @@ export function planSpellCast(
       now,
       stats: npc.stats,
       budget: isNpcHunter(npc) ? getSpellBudget(npc.stats, fight.target?.stats) : undefined,
+      pointBlank: isNpcHunter(npc),
     },
     rng,
   );
   if (!ability) return undefined;
   const cast = planCast(npc, state.chargeStep, abilitySlot as string, ability);
-  const forClose = (getSpellBand(ability.base)?.min ?? 1) === 0;
+  const forClose = (getCastingBand({ pointBlank: isNpcHunter(npc) }, ability.base)?.min ?? 1) === 0;
   const roots = cast.type === "startCast" && !isSelfBuff(ability.base) && !forClose;
   return roots && fight.midMelee ? undefined : cast;
 }

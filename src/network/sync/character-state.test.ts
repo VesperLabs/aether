@@ -65,6 +65,8 @@ describe("getFullCharacterState", () => {
       "abilities",
       "activeItemSlots",
       "gold",
+      "isIndependent",
+      "partyId",
       "pets",
     ]);
   });

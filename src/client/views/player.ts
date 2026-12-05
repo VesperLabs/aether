@@ -161,6 +161,7 @@ export class Player extends Character {
     this.offHandStats = data?.offHandStats;
     this.gold = data?.gold;
     this.npcKills = data?.npcKills;
+    this.updateSide(data);
     this.quests = data?.quests;
     this.buffs = data?.buffs;
     // update states individually

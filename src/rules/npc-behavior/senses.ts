@@ -1,4 +1,5 @@
 import type { BehaviorId } from "@/content";
+import type { PullSense } from "./pull";
 
 /**
  * What an NPC has noticed for its opt-in behaviors, sensed by the host from the world (drops,
@@ -29,6 +30,8 @@ export interface NpcSenses {
   snack?: { itemId: string };
   /** A hunter hurt in its last fight, resting until it has healed enough to hunt again. */
   recovering?: boolean;
+  /** A hunter's prey's pack, to draw the prey out of it rather than fight them all. */
+  pull?: PullSense;
   /** The door it heads for next on its route, once its stay is up. */
   door?: { name: string; x: number; y: number };
 }

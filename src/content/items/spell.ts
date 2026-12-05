@@ -47,7 +47,8 @@ export const spellItems = {
       slot: "spell",
       texture: "scroll-blue",
       effects: { minWaterDamage: 1, maxWaterDamage: 1 },
-      cast: { castTime: 250 },
+      /* Charges up as long as a fireball does, so a fish's tell is as easy to read */
+      cast: { castTime: 800 },
       exclusive: true,
     },
     lightball: {

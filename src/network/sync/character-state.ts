@@ -1,4 +1,5 @@
 import type { CharClass } from "@/content";
+import { isIndependentNpc } from "@/rules/allegiance";
 import type { PetSlots } from "@/rules/capture";
 import type { Habitat } from "@/rules/movement";
 
@@ -48,6 +49,10 @@ export interface CharacterSyncInput {
   gold: number;
   /** Players only: the pets they caught and keep. */
   pets?: PetSlots;
+  /** NPCs only: what it does; a `hunt` puts it on the adventurers' side. */
+  behaviors?: { hunt?: unknown } | null;
+  /** The party it's in, players and adventurers alike. */
+  partyId?: string | null;
   getQuests(): Opaque[];
 }
 
@@ -84,6 +89,10 @@ export interface FullCharacterWire {
   gold: number;
   /** Your own character only: the pets you caught and keep. */
   pets?: PetSlots;
+  /** NPCs only: it fights for itself, on the adventurers' side (`rules/allegiance`). */
+  isIndependent?: boolean;
+  /** The party it's in: party members are allies. */
+  partyId?: string | null;
 }
 
 /** The parts of a character that change when buffs do. */
@@ -135,6 +144,8 @@ export function getPublicCharacterState(p: CharacterSyncInput): FullCharacterWir
     abilities: p?.abilities,
     activeItemSlots: p?.activeItemSlots,
     gold: 0,
+    isIndependent: isIndependentNpc(p) || undefined,
+    partyId: p?.partyId ?? undefined,
   };
 }
 

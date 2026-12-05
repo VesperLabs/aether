@@ -73,3 +73,27 @@ describe("an NPC's spell choice", () => {
     expect(choose([], null)).toBeUndefined();
   });
 });
+
+describe("casting point blank", () => {
+  const atTen = (pointBlank: boolean) =>
+    findSuitableAbility(
+      {
+        self: { x: 0, y: 0 },
+        target: { x: 10, y: 0 },
+        abilities: { "1": { base: "fireball" } },
+        buffs: [],
+        lastCast: {},
+        now: 100_000,
+        pointBlank,
+      },
+      () => 0.5,
+    ).abilitySlot;
+
+  it("a hunter casts its ball at a foe right up against it, as a player can", () => {
+    expect(atTen(true)).toBe("1");
+  });
+
+  it("a mob holds its ball until the foe is out at the band's least range", () => {
+    expect(atTen(false)).toBeUndefined();
+  });
+});

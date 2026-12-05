@@ -10,7 +10,7 @@ const WILD_SIDE = "wild";
 const ADVENTURER_SIDE = "adventurers";
 
 /** What allegiance reads from a character. */
-interface SideInput {
+export interface SideInput {
   id: string;
   isPlayer: boolean;
   /** The player that owns this NPC, if a player owns it. */

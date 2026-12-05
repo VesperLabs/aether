@@ -3,6 +3,7 @@ import { chase, kite, retreat } from "./fight";
 import { guard } from "./guard";
 import type { NpcBehavior } from "./types";
 import { skittish } from "./skittish";
+import { pull } from "./pull";
 import { leash, wander } from "./wander";
 import { loot, quest, recover, shopping, trade, travel } from "./opt-in";
 import type { ActorBehaviors } from "@/content";
@@ -19,6 +20,7 @@ export const NPC_BEHAVIORS = {
   wander,
   retreat,
   kite,
+  pull,
   follow,
   trade,
   shopping,
