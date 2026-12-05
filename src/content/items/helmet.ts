@@ -85,9 +85,24 @@ export const helmetFamilies = {
         flavor: "An ochrite helm, dull gold and dented with pride.",
         tint: "0xD8B868",
       },
-      null,
-      null,
-      null,
+      {
+        key: "sanguiteArmet",
+        name: "Sanguite Armet",
+        flavor: "A sanguite helm with a visor like a grin.",
+        tint: "0xF07088",
+      },
+      {
+        key: "mithrilArmet",
+        name: "Mithril Armet",
+        flavor: "A mithril helm that weighs no more than a cap.",
+        tint: "0x8CE4F4",
+      },
+      {
+        key: "adamantArmet",
+        name: "Adamant Armet",
+        flavor: "An adamant helm that has stopped a falling rock.",
+        tint: "0xC880FF",
+      },
     ],
   },
 } as const satisfies Families;

@@ -39,8 +39,10 @@ export function huntNearest(npc: Npc, senses: NpcSenses, wanted: readonly string
   let preyNeedsPull = false;
   for (const other of Object.values(npc.world.npcs)) {
     if (other === npc || other.room?.name !== npc.room.name || other.state.isDead) continue;
-    /* Mobs that fight: not keepers, critters that never fight, or anyone on its side */
+    /* Mobs that fight: not keepers, critters that never fight, anyone on its side, or a player's
+     * companion, which would drag its owner into the fight */
     if (other.talks || !behaviorOptions(other, "fight") || isAlly(npc.world, npc, other)) continue;
+    if (other.state.ownerId) continue;
     const distance = Math.hypot(other.x - npc.x, other.y - npc.y);
     if (distance > range) continue;
     /* Nothing behind walls it has no way round, nor far above its level unless its quest asks */

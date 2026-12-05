@@ -55,9 +55,24 @@ export const bootsFamilies = {
         flavor: "Ochrite greaves, the colour of old straw and twice as stubborn.",
         tint: "0xD8B868",
       },
-      null,
-      null,
-      null,
+      {
+        key: "sanguiteGreaves",
+        name: "Sanguite Greaves",
+        flavor: "Sanguite greaves that clank like a war drum.",
+        tint: "0xF07088",
+      },
+      {
+        key: "mithrilGreaves",
+        name: "Mithril Greaves",
+        flavor: "Mithril greaves light enough to run in.",
+        tint: "0x8CE4F4",
+      },
+      {
+        key: "adamantGreaves",
+        name: "Adamant Greaves",
+        flavor: "Adamant greaves. Kick a door and it stays kicked.",
+        tint: "0xC880FF",
+      },
     ],
   },
 } as const satisfies Families;

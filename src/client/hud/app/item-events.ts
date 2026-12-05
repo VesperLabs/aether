@@ -35,6 +35,12 @@ export function createItemEventHandlers({
 
     /* Gear and spells move to an open slot: on from the bags, off when equipped */
     const move = hero?.state?.isDead ? null : doubleClickMove(hero, e.detail);
+    /* Buying a stack asks how many first, the same as dragging it out of the shop */
+    if (move && location === "shop" && item?.slot === "stackable") {
+      const { slotKey, bagId } = e.detail;
+      const dataset = { location: move.to.location, slotKey: String(move.to.slot) };
+      return setDropItem({ ...item, location, action: "SHOP_BUY_AMOUNT", slotKey, bagId, dataset });
+    }
     if (move) return socket.emit("moveItem", move);
 
     if (!["inventory", "abilities", "bag"].includes(location)) return;

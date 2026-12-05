@@ -7,8 +7,8 @@ import { AREA_CHANGED_EVENT } from "@/client/scenes/area-changed";
 const SHOW_MS = 3500;
 const FADE_MS = 500;
 
-/** A dark drop under the letters so they read over any ground. No glow. */
-const DROP = "0 2px 0 rgba(0, 0, 0, 0.55)";
+/** A crisp 1px dark outline and a drop under the letters so they read over any ground. No glow. */
+const DROP = "1px 0 0 #000, -1px 0 0 #000, 0 1px 0 #000, 0 -1px 0 #000, 0 2px 0 rgba(0, 0, 0, 0.7)";
 const GOLD = "#f1d58c";
 
 /** Strongest in the middle, fading out to nothing at both ends. */
@@ -62,7 +62,6 @@ export const AreaBanner = () => {
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
-        gap: "8px",
         pointerEvents: "none",
         color: GOLD,
         fontFamily: "numeral",
@@ -75,7 +74,18 @@ export const AreaBanner = () => {
       }}
     >
       <Rule />
-      <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "6px" }}>
+      <Box
+        sx={{
+          width: "360px",
+          maxWidth: "80vw",
+          py: "10px",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          gap: "6px",
+          background: fadeOut("rgba(0, 0, 0, 0.65)"),
+        }}
+      >
         <Text
           sx={{
             fontSize: "24px",

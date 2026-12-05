@@ -52,6 +52,14 @@ describe("doubleClickMove", () => {
     );
   });
 
+  it("buys a shop item into the first open inventory slot", () => {
+    const hero = { inventory: [worn] };
+    expect(doubleClickMove(hero, { item: sword, location: "shop", slotKey: "3" })?.to).toEqual({
+      location: "inventory",
+      slot: 1,
+    });
+  });
+
   it("leaves potions on the action bar alone, so they are used", () => {
     const potion = { slot: "stackable", type: "stackable" } as BuiltItem;
     expect(doubleClickMove({}, { item: potion, location: "abilities", slotKey: "1" })).toBeNull();

@@ -1,11 +1,13 @@
 import type { Families, Uniques } from "./gear-types";
+import { heavyWeaponFamilies } from "./heavy-weapon";
+import { woodenWeaponFamilies } from "./wooden-weapon";
 
 export const weaponFamilies = {
   fist: {
     type: "weapon",
     material: "ingot",
     texture: "weapon-katar",
-    stats: { attackDelay: 160, chargeTime: 510, minDamage: 0.7, maxDamage: 1.75 },
+    stats: { attackDelay: 230, chargeTime: 510, minDamage: 0.7, maxDamage: 1.75 },
     requirements: { dexterity: 5 },
     tiers: [
       {
@@ -25,16 +27,31 @@ export const weaponFamilies = {
         flavor: "Hooked blades worn over the knuckles.",
         texture: "weapon-claw",
       },
-      null,
-      null,
-      null,
+      {
+        key: "cestus",
+        name: "Cestus",
+        flavor: "Weighted leather wraps that turn a punch into a club.",
+        texture: "weapon-claw",
+      },
+      {
+        key: "talons",
+        name: "Talons",
+        flavor: "Hooked talons that rake as they strike.",
+        texture: "weapon-claw",
+      },
+      {
+        key: "dragonClaw",
+        name: "Dragon Claw",
+        flavor: "Curved blades shaped after a dragon's foreclaw.",
+        texture: "weapon-claw",
+      },
     ],
   },
   dagger: {
     type: "weapon",
     material: "ingot",
     texture: "weapon-dagger",
-    stats: { attackDelay: 180, chargeTime: 530, minDamage: 0.72, maxDamage: 1.8 },
+    stats: { attackDelay: 240, chargeTime: 530, minDamage: 0.72, maxDamage: 1.8 },
     requirements: { dexterity: 2 },
     tiers: [
       {
@@ -54,16 +71,31 @@ export const weaponFamilies = {
         flavor: "A long dagger, made for thrusting.",
         texture: "weapon-dirk",
       },
-      null,
-      null,
-      null,
+      {
+        key: "stiletto",
+        name: "Stiletto",
+        flavor: "A needle of a blade that slips between links of mail.",
+        texture: "weapon-dirk",
+      },
+      {
+        key: "kris",
+        name: "Kris",
+        flavor: "A wavy blade that leaves wounds that won't close.",
+        texture: "weapon-dirk",
+      },
+      {
+        key: "misericorde",
+        name: "Misericorde",
+        flavor: "The mercy dagger, made to end a fight for good.",
+        texture: "weapon-dirk",
+      },
     ],
   },
   sword: {
     type: "weapon",
     material: "ingot",
     texture: "weapon-sword-short",
-    stats: { attackDelay: 220, chargeTime: 690, minDamage: 1.04, maxDamage: 2.6 },
+    stats: { attackDelay: 310, chargeTime: 690, minDamage: 1.04, maxDamage: 2.6 },
     requirements: { strength: 2, dexterity: 2 },
     tiers: [
       {
@@ -83,16 +115,31 @@ export const weaponFamilies = {
         flavor: "A great two-handed sword. Slow to swing, hard to stop.",
         texture: "weapon-claymore",
       },
-      null,
-      null,
-      null,
+      {
+        key: "longsword",
+        name: "Longsword",
+        flavor: "A knight's sword, long in the blade and long in the grip.",
+        texture: "weapon-claymore",
+      },
+      {
+        key: "flamberge",
+        name: "Flamberge",
+        flavor: "A great sword with a rippling, flame-like edge.",
+        texture: "weapon-claymore",
+      },
+      {
+        key: "zweihander",
+        name: "Zweih\u00e4nder",
+        flavor: "A sword taller than most who swing it.",
+        texture: "weapon-claymore",
+      },
     ],
   },
   scimitar: {
     type: "weapon",
     material: "ingot",
     texture: "weapon-scimitar",
-    stats: { attackDelay: 200, chargeTime: 580, minDamage: 0.96, maxDamage: 2.4 },
+    stats: { attackDelay: 260, chargeTime: 580, minDamage: 0.96, maxDamage: 2.4 },
     requirements: { dexterity: 3 },
     tiers: [
       {
@@ -112,174 +159,28 @@ export const weaponFamilies = {
         flavor: "A deeply curved blade that bites on the draw.",
         texture: "weapon-shamshir",
       },
-      null,
-      null,
-      null,
+      {
+        key: "falchion",
+        name: "Falchion",
+        flavor: "A heavy, single-edged blade that chops like an axe.",
+        texture: "weapon-shamshir",
+      },
+      {
+        key: "kilij",
+        name: "Kilij",
+        flavor: "A curved sword that widens near the tip for a deeper cut.",
+        texture: "weapon-shamshir",
+      },
+      {
+        key: "khopesh",
+        name: "Khopesh",
+        flavor: "A hooked sickle-sword that pulls shields aside.",
+        texture: "weapon-shamshir",
+      },
     ],
   },
-  wand: {
-    type: "weapon",
-    material: "wood",
-    texture: "weapon-wand-stick",
-    stats: { attackDelay: 180, chargeTime: 500, spellPower: 3 },
-    requirements: { intelligence: 3 },
-    tiers: [
-      { key: "wand", name: "Wand", flavor: "A slim stick that hums with a little stored magic." },
-      {
-        key: "rod",
-        name: "Rod",
-        flavor: "A rod of carved wood for focusing simple spells.",
-        texture: "weapon-wand-ball",
-      },
-      {
-        key: "baton",
-        name: "Baton",
-        flavor: "A short, hard rod. Good for keeping order.",
-        texture: "weapon-wand-clover",
-      },
-      null,
-      null,
-      null,
-    ],
-  },
-  staff: {
-    type: "weapon",
-    material: "wood",
-    texture: "weapon-staff-oak",
-    stats: { minDamage: 0.8, maxDamage: 2, attackDelay: 350, chargeTime: 810, spellPower: 2 },
-    requirements: { vitality: 3 },
-    tiers: [
-      {
-        key: "staff",
-        name: "Staff",
-        flavor: "A long walking staff, sturdy enough to crack a skull.",
-      },
-      {
-        key: "scepter",
-        name: "Scepter",
-        flavor: "A weighted scepter. Half symbol of office, half mace.",
-        texture: "weapon-staff-metal",
-        tint: "0xFFEEAA",
-      },
-      {
-        key: "decanter",
-        name: "Decanter",
-        flavor: "A mage's flask of bottled power. Don't drink it.",
-        texture: "weapon-staff-decanter",
-      },
-      null,
-      null,
-      null,
-    ],
-  },
-  club: {
-    type: "weapon",
-    material: "wood",
-    texture: "weapon-club",
-    stats: { attackDelay: 420, chargeTime: 940, minDamage: 1.72, maxDamage: 4.3 },
-    requirements: { strength: 5 },
-    tiers: [
-      { key: "club", name: "Club", flavor: "A heavy stick. The oldest weapon there is." },
-      {
-        key: "cudgel",
-        name: "Cudgel",
-        flavor: "A knotted club, thicker and meaner than most.",
-        texture: "weapon-cudgel",
-      },
-      {
-        key: "hammer",
-        name: "Hammer",
-        flavor: "A war hammer. Dents armour, and whoever's inside it.",
-        texture: "weapon-hammer",
-      },
-      null,
-      null,
-      null,
-    ],
-  },
-  axe: {
-    type: "weapon",
-    material: "ingot",
-    texture: "weapon-hatchet",
-    stats: { attackDelay: 320, chargeTime: 760, minDamage: 1.32, maxDamage: 3.3 },
-    requirements: { strength: 5 },
-    tiers: [
-      {
-        key: "hatchet",
-        name: "Hatchet",
-        flavor: "A small axe for chopping wood, or whatever's in the way.",
-      },
-      {
-        key: "tomahawk",
-        name: "Tomahawk",
-        flavor: "A light axe, balanced well enough to throw.",
-        texture: "weapon-tomahawk",
-      },
-      {
-        key: "cleaver",
-        name: "Cleaver",
-        flavor: "A butcher's blade, heavy and square.",
-        texture: "weapon-cleaver",
-      },
-      null,
-      null,
-      null,
-    ],
-  },
-  scythe: {
-    type: "weapon",
-    material: "ingot",
-    texture: "weapon-scythe",
-    stats: { attackDelay: 320, chargeTime: 760, minDamage: 1.32, maxDamage: 3.3 },
-    requirements: { dexterity: 5 },
-    tiers: [
-      { key: "scythe", name: "Scythe", flavor: "A farmer's tool that learned a second trade." },
-      {
-        key: "sickle",
-        name: "Sickle",
-        flavor: "A crescent blade for grain, and for things that bite.",
-        texture: "weapon-sickle",
-      },
-      {
-        key: "harvester",
-        name: "Harvester",
-        flavor: "A great reaping blade for the end of the season.",
-        texture: "weapon-harvester",
-      },
-      null,
-      null,
-      null,
-    ],
-  },
-  spear: {
-    type: "weapon",
-    material: "ingot",
-    texture: "weapon-spear",
-    stats: { attackDelay: 500, chargeTime: 1000, minDamage: 1.6, maxDamage: 4 },
-    requirements: { strength: 6 },
-    tiers: [
-      {
-        key: "spear",
-        name: "Spear",
-        flavor: "Long reach, sharp point. Keeps trouble at arm's length.",
-      },
-      {
-        key: "halberd",
-        name: "Halberd",
-        flavor: "An axe, a spike and a hook on one long pole.",
-        texture: "weapon-halberd",
-      },
-      {
-        key: "spetum",
-        name: "Spetum",
-        flavor: "A spear with two curved prongs to catch a blade.",
-        texture: "weapon-spetum",
-      },
-      null,
-      null,
-      null,
-    ],
-  },
+  ...woodenWeaponFamilies,
+  ...heavyWeaponFamilies,
 } as const satisfies Families;
 
 export const weaponUniques = {

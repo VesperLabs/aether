@@ -85,9 +85,24 @@ export const glovesFamilies = {
         flavor: "Ochrite gauntlets, hard enough to catch a sword.",
         tint: "0xD8B868",
       },
-      null,
-      null,
-      null,
+      {
+        key: "sanguiteGauntlets",
+        name: "Sanguite Gauntlets",
+        flavor: "Sanguite gauntlets with knuckles like spikes.",
+        tint: "0xF07088",
+      },
+      {
+        key: "mithrilGauntlets",
+        name: "Mithril Gauntlets",
+        flavor: "Mithril gauntlets fine enough to thread a needle.",
+        tint: "0x8CE4F4",
+      },
+      {
+        key: "adamantGauntlets",
+        name: "Adamant Gauntlets",
+        flavor: "Adamant gauntlets that can crush a stone.",
+        tint: "0xC880FF",
+      },
     ],
   },
 } as const satisfies Families;
