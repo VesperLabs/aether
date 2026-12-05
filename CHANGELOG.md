@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.90.1](https://github.com/VesperLabs/aether/compare/v0.90.0...v0.90.1) (2026-12-05)
+
+
+### Bug Fixes
+
+* party adventurers walk after their party instead of warping to them ([#483](https://github.com/VesperLabs/aether/issues/483)) ([f37708a](https://github.com/VesperLabs/aether/commit/f37708a52917eb7ae690540fc36c4eb188bfb7d0))
+
 ## [0.90.0](https://github.com/VesperLabs/aether/compare/v0.89.0...v0.90.0) (2026-12-05)
 
 
