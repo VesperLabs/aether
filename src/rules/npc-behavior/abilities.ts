@@ -5,10 +5,13 @@ import { checkCastReady, type LastCast } from "@/rules/spells";
 import { NPC_BUFF_CAST_PROBABILITY } from "./constants";
 import type { Body } from "./range";
 import { getSpellBand, isInBand, type ShotBand } from "./reach";
+import { spellDamageOn, type SpellBudget } from "./spell-worth";
 
 export interface NpcAbility {
   base?: string;
   cast?: { castTime?: number; mpCost?: number; hpCost?: number } | null;
+  /** Its damage ranges (`minFireDamage`, ...), added to the caster's. */
+  effects?: Record<string, unknown> | null;
 }
 
 export interface AbilityChoiceInput {
@@ -24,6 +27,21 @@ export interface AbilityChoiceInput {
   now: number;
   /** Its hp and mp, when it pays for spells: it only picks what it can afford, as a player must. */
   stats?: { hp?: number; mp?: number } | null;
+  /**
+   * Set for hunters: an attack spell is only worth casting when it outdamages its plain attack and
+   * leaves its mp above the reserve, as a player balances their mana.
+   */
+  budget?: SpellBudget;
+}
+
+/** Whether a hunter's attack spell beats its swing and leaves mp in reserve; always true otherwise. */
+function isWorthCasting(input: AbilityChoiceInput, spell: NpcAbility | null | undefined) {
+  const { budget, stats } = input;
+  if (!budget || !stats || !getSpellBand(spell?.base) || isWeaponStrike(spell?.base)) return true;
+  const damage = spellDamageOn(spell?.effects, budget);
+  if (damage <= budget.attackDamage) return false;
+  const mpCost = getAbilityCosts(spell?.cast).mp ?? 0;
+  return !mpCost || (stats.mp ?? 0) - mpCost >= budget.mpReserve;
 }
 
 function isSpellCastable(input: AbilityChoiceInput, spell: NpcAbility | null | undefined) {
@@ -31,6 +49,7 @@ function isSpellCastable(input: AbilityChoiceInput, spell: NpcAbility | null | u
   return (
     findSpell(spellName) &&
     canAfford(input, spell) &&
+    isWorthCasting(input, spell) &&
     checkCastReady({
       spellName,
       lastCast: input.lastCast,
@@ -131,6 +150,27 @@ export function getNextSpellBand(input: AbilityChoiceInput): ShotBand | undefine
     if (band && isSpellCastable(input, spell)) return band;
   }
   return undefined;
+}
+
+/**
+ * Where its longest-reaching attack spell that lands from afar can be cast, ready or not, as long
+ * as it can pay for it. A caster holds that distance between casts rather than walk in to swing.
+ */
+export function getAffordableCastingBand(input: AbilityChoiceInput): ShotBand | undefined {
+  let longest: ShotBand | undefined;
+  for (const spell of Object.values(input.abilities)) {
+    const band = getSpellBand(spell?.base);
+    if (
+      !band ||
+      band.min === 0 ||
+      isWeaponStrike(spell?.base) ||
+      !canAfford(input, spell) ||
+      !isWorthCasting(input, spell)
+    )
+      continue;
+    if (!longest || band.max > longest.max) longest = band;
+  }
+  return longest;
 }
 
 /** Where its longest-reaching attack spell can land from, ready or not. */

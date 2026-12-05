@@ -126,7 +126,9 @@ export function updateCurrentSpeed(player: Player) {
   const vy = player.vy;
   player.currentSpeed = Math.max(Math.abs(vx), Math.abs(vy));
 
-  const canMoveRanged = player.isHero && player.hasRangedWeapon();
+  /* A bow or crossbow shot doesn't freeze the pose for its whole delay: anyone (the hero, others,
+   * NPCs) walks or stands again straight after, as the hero always has */
+  const canMoveRanged = player.hasRangedWeapon();
 
   /* A roll holds a walk frame (see player-dodge.ts), unless an attack is swinging out of it */
   if (isDodging(player.state, Date.now()) && !player.state.isAttacking) {

@@ -12,6 +12,8 @@ const NATURAL_WEAPON_SCALE = 3;
 export interface NpcStatsInput {
   baseStats?: StatBag & { level?: number };
   charClass?: string;
+  /** Takes a new player's stats for its class and level, not a monster's. */
+  playerLike?: boolean;
 }
 
 /**
@@ -19,9 +21,13 @@ export interface NpcStatsInput {
  * a little more damage, slower walking, and attributes that grow faster with level), plus the
  * NPC's own overrides added on top.
  */
-export function npcBaseStats({ baseStats = {}, charClass }: NpcStatsInput): StatBag {
+export function npcBaseStats({ baseStats = {}, charClass, playerLike }: NpcStatsInput): StatBag {
   const level = baseStats.level ?? 1;
   const classStats = getBaseStats({ level, charClass });
+  if (playerLike) {
+    const { level: _level, ...stats } = classStats;
+    return mergeAndAddValues(stats, baseStats);
+  }
   // remove level so it does not get added twice
   const { level: _level, ...tuned } = {
     ...classStats,

@@ -2,11 +2,12 @@ import { getChargeTime } from "@/rules/combat";
 import { checkCastReady, getCastTime, isChargedAbility } from "@/rules/spells";
 import type { CardinalDirection, Rng } from "@/rules/world";
 import { findSuitableAbility, isSelfBuff, pickWeaponStrike, type NpcAbility } from "./abilities";
-import { getNpcCharge } from "./behavior-options";
+import { getNpcCharge, isNpcHunter } from "./behavior-options";
 import { NPC_EXTRA_CAST_TIME, NPC_LUNGE_EXTRA_WINDUP, NPC_WARNING_DELAY } from "./constants";
 import type { NpcBehaviorInput } from "./decide";
 import { isLungeSpell } from "./lunge";
 import { getSpellBand } from "./reach";
+import { getSpellBudget } from "./spell-worth";
 
 /**
  * What the NPC does with its hands this tick: intents in the shape of a player's commands, carried
@@ -139,6 +140,7 @@ export function planSpellCast(
       castDelay,
       now,
       stats: npc.stats,
+      budget: isNpcHunter(npc) ? getSpellBudget(npc.stats, fight.target?.stats) : undefined,
     },
     rng,
   );

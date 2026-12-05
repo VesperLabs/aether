@@ -2,7 +2,12 @@ import type { ActiveBuff } from "@/rules/buffs";
 import { isRespawnDue } from "@/rules/combat";
 import type { LastCast } from "@/rules/spells";
 import type { Point } from "@/rules/world";
-import { getLongestSpellBand, getNextSpellBand, type NpcAbility } from "./abilities";
+import {
+  getAffordableCastingBand,
+  getLongestSpellBand,
+  getNextSpellBand,
+  type NpcAbility,
+} from "./abilities";
 import { decideAggro, isNpcAttackReady, type NpcPlayerView, type NpcSelfView } from "./aggro";
 import {
   getNpcCharge,
@@ -29,6 +34,7 @@ import type { NpcMovement } from "./movement";
 import { landingDrift } from "./landing";
 import { isTradingBlows } from "./hunter";
 import type { NpcSenses } from "./senses";
+import { getSpellBudget } from "./spell-worth";
 import { planSpellCast, planSwingHold, planSwingSpell, type NpcAction } from "./intents";
 
 export type { NpcAction } from "./intents";
@@ -335,7 +341,7 @@ export function decideNpcAction(input: NpcBehaviorInput, rng: Rng): NpcDecision 
     const canChase = !isResetting() && !!targetPlayer && handleAggroState() && !targetPlayer.isDead;
     // Stand where the next shot lands: the spell it is about to cast, else its ranged weapon,
     // else (kiters) its longest spell
-    const nextSpellBand = getNextSpellBand({
+    const choice = {
       self: npc,
       target: targetPlayer,
       abilities: npc.abilities,
@@ -344,14 +350,20 @@ export function decideNpcAction(input: NpcBehaviorInput, rng: Rng): NpcDecision 
       castDelay: npc.stats?.castDelay,
       now,
       stats: npc.stats,
-    });
-    // A hunter fights with its weapon, as a player does, stepping in for a close spell (quake)
-    // but never back off to a far one, so it keeps after its prey
-    const standBand = isNpcHunter(npc)
-      ? closerOf(weaponBand, nextSpellBand)
-      : (nextSpellBand ??
-        weaponBand ??
-        (keepsAway(npc) ? getLongestSpellBand(npc.abilities) : undefined));
+      budget: isNpcHunter(npc) ? getSpellBudget(npc.stats, targetPlayer?.stats) : undefined,
+    };
+    const nextSpellBand = getNextSpellBand(choice);
+    // A hunter with a spell that lands from afar (a mage, a cleric) fights with it, holding its
+    // distance between casts while it has the mp. Otherwise it fights with its weapon, as a player
+    // does, stepping in for a close spell (quake) but never backing off to a far one.
+    const castingBand = isNpcHunter(npc) ? getAffordableCastingBand(choice) : undefined;
+    const standBand = castingBand
+      ? (nextSpellBand ?? castingBand)
+      : isNpcHunter(npc)
+        ? closerOf(weaponBand, nextSpellBand)
+        : (nextSpellBand ??
+          weaponBand ??
+          (keepsAway(npc) ? getLongestSpellBand(npc.abilities) : undefined));
     const ctx: BehaviorContext = {
       input,
       target: targetPlayer,

@@ -176,11 +176,12 @@ export function createServerWorld({
       const npc = world.npcs[mobId];
       return (
         npc && {
-          drops: npc.drops,
-          noWorldDrops: npc.state?.noWorldDrops,
+          /* Like a player, it drops only the gold it carries (on death), never a loot roll */
+          drops: npc.playerLike ? undefined : npc.drops,
+          noWorldDrops: npc.playerLike || npc.state?.noWorldDrops,
           isOwned: !!npc.state?.ownerId,
           /* Anything that fights carries gold; keepers and dummies that never fight don't */
-          dropsGold: npc.behaviors?.fight !== false,
+          dropsGold: !npc.playerLike && npc.behaviors?.fight !== false,
         }
       );
     },

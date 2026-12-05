@@ -146,6 +146,8 @@ export interface BehaviorOptions {
   trade: TradeOptions;
   /** Walks through doors from map to map along its route. */
   travel: TravelOptions;
+  /** Says what it's doing over its head as it does it, with an icon: `&coin buying` at a shop. */
+  narrate: Record<string, never>;
 }
 
 /** The behaviors each one needs alongside it. */

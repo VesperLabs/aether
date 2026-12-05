@@ -15,6 +15,7 @@ import { expForMobKill, withExpGain } from "@/rules/stats";
 import { isPartyMember, sharedRecipientIds } from "@/rules/party";
 
 import { readPetSlots, type PetSlots } from "@/rules/capture";
+import { expireBubble } from "./speech-bubble";
 /** What a player is created from: the stored user plus the connection it logged in on. */
 export type PlayerArgs = CharacterArgs & {
   email?: string;
@@ -55,17 +56,11 @@ export class Player extends ServerCharacter {
     dropDeathGold(this);
     this.state.isDead = true;
   }
-  checkBubbleMessage() {
-    const now = this.world.now();
-    if (now - (this.state.lastBubbleMessage ?? Number.NaN) > 5000) {
-      this.state.bubbleMessage = null;
-    }
-  }
   update(time: number, delta: number) {
     this.checkIsResting();
     this.expireBuffs();
     this.doRegen();
-    this.checkBubbleMessage();
+    expireBubble(this);
   }
 
   doHit(

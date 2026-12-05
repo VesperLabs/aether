@@ -34,6 +34,10 @@ export const NPC_RETREAT_MS = 3000;
 export const NPC_RETREAT_SPEED_RATIO = 0.5;
 /** An NPC that keeps away backs off when its target gets this close. */
 export const NPC_KITE_MIN_RANGE = 48;
+/** Where a kiter stands in its shot band, as a share of its reach: far, with room to step in. */
+export const NPC_KITE_STAND_RATIO = 0.7;
+/** A target inside this share of a kiter's reach sends it backing off. */
+export const NPC_KITE_BACK_OFF_RATIO = 0.5;
 /** NPCs only shoot from this share of a projectile's flight distance, so a target on the move is still hit. */
 export const NPC_SHOT_MARGIN = 0.85;
 /** How much NPC shots lead a moving target: a little, so running in a straight line still gets hit but juking dodges. */
@@ -92,3 +96,6 @@ export const NPC_LAND_DRIFT_RATIO = 0.3;
 export const NPC_LAND_SETTLE_MS = 900;
 /** The charge pattern of an NPC whose `fight` sets none: a steady half charge. */
 export const DEFAULT_NPC_CHARGE = [0.5] as const;
+
+/** Share of its max mp an adventurer keeps back from attack spells, swinging while it refills. */
+export const SPELL_MP_RESERVE = 0.25;

@@ -1,7 +1,9 @@
 import type { Point, Rng } from "@/rules/world";
 import { behaviorOptions, keepsAway } from "../behavior-options";
 import {
+  NPC_KITE_BACK_OFF_RATIO,
   NPC_KITE_MIN_RANGE,
+  NPC_KITE_STAND_RATIO,
   NPC_KITE_SPEED_RATIO,
   NPC_RETREAT_MS,
   NPC_RETREAT_SPEED_RATIO,
@@ -38,8 +40,10 @@ export const chase: NpcBehavior = {
       return { type: "chase", pathed: needsPath(input, target), ...(aim && { aim }) };
     }
     if (!hasClearShot) return { type: "chase", pathed: true };
-    // Close in until well inside the band, then sidestep there
-    const ideal = getIdealDistance(standBand);
+    // Close in until well inside the band, then sidestep there; a kiter hangs back near its reach
+    const ideal = keepsAway(input.npc)
+      ? standBand.max * NPC_KITE_STAND_RATIO
+      : getIdealDistance(standBand);
     if (distanceBetween(input.npc, target) > (ideal + standBand.max) / 2) {
       return { type: "chase", pathed: needsPath(input, target) };
     }
@@ -93,6 +97,9 @@ export const retreat: NpcBehavior = {
   }),
 };
 
+/** How close a target gets before a kiter backs off: half its reach, never under the minimum. */
+const kiteRange = (reach: number) => Math.max(NPC_KITE_MIN_RANGE, reach * NPC_KITE_BACK_OFF_RATIO);
+
 /**
  * Ranged NPCs and casters back away (slower than they walk) when the target closes in, then shoot
  * again. They plant their feet while winding up, so a chaser gets a moment to catch them.
@@ -104,7 +111,7 @@ export const kite: NpcBehavior = {
     canChase &&
     !!standBand &&
     standBand.max > NPC_KITE_MIN_RANGE * 2 &&
-    checkInRange(input.npc, target, NPC_KITE_MIN_RANGE)
+    checkInRange(input.npc, target, kiteRange(standBand.max))
       ? 1.05
       : 0,
   // Roots while it aims, as everything aiming does

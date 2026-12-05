@@ -25,18 +25,25 @@ import { afterWindup, emitNpcWindup } from "./npc-windup";
  * are timed here; what happens when it lets go is the shared action's.
  */
 export function performNpcAction(npc: Npc, action: NpcAction, target: ServerCharacter | undefined) {
+  /* A drop already taken (its senses lag a moment): no grab to start, nor its icon */
+  if (action.type === "grab" && !npc.world.loots[action.lootId]) return;
   /* Errands take a moment, as a player's do */
   if (!errandReady(npc, action)) return;
   if (action.type === "chargeAttack") chargeAttack(npc, action, target);
   if (action.type === "startCast") beginTimedCast(npc, action, target);
   if (action.type === "castSpell") windUpInstantSpell(npc, action, target);
-  if (action.type === "grab" && grab(npc, action.lootId).outcome !== "ignore") equipSoon(npc);
+  if (action.type === "grab") pickUp(npc, action.lootId);
   if (action.type === "sell") sellAll(npc, action.npcId);
   if (action.type === "enterDoor" && enterDoor(npc, action.doorName)) arrivedInRoom(npc);
   if (action.type === "acceptQuest" || action.type === "turnInQuest") questWith(npc, action);
   if (action.type === "talkTo") talkTo(npc, action.npcId);
   if (action.type === "buy") buyFrom(npc, action);
   if (action.type === "consume") eat(npc, action.itemId);
+}
+
+/** Picks up a drop; gear it would wear goes on after a look at it, gold and stacks never do. */
+function pickUp(npc: Npc, lootId: string) {
+  if (grab(npc, lootId).outcome === "pickup") equipSoon(npc);
 }
 
 /** The keeper with this id, if it stands close enough to talk to. */
