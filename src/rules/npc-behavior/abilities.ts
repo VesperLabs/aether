@@ -32,6 +32,20 @@ export interface AbilityChoiceInput {
    * leaves its mp above the reserve, as a player balances their mana.
    */
   budget?: SpellBudget;
+  /** Casts its balls from any distance, point blank too, as a player can (hunters). */
+  pointBlank?: boolean;
+}
+
+/**
+ * Where it casts `spellName` from: its band, from right up against its foe when it casts point
+ * blank. A mob holds back to the band's least range; a player, and a hunter, needn't.
+ */
+export function getCastingBand(
+  input: Pick<AbilityChoiceInput, "pointBlank">,
+  spellName: string | undefined,
+): ShotBand | undefined {
+  const band = getSpellBand(spellName);
+  return band && input.pointBlank ? { ...band, min: 0 } : band;
 }
 
 /** Whether a hunter's attack spell beats its swing and leaves mp in reserve; always true otherwise. */
@@ -75,7 +89,7 @@ function isTargetSuitableForSpell(
   const spellName = spell?.base;
   /* Strikes with the weapon are swings (`pickWeaponStrike`), never cast */
   if (isWeaponStrike(spellName)) return false;
-  const band = getSpellBand(spellName);
+  const band = getCastingBand(input, spellName);
   if (input.target && band) return isInBand(input.self, input.target, band);
   // Auras on itself when not already under them: as soon as a fight is on, now and then out of one
   if (isSelfBuff(spellName)) {
@@ -146,7 +160,7 @@ export function findSuitableAbility(
  */
 export function getNextSpellBand(input: AbilityChoiceInput): ShotBand | undefined {
   for (const [, spell] of byLeastRecent(input)) {
-    const band = getSpellBand(spell?.base);
+    const band = getCastingBand(input, spell?.base);
     if (band && isSpellCastable(input, spell)) return band;
   }
   return undefined;
@@ -159,10 +173,11 @@ export function getNextSpellBand(input: AbilityChoiceInput): ShotBand | undefine
 export function getAffordableCastingBand(input: AbilityChoiceInput): ShotBand | undefined {
   let longest: ShotBand | undefined;
   for (const spell of Object.values(input.abilities)) {
-    const band = getSpellBand(spell?.base);
+    /* Made to land from afar, though it may cast it closer */
+    const band = getCastingBand(input, spell?.base);
     if (
       !band ||
-      band.min === 0 ||
+      !getSpellBand(spell?.base)?.min ||
       isWeaponStrike(spell?.base) ||
       !canAfford(input, spell) ||
       !isWorthCasting(input, spell)

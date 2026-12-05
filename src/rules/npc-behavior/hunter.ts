@@ -19,5 +19,5 @@ export function isTradingBlows(
   now: number,
 ) {
   const shoots = !!(npc.weapons?.handLeft || npc.weapons?.handRight);
-  return isNpcHunter(npc) && !shoots && now - (state.lastAttack ?? -Infinity) < HUNTER_MELEE_MS;
+  return isNpcHunter(npc) && !shoots && now - (state.lastSwingAt ?? -Infinity) < HUNTER_MELEE_MS;
 }

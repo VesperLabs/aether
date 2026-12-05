@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { areAllies } from "@/rules/allegiance";
+import { areAllies, toSide } from "@/rules/allegiance";
 import {
   characterHitBox,
   findSpellHits,
@@ -46,12 +46,18 @@ function charactersIn(scene: Phaser.Scene) {
 /** The id the server knows a character on screen by: players go by socket id. */
 const wireId = (c: Player) => (c.kind === "player" ? c.socketId || c.id : c.id);
 
-/** The side a character on screen is on (`rules/allegiance`). */
-const sideOf = (c: Player) => ({
-  id: wireId(c),
-  isPlayer: c.kind === "player",
-  ownerId: c.state?.ownerId,
-});
+/**
+ * Whether two on screen are allies, by the server's own rule (`rules/allegiance`): sides, and
+ * party members on the same side.
+ */
+function areAlliesOnScreen(scene: Phaser.Scene, a: Player, b: Player) {
+  const partyOf = (sideId: string) =>
+    charactersIn(scene).find((c) => wireId(c) === sideId)?.partyId;
+  return areAllies(toSide(a), toSide(b), (memberA, memberB) => {
+    const party = partyOf(memberA);
+    return !!party && party === partyOf(memberB);
+  });
+}
 
 /** Those on screen whose hit box `circle`'s bounds reach: few, so the full check stays cheap. */
 function charactersNear(scene: Phaser.Scene, circle: { x: number; y: number; radius: number }) {
@@ -89,7 +95,7 @@ function stoppedOn(spell: FlyingSpell): Player | undefined {
   const mayTouch = (id: string) => {
     const victim = byId.get(id);
     if (!victim) return false;
-    const isOnSide = areAllies(sideOf(caster), sideOf(victim));
+    const isOnSide = areAlliesOnScreen(spell.scene, caster, victim);
     /* A shot whose pierce went off goes on through as many foes as the server rolled */
     return definition.targets.includes(isOnSide ? "ally" : "enemy") && !piercesFoe(spell, id);
   };

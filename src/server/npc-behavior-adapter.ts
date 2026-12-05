@@ -3,6 +3,7 @@ import type { ServerCharacter } from "./character";
 import { findCharacter } from "./find-character";
 import type { Npc } from "./npc";
 import { getRoomIndex } from "./room-index";
+import { isAlly } from "./allegiance-adapter";
 import { getBody } from "@/content";
 import { hasClearWalk, hasLineOfSight, isOutOfMap } from "@/rules/movement";
 import {
@@ -55,18 +56,22 @@ const toPlayerView = (target: ServerCharacter | undefined): NpcPlayerView | null
     : null;
 
 /**
- * The foe nearest an NPC that it would attack on sight. Wild NPCs go for players and owned NPCs;
- * owned NPCs never pick fights, they only answer them (through threat).
+ * The foe nearest an NPC that it would attack on sight. Wild NPCs go for players, owned NPCs and
+ * adventurers (anyone off the wild side); owned NPCs never pick fights, they only answer them
+ * (through threat).
  */
 function nearestFoe(npc: Npc): ServerCharacter | undefined {
   if (npc.state.ownerId) return;
   const index = getRoomIndex(npc.world, npc.room.name);
-  const player = index.players.nearest(npc);
-  const pet = index.npcs.near(npc, AGGRO_KITE_RANGE).find((other) => other.state.ownerId);
-  if (!pet) return player;
-  if (!player) return pet;
   const distance = (c: ServerCharacter) => Math.hypot(c.x - npc.x, c.y - npc.y);
-  return distance(pet) < distance(player) ? pet : player;
+  let foe: ServerCharacter | undefined = index.players.nearest(npc);
+  for (const other of index.npcs.near(npc, AGGRO_KITE_RANGE)) {
+    /* Wild ones are its own side: skipped before the full allegiance check */
+    if (!other.state.ownerId && !other.behaviors?.hunt && !other.partyId) continue;
+    if (other === npc || isAlly(npc.world, npc, other)) continue;
+    if (!foe || distance(other) < distance(foe)) foe = other;
+  }
+  return foe;
 }
 
 /** Copies what the NPC behavior rules read from a legacy `Npc` into plain data. */

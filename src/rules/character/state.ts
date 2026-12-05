@@ -35,6 +35,8 @@ export interface CharacterState {
   hurtBy?: string;
   lastPotion: number;
   lastAttack: number;
+  /** An NPC's last swing that went out (see `isTradingBlows`); `lastAttack` also marks a new foe. */
+  lastSwingAt?: number;
   /** The last swing: 1 is the main hand, 2 a dual-wielder's left (see `getNextSwing`). */
   lastAttackCount?: number;
   /** When the held attack began charging (see `getCharge`); unset when nothing is charging. */

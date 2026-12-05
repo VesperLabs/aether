@@ -1,8 +1,5 @@
 import {
   BEHAVIOR_NEEDS,
-  DEFAULT_HUNT_CROWD,
-  DEFAULT_HUNT_RANGE,
-  DEFAULT_HUNT_REST,
   DEFAULT_LOOT_RANGE,
   DEFAULT_TRAVEL_STAY,
   type ActorBehaviors,
@@ -13,7 +10,6 @@ import {
   approachLoot,
   behaviorOptions,
   isAvoiding,
-  isNpcAggressive,
   isSenseDue,
   type LootApproach,
   type NpcSenses,
@@ -25,7 +21,7 @@ import type { ServerWorld } from "./server-world";
 import type { Npc } from "./npc";
 import { moveNpc } from "./npc-room";
 import { senseQuest, type QuestPlan } from "./npc-quests";
-import { isAlly } from "./allegiance-adapter";
+import { huntNearest, sensePull } from "./npc-hunt";
 
 /*
  * The opt-in behaviors' server side: what they sense from the world, what they carry, and how
@@ -122,77 +118,12 @@ export function senseOptIns(npc: Npc) {
   }
   /* Drops first: the hunt and the rest wait on them */
   if (isSenseDue("loot", tick, offset)) senses.loot = reachLoot(npc, state, senseLoot(npc, state));
-  if (isSenseDue("hunt", tick, offset)) huntNearest(npc);
+  if (isSenseDue("hunt", tick, offset)) {
+    huntNearest(npc, senses, state.quest?.prey ?? []);
+    senses.pull = sensePull(npc);
+  }
   if (isSenseDue("trade", tick, offset)) senses.shop = senseShop(npc);
   if (isSenseDue("travel", tick, offset)) senses.door = senseDoor(npc, state);
-}
-
-/**
- * With nobody to fight yet: takes on the nearest mob in range that fights, by holding a grudge
- * against it, the way a companion joins its owner's fight. The fight behavior does the rest.
- */
-function huntNearest(npc: Npc) {
-  const options = behaviorOptions(npc, "hunt");
-  if (!options || npc.threatTargetId()) return;
-  /* Its fight is over: it may get away again in the next one (others reset on walking home) */
-  npc.state.retreatAt = undefined;
-  const { senses } = stateOf(npc);
-  senses.recovering = isRecovering(npc, options, senses.recovering);
-  /* Heals up, picks up what the last fight dropped and sees the quest keeper in its room, before
-   * looking for the next */
-  if (senses.recovering || senses.loot || senses.quest) return;
-  const range = options.range ?? DEFAULT_HUNT_RANGE;
-  /* Its quest's mobs first, when any are in reach; else whatever fights */
-  const wanted = optIns.get(npc)?.quest?.prey ?? [];
-  let prey: Npc | undefined;
-  let nearest = range;
-  let preyIsWanted = false;
-  for (const other of Object.values(npc.world.npcs)) {
-    if (other === npc || other.room?.name !== npc.room.name || other.state.isDead) continue;
-    /* Mobs that fight: not keepers, critters that never fight, or anyone on its side */
-    if (other.talks || !behaviorOptions(other, "fight") || isAlly(npc.world, npc, other)) continue;
-    const distance = Math.hypot(other.x - npc.x, other.y - npc.y);
-    if (distance > range) continue;
-    /* Nothing behind walls it has no way round, nor far above its level unless its quest asks */
-    const isWanted = wanted.includes(other.name);
-    if (!isWanted && other.stats.level > npc.stats.level + HUNT_LEVEL_REACH) continue;
-    if (!npc.canReach(other)) continue;
-    if (preyIsWanted && !isWanted) continue;
-    if (isCrowded(npc, other, options.maxCrowd ?? DEFAULT_HUNT_CROWD.max)) continue;
-    if (distance < nearest || (isWanted && !preyIsWanted)) {
-      prey = other;
-      nearest = distance;
-      preyIsWanted = isWanted;
-    }
-  }
-  if (prey) npc.addThreat(prey.id, HUNT_THREAT);
-}
-
-/**
- * Whether more than `max` other hostile mobs that attack on sight stand near `prey`: going after it
- * would pull them all in.
- */
-function isCrowded(npc: Npc, prey: Npc, max: number) {
-  let crowd = 0;
-  for (const other of Object.values(npc.world.npcs)) {
-    if (other === prey || other === npc || other.room?.name !== npc.room.name) continue;
-    if (other.state.isDead || !isNpcAggressive(other) || isAlly(npc.world, npc, other)) continue;
-    if (Math.hypot(other.x - prey.x, other.y - prey.y) > DEFAULT_HUNT_CROWD.range) continue;
-    if (++crowd > max) return true;
-  }
-  return false;
-}
-
-/** Out of a fight: hurt below `restBelow`, it rests until back to `restUntil` (shares of max hp). */
-function isRecovering(
-  npc: Npc,
-  options: { restBelow?: number; restUntil?: number },
-  wasRecovering: boolean | undefined,
-) {
-  const share = npc.stats.maxHp ? npc.stats.hp / npc.stats.maxHp : 1;
-  const below = options.restBelow ?? DEFAULT_HUNT_REST.below;
-  const until = Math.max(below, options.restUntil ?? DEFAULT_HUNT_REST.until);
-  return wasRecovering ? share < until : share < below;
 }
 
 /** How far from the one it follows a drop may lie for it to go and pick it up, px. */
@@ -200,12 +131,6 @@ const LEADER_LOOT_RANGE = 160;
 
 /** Drops it remembers giving up on, before it forgets them all. */
 const MAX_UNREACHABLE_LOOT = 32;
-
-/** How many levels over its own a mob may be for a hunter to go after it unasked. */
-const HUNT_LEVEL_REACH = 2;
-
-/** Threat a hunter starts with on its prey: enough to act on before it fades. */
-const HUNT_THREAT = 5;
 
 /** The nearest drop in its room, within range, that it would take and has room for. */
 function senseLoot(npc: Npc, state: OptInState): NpcSenses["loot"] {

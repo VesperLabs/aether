@@ -115,6 +115,8 @@ function combine(npc: Npc, active: { questId: string }[]): QuestPlan {
     keep: [...new Set(plans.flatMap((plan) => plan.keep))],
     giver: visit?.giver,
     headTo: visit ? undefined : plans.find((plan) => plan.headTo)?.headTo,
+    /* With quests to finish it never wanders off on its route: it waits for what it needs */
+    settled: true,
   };
 }
 
@@ -176,32 +178,44 @@ function workOn(npc: Npc, questId: string): QuestPlan {
   return { prey, keep, headTo: room !== npc.room.name ? room : undefined };
 }
 
-/** A room where a live one of these mobs is, its own first. */
+/** The nearest room where a live one of these mobs is, its own first. */
 function roomWith(npc: Npc, names: readonly string[]) {
-  const rooms = new Set(
-    live(npc.world)
-      .filter((o) => names.includes(o.name))
-      .map((o) => o.room.name),
-  );
-  return rooms.has(npc.room.name) ? npc.room.name : [...rooms][0];
+  const hops = doorDistances(npc.world.doors, npc.room.name);
+  let best: string | undefined;
+  for (const mob of live(npc.world)) {
+    if (!names.includes(mob.name)) continue;
+    const away = hops[mob.room.name];
+    if (away === undefined) continue;
+    if (best === undefined || away < (hops[best] ?? Infinity)) best = mob.room.name;
+  }
+  return best;
 }
 
-/** No quest: the nearest keeper with one it can take, this map first, else a map at its level. */
+/**
+ * No quest: a keeper with one it can take. Its own map's first, so it finishes a zone's quests
+ * before leaving; elsewhere, the quest nearest its level, then the nearest keeper. With none
+ * anywhere, a map at its level.
+ */
 function findQuest(npc: Npc): QuestPlan {
   const { world } = npc;
-  const hops = doorDistances(world.doors, npc.room.name);
-  let best: { keeper: Npc; questId: string; hops: number; distance: number } | undefined;
+  const here = npc.room.name;
+  const level = npc.stats.level;
+  const hops = doorDistances(world.doors, here);
+  let best: { keeper: Npc; questId: string; rank: number[] } | undefined;
   for (const keeper of live(world)) {
     const away = hops[keeper.room.name];
     if (away === undefined) continue;
     /* One here it has no way round to is no use to it */
-    if (keeper.room.name === npc.room.name && !npc.canReach(keeper)) continue;
+    if (keeper.room.name === here && !npc.canReach(keeper)) continue;
     for (const quest of (keeper.services?.quests ?? []) as (Quest | undefined)[]) {
       if (!quest || !canTake(npc, quest)) continue;
-      const distance = Math.hypot(keeper.x - npc.x, keeper.y - npc.y);
-      if (!best || away < best.hops || (away === best.hops && distance < best.distance)) {
-        best = { keeper, questId: quest.id, hops: away, distance };
-      }
+      const rank = [
+        keeper.room.name === here ? 0 : 1,
+        Math.abs((quest.level ?? 1) - level),
+        away,
+        Math.hypot(keeper.x - npc.x, keeper.y - npc.y),
+      ];
+      if (!best || isBefore(rank, best.rank)) best = { keeper, questId: quest.id, rank };
     }
   }
   if (best)
@@ -210,6 +224,14 @@ function findQuest(npc: Npc): QuestPlan {
   const zone = pickZone(npc.stats.level, zoneLevels(world), hops);
   if (!zone || zone === npc.room.name) return { ...NOTHING, settled: !!zone };
   return { ...NOTHING, headTo: zone };
+}
+
+/** Whether rank `a` sorts before `b`, comparing each part in turn. */
+function isBefore(a: readonly number[], b: readonly number[]) {
+  for (const [i, value] of a.entries()) {
+    if (value !== b[i]) return value < (b[i] ?? Infinity);
+  }
+  return false;
 }
 
 /** A quest at most a level over its own, not taken before, that it has a way to finish. */

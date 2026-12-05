@@ -84,6 +84,11 @@ export interface NpcBehaviorInput {
       isAttacking?: boolean;
       npcAttackReady?: boolean;
       lastAttack: number;
+      /**
+       * When its last swing went out. Not `lastAttack`, which locking onto a new foe also resets
+       * to hold its first swing.
+       */
+      lastSwingAt?: number;
       /** Attacks so far: the next takes this step of its charge pattern. */
       chargeStep?: number;
       lockedPlayerId?: string | null;
@@ -351,6 +356,7 @@ export function decideNpcAction(input: NpcBehaviorInput, rng: Rng): NpcDecision 
       now,
       stats: npc.stats,
       budget: isNpcHunter(npc) ? getSpellBudget(npc.stats, targetPlayer?.stats) : undefined,
+      pointBlank: isNpcHunter(npc),
     };
     const nextSpellBand = getNextSpellBand(choice);
     // A hunter with a spell that lands from afar (a mage, a cleric) fights with it, holding its
