@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.91.1](https://github.com/VesperLabs/aether/compare/v0.91.0...v0.91.1) (2026-12-05)
+
+
+### Bug Fixes
+
+* adventurers find their way through doors inside a map, and jumps never slide ([#487](https://github.com/VesperLabs/aether/issues/487)) ([cb3ac6e](https://github.com/VesperLabs/aether/commit/cb3ac6e185765b7ac12d1a6979fae52dd06e33c6))
+
 ## [0.91.0](https://github.com/VesperLabs/aether/compare/v0.90.1...v0.91.0) (2026-12-05)
 
 
