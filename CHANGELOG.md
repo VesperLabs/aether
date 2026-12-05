@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.93.0](https://github.com/VesperLabs/aether/compare/v0.92.1...v0.93.0) (2026-12-05)
+
+
+### Features
+
+* regeneration heals by tier in combat, food boosts resting, party adventurers turn in quests ([#497](https://github.com/VesperLabs/aether/issues/497)) ([3f0625c](https://github.com/VesperLabs/aether/commit/3f0625c3f9d2fe831d5fdd4caad5e77045ecc457))
+
 ## [0.92.1](https://github.com/VesperLabs/aether/compare/v0.92.0...v0.92.1) (2026-12-05)
 
 
