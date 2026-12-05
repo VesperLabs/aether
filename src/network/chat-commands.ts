@@ -197,7 +197,7 @@ const PLAYER_COMMANDS: readonly ChatCommand[] = [
   {
     name: "invite",
     args: [textArg("player")],
-    description: "Invite a player to your party",
+    description: "Invite a player or adventurer to your party",
     cheat: false,
   },
   {

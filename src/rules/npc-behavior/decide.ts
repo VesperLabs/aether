@@ -1,7 +1,7 @@
 import type { ActiveBuff } from "@/rules/buffs";
 import { isRespawnDue } from "@/rules/combat";
 import type { LastCast } from "@/rules/spells";
-import type { Point } from "@/rules/world";
+import type { Point, Rng } from "@/rules/world";
 import {
   getAffordableCastingBand,
   getLongestSpellBand,
@@ -18,11 +18,9 @@ import {
 } from "./behavior-options";
 import { isPastLeash } from "./leash";
 import { NPC_HOME_RANGE } from "./constants";
-import { checkInRange, getShouldAttackRange } from "./range";
+import { checkInRange, getShouldAttackRange, type Body, type NpcWeaponRanges } from "./range";
 import { getSwingFacing, isInMeleeReach } from "./hand-reach";
 import { closerOf, getWeaponBand, isInBand } from "./reach";
-import type { Body, NpcWeaponRanges } from "./range";
-import type { Rng } from "@/rules/world";
 import { activeBehaviorIds, NPC_BEHAVIORS, type NpcBehaviorId } from "./behaviors/behavior-list";
 import type { BehaviorContext, NpcBehavior } from "./behaviors/types";
 import { chooseBehavior } from "./brain";
@@ -36,7 +34,6 @@ import { isTradingBlows } from "./hunter";
 import type { NpcSenses } from "./senses";
 import { getSpellBudget } from "./spell-worth";
 import { planSpellCast, planSwingHold, planSwingSpell, type NpcAction } from "./intents";
-
 export type { NpcAction } from "./intents";
 
 export interface NpcBehaviorInput {
@@ -125,6 +122,8 @@ export interface NpcBehaviorInput {
   /** The NPC this one follows, if it has a leader nearby. */
   leader?: Body | null;
   /** Its leader stood still a while: it may mill about and run errands near them. */ leaderIdle?: boolean;
+  /** It has somewhere to be: its party is on the move or in another room (see `slow-buffs`). */
+  isOnTheMove?: boolean;
   /** Is there no wall between the NPC and `target`? Assumed clear when not given. */
   hasClearShot?: (target: Body) => boolean;
   /** Can it go straight to `to`, inside the map and its habitat? Assumed so when not given. */

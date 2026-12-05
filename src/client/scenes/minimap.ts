@@ -173,13 +173,14 @@ export function updateMinimap(scene: SceneMain) {
     if ((obj.cameraFilter & minimap.id) === 0) minimap.ignore(obj);
   }
 
+  /* Kept on the scene, not the hero, which is rebuilt in every room */
+  const partyIds = new Set(scene.party?.members.map((member) => member.id));
   let count = 0;
   for (const npc of getNpcs(scene)) {
-    if (!npc.state?.isDead) placeDot(scene, count++, npc.x, npc.y, npcColor(npc));
+    if (npc.state?.isDead) continue;
+    placeDot(scene, count++, npc.x, npc.y, partyIds.has(npc.id) ? PARTY_COLOR : npcColor(npc));
   }
   // Players last, so they sit on top of the mobs around them
-  const hero = getPlayers(scene).find((player) => player.isHero);
-  const partyIds = new Set(hero?.party?.members?.map((member: { id: string }) => member.id));
   for (const player of getPlayers(scene)) {
     if (player.state?.isDead) continue;
     const color = player.isHero ? HERO_COLOR : partyIds.has(player.id) ? PARTY_COLOR : PLAYER_COLOR;

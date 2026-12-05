@@ -331,18 +331,24 @@ export function resetOnRespawn(npc: Npc) {
   if (!state) return;
   npc.baseStats = { ...state.baseStats };
   npc.stats.exp = 0;
-  const spawnRoom = npc.world.rooms[state.spawnRoom];
-  if (spawnRoom && npc.room.name !== spawnRoom.name) {
-    const from = npc.room.name;
-    moveNpc(npc, spawnRoom, npc.startingCoords);
-    npc.world.events.emit("characterMovedRoom", {
-      characterId: npc.id,
-      fromRoom: from,
-      toRoom: spawnRoom.name,
-      isRespawn: true,
-    });
-  }
+  returnToSpawnRoom(npc);
+}
+
+/** Puts a traveller back where it spawned, in the room it spawned in. False when it's there. */
+export function returnToSpawnRoom(npc: Npc): boolean {
+  const state = optIns.get(npc);
+  const spawnRoom = state && npc.world.rooms[state.spawnRoom];
+  if (!spawnRoom || npc.room.name === spawnRoom.name) return false;
+  const from = npc.room.name;
+  moveNpc(npc, spawnRoom, npc.startingCoords);
+  npc.world.events.emit("characterMovedRoom", {
+    characterId: npc.id,
+    fromRoom: from,
+    toRoom: spawnRoom.name,
+    isRespawn: true,
+  });
   arrivedInRoom(npc);
+  return true;
 }
 
 /** A growing NPC levelled, or one put on new gear: its room sees its new level, stats and look. */

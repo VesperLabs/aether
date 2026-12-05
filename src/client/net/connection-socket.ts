@@ -32,6 +32,7 @@ export function bindConnectionSocket(scene: SceneMain) {
     hideWorld(scene);
     resetEntities(scene);
     scene.hero = undefined as unknown as Player;
+    scene.party = null;
     netInterp.reset();
   });
 }

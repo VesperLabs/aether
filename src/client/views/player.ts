@@ -5,7 +5,7 @@ import { getBody } from "@/content";
 import { leaveWater, updateWading } from "./wading";
 import { updateFootprints } from "./footprints";
 import { updateNockedArrow } from "./nocked-arrow";
-import type { FullCharacterWire, PartyMessage } from "@/network";
+import type { FullCharacterWire } from "@/network";
 import type { BuffCharacterWire } from "@/network/sync";
 import type { SceneMain } from "@/client/scenes/main-scene";
 import { Character, type CharacterArgs } from "./character";
@@ -47,8 +47,6 @@ export class Player extends Character {
   talks?: boolean;
   /** `air`: flies, so water and snow leave it alone. */
   habitat?: Habitat;
-  /** Only the hero has a party. */
-  party?: PartyMessage | null;
   declare skin: Sprite;
   declare chest: Sprite;
   declare face: Sprite;

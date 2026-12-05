@@ -157,6 +157,10 @@ interface AppContextValue {
   players: Array<HudCharacter>;
   /** Adventurers in the room: NPCs that join a party when invited, listed with the players. */
   adventurers: Array<HudCharacter>;
+  /** Party members in other rooms, as the server last sent them (`partyMembers`). */
+  awayMembers: Array<HudCharacter>;
+  /** Everyone online, wherever they are, once the social window asks (`listPlayers`). */
+  onlinePlayers: Array<HudCharacter>;
   partyInvites: Array<PartyInvite>;
   setPartyInvites: SetState<Array<PartyInvite>>;
   party: PartyMessage | null | undefined;

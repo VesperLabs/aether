@@ -2,6 +2,7 @@ import { getSenses, homeAwayFromSpawn } from "./npc-opt-in";
 import type { ServerCharacter } from "./character";
 import { findCharacter } from "./find-character";
 import { isPartyLeadIdle } from "./party-lead-idle";
+import { partyLeadOf } from "./npc-party-members";
 import type { Npc } from "./npc";
 import { getRoomIndex } from "./room-index";
 import { isAlly } from "./allegiance-adapter";
@@ -86,6 +87,7 @@ export function buildNpcBehaviorInput(
   const nearestPlayer = watches ? toPlayerView(nearestFoe(npc)) : null;
   /* Away from the room it spawned in, a traveller's leash is off: home is where it came in */
   const awayHome = homeAwayFromSpawn(npc);
+  const leaderIdle = isPartyLeadIdle(npc);
   return {
     now: frame.now,
     time: frame.time,
@@ -121,7 +123,9 @@ export function buildNpcBehaviorInput(
     nearestPlayer,
     threatTarget: toPlayerView(findCharacter(world, npc.threatTargetId())),
     leader: npc.findLeader(),
-    leaderIdle: isPartyLeadIdle(npc),
+    leaderIdle,
+    /* After a player on the move, or in another room: it keeps off buffs that slow it (stealth) */
+    isOnTheMove: !!partyLeadOf(npc) && !leaderIdle,
     hasClearShot: shootsOverWalls(npc)
       ? undefined
       : (target) => hasLineOfSight(room.map.grid, npc, target),

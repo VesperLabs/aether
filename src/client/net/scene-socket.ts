@@ -104,7 +104,7 @@ export function bindSceneSocket(scene: SceneMain) {
   socket.on("weatherChanged", setWeather);
 
   socket.on("partyUpdate", ({ party }) => {
-    if (scene.hero) scene.hero.party = party;
+    scene.party = party;
   });
 
   /* The first room may still be loading its art (boot loads none); every later one is there */

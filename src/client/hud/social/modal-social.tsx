@@ -1,14 +1,24 @@
-import { useAppContext } from "@/client/hud/app/context";
+import { useEffect } from "react";
+import { useAppContext, type HudCharacter } from "@/client/hud/app/context";
 import { Modal, KeyboardButton, TextDivider } from "@/ui";
 import { ActionButton, LeaveButton, PlayerRow, type SocialPlayer } from "./player-row";
 import { PlayerSearch } from "./player-search";
 
 /** Your party and anyone who's invited you, then a search box for everyone else. */
 export const ModalSocial = () => {
-  const { setTabSocial, zoom, bottomOffset, hero, party, partyInvites, players, adventurers } =
-    useAppContext();
-  /* Adventurers are invited as players are */
-  const roster = [...(players ?? []), ...(adventurers ?? [])];
+  const context = useAppContext();
+  const { setTabSocial, zoom, bottomOffset, hero, party, partyInvites, socket } = context;
+  /* Players in every room can be invited, so ask who is online whenever the window opens */
+  useEffect(() => {
+    socket.emit("listPlayers");
+  }, [socket]);
+  /* Adventurers are invited as players are; inviters may be in another room */
+  const roster = uniqueById([
+    ...(context.players ?? []),
+    ...(context.adventurers ?? []),
+    ...(context.onlinePlayers ?? []),
+    ...(partyInvites ?? []).map((invite) => invite.inviter),
+  ]);
   const scale = Math.max(1, Number(zoom) || 1);
   const partyIds = party?.members?.map((p: SocialPlayer) => p?.id) ?? [];
   const otherPlayers = roster.filter((p) => !partyIds.includes(p?.id) && hero?.id !== p?.id);
@@ -61,3 +71,9 @@ export const ModalSocial = () => {
     </>
   );
 };
+
+/** The first of each id: room mates come first, as they are the freshest. */
+function uniqueById(characters: HudCharacter[]) {
+  const seen = new Set<string>();
+  return characters.filter((c) => !!c?.id && !seen.has(c.id) && !!seen.add(c.id));
+}

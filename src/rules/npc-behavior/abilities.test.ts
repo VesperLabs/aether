@@ -72,6 +72,25 @@ describe("an NPC's spell choice", () => {
     /* Out of a fight only now and then (this roll misses) */
     expect(choose([], null)).toBeUndefined();
   });
+
+  it("puts on no stealth out of a fight while it has somewhere to be, but may in one", () => {
+    const choose = (isOnTheMove: boolean, target: { x: number; y: number } | null) =>
+      findSuitableAbility(
+        {
+          self: { x: 0, y: 0 },
+          target,
+          abilities: { "1": { base: "stealth" } },
+          buffs: [],
+          lastCast: {},
+          now: 100_000,
+          isOnTheMove,
+        },
+        () => 0,
+      ).abilitySlot;
+    expect(choose(false, null)).toBe("1");
+    expect(choose(true, null)).toBeUndefined();
+    expect(choose(true, { x: 60, y: 0 })).toBe("1");
+  });
 });
 
 describe("casting point blank", () => {

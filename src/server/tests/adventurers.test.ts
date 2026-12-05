@@ -141,6 +141,48 @@ describe("adventurers in a party", () => {
     return door.destMap;
   }
 
+  it("is listed and joins from another room, then heads for its party", async () => {
+    const { socket, player } = await server.login();
+    const adventurer = await spawn(socket, "adventurer");
+    const from = adventurer.room.name;
+    goThroughDoor(player);
+    const online = once(socket, "onlinePlayers");
+    socket.emit("listPlayers");
+    const [listed] = await online;
+    expect(listed.map((c: Anything) => c.id)).toContain(adventurer.id);
+    socket.emit("inviteToParty", adventurer.id);
+    await server.until(socket, () => !!adventurer.partyId, { maxMs: 5000 });
+    expect(adventurer.room.name).toBe(from);
+    socket.disconnect();
+  });
+
+  it("let go in a room nobody is in, it is back where it spawned", async () => {
+    const { socket, player, adventurer } = await partyWithAdventurer();
+    const spawnRoom = adventurer.room.name;
+    goThroughDoor(player);
+    moveCharacterToRoom(adventurer, player.roomName, { x: player.x, y: player.y });
+    goThroughDoor(player);
+    const left = adventurer.room.name;
+    socket.emit("partyLeave");
+    await server.until(socket, () => !adventurer.partyId, { maxMs: 5000 });
+    await server.run(socket, 500);
+    expect(left).not.toBe(spawnRoom);
+    expect(adventurer.room.name).toBe(spawnRoom);
+    socket.disconnect();
+  });
+
+  it("joins from the chat's /invite, by its name", async () => {
+    const { socket, player } = await server.login();
+    const adventurer = await spawn(socket, "adventurer");
+    adventurer.x = player.x;
+    adventurer.y = player.y;
+    socket.emit("message", { message: "/invite adventurer" });
+    await server.until(socket, () => adventurer.partyId === player.partyId && !!player.partyId, {
+      maxMs: 5000,
+    });
+    socket.disconnect();
+  });
+
   it("never appears on its party when they walk away", async () => {
     const { socket, player, adventurer } = await partyWithAdventurer();
     adventurer.x = player.x + 1000;

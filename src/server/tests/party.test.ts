@@ -188,4 +188,24 @@ describe("party", () => {
     expect(picker.gold).toBe(pickerGold + 6);
     expect(member.gold).toBe(memberGold + 5);
   });
+
+  it("sends members the party members in other rooms, once the party splits up", async () => {
+    const { a, b } = await partyOfTwo();
+    server.world.players[b.id as string].roomName = "some-other-room";
+    const away = once<Anything[]>(a, "partyMembers");
+    await server.run(a, 1100);
+    expect((await away).map((m) => m.id)).toEqual([b.id]);
+  });
+
+  it("lists everyone online, so players in other rooms can be invited", async () => {
+    const a = await login("warrior");
+    const b = await login("mage");
+    server.world.players[b.id as string].roomName = "some-other-room";
+    const online = once<Anything[]>(a, "onlinePlayers");
+    a.emit("listPlayers");
+    expect((await online).map((p) => p.id)).toContain(b.id);
+    const invite = once(b, "partyInvite");
+    a.emit("inviteToParty", b.id);
+    expect((await invite).inviter.id).toBe(a.id);
+  });
 });

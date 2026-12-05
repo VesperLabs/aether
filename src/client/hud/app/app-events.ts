@@ -21,6 +21,8 @@ export interface SocketHandlers {
   npcRemove: ServerToClientEvents["npcRemove"];
   partyInvite: ServerToClientEvents["partyInvite"];
   partyUpdate: ServerToClientEvents["partyUpdate"];
+  partyMembers: ServerToClientEvents["partyMembers"];
+  onlinePlayers: ServerToClientEvents["onlinePlayers"];
   updateUserSetting: ServerToClientEvents["updateUserSetting"];
 }
 
@@ -57,6 +59,8 @@ export function bindSocketHandlers(socket: ClientGameSocket, handlers: SocketHan
   socket.on("npcRemove", handlers.npcRemove);
   socket.on("partyInvite", handlers.partyInvite);
   socket.on("partyUpdate", handlers.partyUpdate);
+  socket.on("partyMembers", handlers.partyMembers);
+  socket.on("onlinePlayers", handlers.onlinePlayers);
   socket.on("updateUserSetting", handlers.updateUserSetting);
   return () => {
     socket.off("connect", handlers.connect);
@@ -76,6 +80,8 @@ export function bindSocketHandlers(socket: ClientGameSocket, handlers: SocketHan
     socket.off("npcRemove", handlers.npcRemove);
     socket.off("partyInvite", handlers.partyInvite);
     socket.off("partyUpdate", handlers.partyUpdate);
+    socket.off("partyMembers", handlers.partyMembers);
+    socket.off("onlinePlayers", handlers.onlinePlayers);
     socket.off("updateUserSetting", handlers.updateUserSetting);
   };
 }

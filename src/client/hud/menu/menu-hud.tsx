@@ -210,6 +210,7 @@ export const MenuHud = () => {
     hero,
     party,
     players,
+    awayMembers,
     zoom,
     userSettings,
     localVideoChatStream,
@@ -320,7 +321,9 @@ export const MenuHud = () => {
                 <PlayerHud player={adventurer as Partial<HudCharacter>} isBig={false} key={id} />
               );
             }
-            const p = players?.find((pl) => pl?.id === id);
+            /* A member in another room comes from the server's once-a-second `partyMembers` */
+            const p =
+              players?.find((pl) => pl?.id === id) ?? awayMembers?.find((pl) => pl?.id === id);
             if (!p) return null;
             return (
               <PlayerHud

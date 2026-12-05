@@ -20,6 +20,7 @@ import {
   checkInRange,
   decayThreat,
   decideNpcAction,
+  slowBuffToDrop,
   isNpcAggressive,
   pickThreatTarget,
   pruneThreat,
@@ -38,6 +39,7 @@ import {
   type Rng,
 } from "@/rules/world";
 import { isRoomWatched } from "./room-index";
+import { sendHomeIfUnwatched } from "./npc-party";
 import { cancelWindup, type WindupTrack } from "./npc-windup";
 import { aimAt, performNpcAction } from "./npc-intents";
 import { cancelCast } from "./actions";
@@ -232,6 +234,7 @@ export class Npc extends Character {
 
     // skip updates if no one is in the room, playing or observing
     if (!room || !isRoomWatched(this.world, room.name)) {
+      if (room) sendHomeIfUnwatched(this);
       this.setLockedPlayerId(null);
       this.threat = {};
       this.vx = 0;
@@ -273,7 +276,15 @@ export class Npc extends Character {
 
     senseOptIns(this);
     tendSupplies(this);
-    const decision = decideNpcAction(buildNpcBehaviorInput(this, { time, delta, now }), this.rng);
+    const input = buildNpcBehaviorInput(this, { time, delta, now });
+    /* Somewhere to be: it comes out of stealth rather than crawl there */
+    const slowBuff = slowBuffToDrop({
+      buffs: this.buffs,
+      isOnTheMove: input.isOnTheMove,
+      inFight: !!this.state.lockedPlayerId,
+    });
+    if (slowBuff) this.expireBuff(slowBuff);
+    const decision = decideNpcAction(input, this.rng);
     this.applyDecision(decision);
     settleNarration(this);
   }

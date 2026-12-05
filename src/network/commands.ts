@@ -180,6 +180,8 @@ export const commands = {
   inviteToParty: z.string(),
   partyAccept: z.string(),
   partyLeave: z.unknown(),
+  /** Asks for everyone online (`onlinePlayers`), to invite from any room. */
+  listPlayers: z.unknown(),
 
   /* Profile and settings */
   updateProfile: z

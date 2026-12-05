@@ -58,6 +58,7 @@ import { MenuGlobalKeys } from "./menu-global-keys";
 import { LoginBackdrop } from "./login-backdrop";
 import { useWorldReady, WORLD_REVEAL_MS } from "./use-world-ready";
 import { createPartyHandlers } from "./party-events";
+import { useAwayParty } from "./use-away-party";
 import { useKeeperMusic } from "@/client/hud/music/use-keeper-music";
 interface AppProps {
   socket: ClientGameSocket;
@@ -74,6 +75,7 @@ export function App({ socket, peer, debug, game, hasTicket }: AppProps) {
   const [party, setParty] = useState<PartyMessage | null>();
   const [players, setPlayers] = useState<Array<HudCharacter>>([]);
   const [adventurers, setAdventurers] = useState<Array<HudCharacter>>([]);
+  const awayParty = useAwayParty();
   const [isConnected, setIsConnected] = useState(true);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
@@ -107,17 +109,8 @@ export function App({ socket, peer, debug, game, hasTicket }: AppProps) {
   useLeaveNpc(socket, tabKeeper);
 
   /* Is the bag open or closed */
-  const toggleBagState = (id: string) => {
-    setBagState((prev) => {
-      if (prev.includes(id)) {
-        // If id is already present, remove it from the array
-        return prev.filter((itemId) => itemId !== id);
-      } else {
-        // If id is not present, add it to the array
-        return [...prev, id];
-      }
-    });
-  };
+  const toggleBagState = (id: string) =>
+    setBagState((prev) => (prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id]));
 
   const addMessage = (payload: ChatMessage) => {
     setMessages((prev) => [...prev, { ...payload, timestamp: Date.now() }]);
@@ -166,6 +159,7 @@ export function App({ socket, peer, debug, game, hasTicket }: AppProps) {
     setMessages([]);
     setPlayers([]);
     setParty(null);
+    awayParty.reset();
     setPartyInvites([]);
     setHero(null);
     setKeeper(undefined);
@@ -228,6 +222,7 @@ export function App({ socket, peer, debug, game, hasTicket }: AppProps) {
     npcRemove: onNpcRemove,
     partyInvite: onPartyInvite,
     partyUpdate: onPartyUpdate,
+    ...awayParty.handlers,
     updateUserSetting: onUpdateUserSetting,
   };
   const windowHandlers: WindowHandlers = {
@@ -314,6 +309,8 @@ export function App({ socket, peer, debug, game, hasTicket }: AppProps) {
           bagState,
           players,
           adventurers,
+          awayMembers: awayParty.awayMembers,
+          onlinePlayers: awayParty.onlinePlayers,
           tabSocial,
           tabQuests,
           tabAbilities,

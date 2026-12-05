@@ -4,6 +4,8 @@ import { CHAT_COMMANDS, findChatCommand, type ChatMessage } from "@/network";
 import { getParty } from "@/rules/party";
 import { legacyInviteToParty, legacyLeaveParty } from "@/server/party-adapter";
 import type { Player } from "@/server/player";
+import type { Npc } from "@/server/npc";
+import { canJoinParty, inviteAdventurer } from "@/server/npc-party";
 import type { PlayerInRoom } from "@/server/player-room";
 import type { CommandContext } from "@/server/net/command-context";
 
@@ -101,10 +103,27 @@ const who: PlayerCommand = (ctx) => {
   reply(ctx, "system", `${players.length} online: ${list.join(", ")}`);
 };
 
+/**
+ * The adventurer free to join that `text` names, nearest first: the one beside you before one in
+ * another room (they share names, "Adventurer").
+ */
+function findAdventurer(ctx: CommandContext, player: PlayerInRoom, text: string) {
+  const lower = text.toLowerCase();
+  const distance = (npc: Npc) =>
+    npc.room?.name === player.roomName ? Math.hypot(npc.x - player.x, npc.y - player.y) : Infinity;
+  return Object.values(ctx.world.npcs)
+    .filter((npc) => canJoinParty(npc) && npc.profile?.userName?.toLowerCase() === lower)
+    .sort((a, b) => distance(a) - distance(b))[0];
+}
+
 const invite: PlayerCommand = (ctx, player, text) => {
   if (!text) return reply(ctx, "error", "Usage: /invite <player>");
   const { target } = splitPlayerName(ctx, text);
-  if (!target) return reply(ctx, "error", "No player by that name is online.");
+  if (!target) {
+    const adventurer = findAdventurer(ctx, player, text);
+    if (!adventurer) return reply(ctx, "error", "No player or adventurer by that name is online.");
+    return inviteAdventurer(adventurer, ctx.world.players[ctx.socketId], ctx.actor);
+  }
   if (target.id === player.id) return reply(ctx, "error", "You can't invite yourself.");
   legacyInviteToParty(ctx.world, ctx.socketId, ctx.actor, target.id);
   reply(ctx, "system", `Invited ${nameOf(target)} to your party.`);
