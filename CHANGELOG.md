@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.95.0](https://github.com/VesperLabs/aether/compare/v0.94.0...v0.95.0) (2026-12-05)
+
+
+### Features
+
+* zone level banners show each area's name and mob levels ([#501](https://github.com/VesperLabs/aether/issues/501)) ([7ac23c8](https://github.com/VesperLabs/aether/commit/7ac23c8641be0d31ede202776291530c5ab41a89))
+
 ## [0.94.0](https://github.com/VesperLabs/aether/compare/v0.93.0...v0.94.0) (2026-12-05)
 
 
