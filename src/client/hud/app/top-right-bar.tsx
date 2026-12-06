@@ -9,11 +9,13 @@ import { useAppContext } from "@/client/hud/app/context";
 import { MusicPlayer } from "@/client/hud/music/music-player";
 import { NetStatsButton } from "@/client/hud/net-stats/net-stats-button";
 import { SkyDisc } from "@/client/hud/sky-disc/sky-disc";
+import { LevelRewardsButton } from "@/client/hud/level-rewards/level-rewards-button";
+import { MinimapButton } from "./minimap-button";
 
 /** Gap between the bar and the minimap's left edge. */
 const MINIMAP_GAP = 6;
 
-/** The row of pane discs beside the minimap's top left: the sky (season and time), net stats, then music. */
+/** The row of pane discs beside the minimap's top left: the minimap itself while it's shut, the sky (season and time), net stats, music, then level rewards waiting. */
 export const TopRightBar = () => {
   const { userSettings, zoom } = useAppContext();
   const scale = isMobile ? 1 : Number(zoom) || 1;
@@ -36,9 +38,11 @@ export const TopRightBar = () => {
         pointerEvents: "none",
       }}
     >
+      {!isMobile && <MinimapButton shown={!userSettings?.showMinimap} />}
       <SkyDisc />
       <NetStatsButton />
       <MusicPlayer />
+      <LevelRewardsButton />
     </Flex>
   );
 };

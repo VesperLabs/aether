@@ -56,6 +56,7 @@ import { createWindowHandlers } from "./window-handlers";
 import { createHeroSyncHandlers } from "./hero-sync";
 import { createItemEventHandlers } from "./item-events";
 import { MenuGlobalKeys } from "./menu-global-keys";
+import { PAD_SCOPE_ATTR } from "@/client/input/pad-nav";
 import { LoginBackdrop } from "./login-backdrop";
 import { useWorldReady, WORLD_REVEAL_MS } from "./use-world-ready";
 import { createPartyHandlers } from "./party-events";
@@ -375,12 +376,15 @@ export function App({ socket, peer, debug, game, hasTicket }: AppProps) {
                   {dropItem && <ModalDropAmount />}
                   {sign && <ModalSign />}
                   {homeModal?.profile && <ModalHome />}
-                  <MenuGlobalKeys />
-                  <MapPlaque />
+                  {/* Select's menu mode keeps the controller's highlight in here */}
+                  <Box {...{ [PAD_SCOPE_ATTR]: "top" }} sx={{ display: "contents" }}>
+                    <MenuGlobalKeys />
+                    <MapPlaque />
+                    <TopRightBar />
+                  </Box>
                   <AreaBanner />
                   <MenuHud />
                   <MenuBar />
-                  <TopRightBar />
                   <FlyingLoot />
                 </Box>
               )}

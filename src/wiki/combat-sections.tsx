@@ -1,4 +1,10 @@
-import { getCatalogItem, readRef, resolveAsset, type ActorDefinition } from "@/content";
+import {
+  getCatalogItem,
+  itemLinkName,
+  readRef,
+  resolveAsset,
+  type ActorDefinition,
+} from "@/content";
 import { getNpcTemper, type NpcTemper } from "@/rules/npc-behavior";
 import { Box, Flex, Text } from "@/ui";
 import { CARD_COLORS, SpriteFace } from "./card-pool";
@@ -85,7 +91,7 @@ const Drops = ({ drops }: { drops: NonNullable<ActorDefinition["drops"]> }) => (
                       fontWeight: 600,
                     }}
                   >
-                    {item.name}
+                    {itemLinkName(item)}
                   </Text>
                 </ItemHover>
               ) : (

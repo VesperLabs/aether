@@ -26,6 +26,7 @@ export { CONTROL_ROW } from "./control-row";
 export { Select, type SelectOption } from "./select";
 export { mixHex } from "./mix-hex";
 export { ButtonGroup } from "./button-group";
+export { OverflowTabs } from "./overflow-tabs";
 export { Field, FieldHint } from "./field";
 export { Panel } from "./panel";
 export { Toast } from "./toast";

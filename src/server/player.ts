@@ -16,12 +16,15 @@ import { isPartyMember, sharedRecipientIds } from "@/rules/party";
 
 import { readPetSlots, type PetSlots } from "@/rules/capture";
 import { expireBubble } from "./speech-bubble";
+import { grantLevelRewards } from "./level-rewards";
+import type { LevelReward } from "@/rules/level-rewards";
 /** What a player is created from: the stored user plus the connection it logged in on. */
 export type PlayerArgs = CharacterArgs & {
   email?: string;
   isDemoAccount?: boolean;
   userSettings?: UserSettings;
   spawn?: SpawnPoint;
+  levelRewards?: LevelReward[];
 };
 
 export class Player extends ServerCharacter {
@@ -30,6 +33,8 @@ export class Player extends ServerCharacter {
   public spawn?: SpawnPoint;
   public userSettings?: UserSettings;
   public pets: PetSlots; // caught and saved to the account (`pets`)
+  /** A reward for each level gained, waiting for the player to pick one of its choices. */
+  public levelRewards: LevelReward[];
   /** Who last whispered this player, for `/reply`. */
   public lastWhisperFrom?: string;
   constructor(world: ServerWorld, args: PlayerArgs) {
@@ -40,7 +45,15 @@ export class Player extends ServerCharacter {
     this.kind = "player";
     this.spawn = args?.spawn;
     this.pets = readPetSlots(args?.pets);
+    this.levelRewards = Array.isArray(args?.levelRewards) ? args.levelRewards : [];
     this.calculateStats(true);
+  }
+  /** Every level gained queues its own reward to pick. */
+  assignExp(amount: number): boolean {
+    const before = this.baseStats.level;
+    const didLevel = super.assignExp(amount);
+    if (didLevel) grantLevelRewards(this.world, this, before, this.baseStats.level);
+    return didLevel;
   }
   setDead() {
     if (this.stats.exp > 0) {

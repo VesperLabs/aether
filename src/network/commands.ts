@@ -171,6 +171,12 @@ export const commands = {
   /** Lets the pet in a slot go for good. */
   releasePet: z.object({ slot: z.enum(PET_SLOTS) }),
 
+  /** Picks choice `index` of the reward for reaching `level`. */
+  claimLevelReward: z.object({
+    level: z.number().int(),
+    index: z.number().int().min(0).max(2),
+  }),
+
   /* Social */
   message: z
     .object({

@@ -23,8 +23,10 @@ export { NO_CORNER_BADGE } from "./pad-highlight";
 const FOCUS_ATTR = "data-pad-focus";
 /** Marks a control the menu highlight passes over: action buttons with their own controller buttons. */
 export const PAD_SKIP_ATTR = "data-pad-skip";
-/** Where menu mode keeps the highlight: the menu bar and its panels, not the whole HUD. */
+/** Where menu mode keeps the highlight: the menu bar and its panels, or (`"top"`) the top's discs. */
 export const PAD_SCOPE_ATTR = "data-pad-scope";
+/** The two places menu mode keeps the highlight. */
+export type MenuArea = "bar" | "top";
 /** Marks something that isn't a control (a quest's slot) as a stop for the highlight. */
 export const PAD_STOP_ATTR = "data-pad-stop";
 /** Marks content shown outside the menus (a tooltip, in its portal) whose controls the highlight
@@ -46,36 +48,32 @@ const CANDIDATES = [
 ].join(",");
 
 let menuMode = false;
+let menuArea: MenuArea = "bar";
 let focused: Element | null = null;
 let held: Element | null = null;
 
 export const isMenuMode = () => menuMode;
+export const getNavFocus = () => focused;
+export const getLastMenuFocus = (area: MenuArea) => lastMenuFocus[area];
+/** Which area menu mode is in, or null while it's off. */
+export const getMenuArea = () => (menuMode ? menuArea : null);
 
-/**
- * Where to badge the controller button that acts there: A on the highlight while menus are up,
- * or Start on the item menu mode will come back to while they're closed.
- */
-export function getNavBadge(): { target: Element; button: "A" | "START" } | null {
-  if (focused) return { target: focused, button: "A" };
-  if (menuMode) return null;
-  /* Where it left off, or where it starts (the inventory button) before it's been used */
-  const comeback = lastMenuFocus?.isConnected
-    ? lastMenuFocus
-    : document.querySelector(HOME_SELECTOR);
-  if (comeback && isShown(comeback)) return { target: comeback, button: "START" };
-  return null;
-}
+/* Where the highlight was when each area was left, to pick up there next time */
+const lastMenuFocus: Record<MenuArea, Element | null> = { bar: null, top: null };
 
-/* Where the highlight was when menu mode was left, to pick up there next time */
-let lastMenuFocus: Element | null = null;
-
-export function setMenuMode(on: boolean) {
-  if (on === menuMode) return;
+/** Turns menu mode on in `area`, or off. Switching areas moves the highlight to the other. */
+export function setMenuMode(on: boolean, area: MenuArea = "bar") {
+  if (on === menuMode && (!on || area === menuArea)) return;
+  const wasOn = menuMode;
+  if (wasOn && focused && !document.querySelector(`[${MODAL_ATTR}]`)) {
+    lastMenuFocus[menuArea] = focused;
+  }
   menuMode = on;
+  if (on) menuArea = area;
   notify();
-  if (on) return;
-  if (focused && !document.querySelector(`[${MODAL_ATTR}]`)) lastMenuFocus = focused;
-  clearFocus();
+  if (wasOn) clearFocus();
+  /* Switching areas: straight onto the other's spot */
+  if (on && wasOn) syncNavFocus();
 }
 
 let styled = false;
@@ -93,7 +91,7 @@ function addStyle() {
   document.head.appendChild(style);
 }
 
-const POPUPS = `[${PAD_KEYBOARD_ATTR}], [${PAD_ITEM_MENU_ATTR}], [${PAD_POPUP_ATTR}], ${LIST}`;
+export const POPUPS = `[${PAD_KEYBOARD_ATTR}], [${PAD_ITEM_MENU_ATTR}], [${PAD_POPUP_ATTR}], ${LIST}`;
 
 /** The on-screen keyboard, else the modal on top, else the menus while in menu mode. */
 function scope(): Element | null {
@@ -102,17 +100,21 @@ function scope(): Element | null {
   const modals = document.querySelectorAll(`[${MODAL_ATTR}]`);
   if (modals.length) return modals[modals.length - 1];
   if (!menuMode) return null;
-  return document.querySelector(`[${PAD_SCOPE_ATTR}]`) ?? document.getElementById(HUD_CONTAINER_ID);
+  const area =
+    menuArea === "top"
+      ? `[${PAD_SCOPE_ATTR}="top"]`
+      : `[${PAD_SCOPE_ATTR}]:not([${PAD_SCOPE_ATTR}="top"])`;
+  return document.querySelector(area) ?? document.getElementById(HUD_CONTAINER_ID);
 }
 
-const isShown = (el: Element) => {
+export const isShown = (el: Element) => {
   const rect = el.getBoundingClientRect();
   if (!rect.width || !rect.height) return false;
   /* Hidden tab panels keep their size but not their visibility */
   return el.checkVisibility?.({ visibilityProperty: true, opacityProperty: true }) ?? true;
 };
 
-function candidates(root: Element) {
+export function candidates(root: Element) {
   return [...root.querySelectorAll(CANDIDATES)].filter((el) => {
     /* The outermost of nested candidates in this area (a slot inside a button). One inside a
      * control outside it, as chat's command list is inside chat's button, still counts */
@@ -176,7 +178,6 @@ function dropHeld() {
   held = null;
 }
 
-/** Keeps the highlight on something in the current scope; drops it when there is no scope. */
 /** Keeps the highlight on something in the current scope. `active` false (the controller put
  * down) takes it away, remembering nothing. */
 export function syncNavFocus(active = true) {
@@ -259,7 +260,8 @@ function startFocus(root: Element) {
   if (root.matches(LIST))
     return setFocus(all.find((el) => el.matches("[aria-selected='true']")) ?? all[0] ?? null);
   const inModal = !!document.querySelector(`[${MODAL_ATTR}]`);
-  if (!inModal && lastMenuFocus && all.includes(lastMenuFocus)) return setFocus(lastMenuFocus);
+  const last = lastMenuFocus[menuArea];
+  if (!inModal && last && all.includes(last)) return setFocus(last);
   const home = !inModal && root.querySelector(HOME_SELECTOR);
   setFocus((home && all.find((el) => el.contains(home))) || all[0] || null);
 }

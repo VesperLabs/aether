@@ -177,6 +177,31 @@ const userSchema = {
       description: "pets the player keeps, by slot, each the actor it is a copy of",
       properties: Object.fromEntries(PET_SLOTS.map((slot) => [slot, savedPetSchema])),
     },
+    levelRewards: {
+      bsonType: "array",
+      description: "rewards for levels gained, each its level and the choices to pick from",
+      items: {
+        bsonType: "object",
+        required: ["level", "choices"],
+        properties: {
+          level: { bsonType: "number" },
+          choices: {
+            bsonType: "array",
+            items: {
+              bsonType: "object",
+              required: ["key"],
+              properties: {
+                key: { bsonType: "string" },
+                slots: { bsonType: "number" },
+                amount: { bsonType: "number" },
+              },
+              additionalProperties: false,
+            },
+          },
+        },
+        additionalProperties: false,
+      },
+    },
     createdAt: {
       bsonType: "date",
       description: "must be a date",

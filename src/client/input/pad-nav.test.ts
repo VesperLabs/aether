@@ -193,6 +193,31 @@ describe("pad nav", () => {
     expect(focusedEl()).toBe(email);
   });
 
+  it("keeps Start's menu bar and Select's top apart, each picking up where it was", () => {
+    document.body.innerHTML = `
+      <div data-pad-scope="top"><button id="music">Music</button><div id="map" data-pad-stop></div></div>
+      <div data-pad-scope><button id="loot-target">Bag</button></div>`;
+    const [music, map, bag] = ["music", "map", "loot-target"].map(
+      (id) => document.getElementById(id) as Element,
+    );
+    place(music, 0, 0);
+    place(map, 20, 0);
+    place(bag, 0, 100);
+    setMenuMode(true, "top");
+    syncNavFocus();
+    expect(focusedEl()).toBe(music);
+    moveNavFocus("right");
+    expect(focusedEl()).toBe(map);
+    moveNavFocus("down");
+    expect(focusedEl()).toBe(map);
+    navPress(9, vi.fn(), vi.fn());
+    expect(focusedEl()).toBe(bag);
+    navPress(8, vi.fn(), vi.fn());
+    expect(focusedEl()).toBe(map);
+    navPress(8, vi.fn(), vi.fn());
+    expect(focusedEl()).toBeNull();
+  });
+
   it("comes back to chat's button when sending closes its box", () => {
     document.body.innerHTML = `
       <div data-pad-scope>

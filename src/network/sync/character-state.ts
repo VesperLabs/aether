@@ -2,6 +2,7 @@ import type { CharClass } from "@/content";
 import { isIndependentNpc } from "@/rules/allegiance";
 import type { PetSlots } from "@/rules/capture";
 import type { Habitat } from "@/rules/movement";
+import type { LevelReward } from "@/rules/level-rewards";
 
 // oxlint-disable-next-line typescript/no-explicit-any
 type Opaque = any; // equipment, stats, buffs ... get exact types when their rules move into rules
@@ -49,6 +50,8 @@ export interface CharacterSyncInput {
   gold: number;
   /** Players only: the pets they caught and keep. */
   pets?: PetSlots;
+  /** Players only: rewards for levels gained, waiting to be picked. */
+  levelRewards?: LevelReward[];
   /** NPCs only: what it does; a `hunt` puts it on the adventurers' side. */
   behaviors?: { hunt?: unknown } | null;
   /** The party it's in, players and adventurers alike. */
@@ -89,6 +92,8 @@ export interface FullCharacterWire {
   gold: number;
   /** Your own character only: the pets you caught and keep. */
   pets?: PetSlots;
+  /** Your own character only: rewards for levels gained, waiting to be picked. */
+  levelRewards?: LevelReward[];
   /** NPCs only: it fights for itself, on the adventurers' side (`rules/allegiance`). */
   isIndependent?: boolean;
   /** The party it's in: party members are allies. */
@@ -163,6 +168,7 @@ export function getFullCharacterState(p: CharacterSyncInput): FullCharacterWire 
     quests: p?.getQuests(),
     gold: p?.gold,
     pets: p?.pets,
+    levelRewards: p?.levelRewards,
   };
 }
 
