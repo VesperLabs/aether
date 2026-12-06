@@ -35,6 +35,11 @@ export interface SpellDefinition {
   readonly standalone?: boolean;
   /** Hits on the caster miss for this long from the cast, in ms (the dodge). */
   readonly invulnerableMs?: number;
+  /**
+   * The attribute that scales its own physical damage (`minDamage`/`maxDamage` in its effects), as
+   * strength scales a sword and dexterity a bow: a thrown axe's strength, a shuriken's dexterity.
+   */
+  readonly scalesWith?: "strength" | "dexterity";
   readonly description?: string;
 }
 
@@ -109,6 +114,8 @@ export interface SpellLook {
    * ball whose animation already rolls.
    */
   readonly upright?: boolean;
+  /** Spins as it flies, this many turns a second (a thrown star). */
+  readonly spins?: number;
   /**
    * How it ends when it runs out without hitting: it fizzles (the default), or it drops and `rolls`
    * on a little, lies there, and pixelates away (a thrown ball). One with a shadow lands instead.

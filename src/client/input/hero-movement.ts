@@ -15,6 +15,7 @@ import {
   isDodging,
   isKnockedBack,
   isLunging,
+  endedLungeMs,
   WATER_SPEED_SCALE,
 } from "@/rules/movement";
 import { emitPlayerInput } from "@/client/net/player-input";
@@ -29,6 +30,8 @@ import { heldSince } from "./held-keys";
 import { getBindings, type BindAction } from "./key-bindings";
 import type { Player } from "@/client/views/player";
 import { releaseHeroCast } from "@/client/views/player-actions";
+import { lungeReachesFoe } from "@/client/views/spell-stop";
+import { getSpell, piercesThrough } from "@/rules/spells";
 import { isIceAt, isWaterAt } from "@/client/scenes/ground-terrain";
 import type { SceneMain } from "@/client/scenes/main-scene";
 
@@ -221,6 +224,13 @@ export function moveDirectHero(scene: SceneHud, deltaMs: number) {
     direction = hero.state.dodgeFacing ?? direction;
   }
 
+  /* A lunge that doesn't pierce stops on the first foe it reaches, as the server stops it */
+  const { lungeSpell, lungeAngle } = hero.state;
+  if (isLunging(hero.state, Date.now()) && lungeSpell && !piercesThrough(getSpell(lungeSpell))) {
+    if (lungeReachesFoe(hero, lungeSpell, lungeAngle ?? 0)) {
+      hero.state.lungeMs = endedLungeMs(hero.state, Date.now());
+    }
+  }
   /* Unlike a roll, a lunge faces the way it goes for the whole dash */
   const isLungingNow = isLunging(hero.state, Date.now());
   if (isLungingNow) {

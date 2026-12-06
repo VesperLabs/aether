@@ -1,6 +1,7 @@
+import { isBusy } from "@/rules/combat";
 import { isRollSpell } from "@/rules/movement";
 import type { ServerCharacter } from "../character";
-import { cancelCast, dropHeldCharge, hasCastTime } from "./casting";
+import { cancelCast, hasCastTime } from "./casting";
 import { queueDoubleStrike } from "./double-strike";
 import { castSpell, swing, type AttackRequest, type CastRequest } from "./swing";
 
@@ -30,18 +31,22 @@ export function attack(character: ServerCharacter, request: AttackRequest) {
 }
 
 /**
- * An instant spell, by a player or an NPC. Timed ones only fire through `startCast`; instant ones
- * cut in, even mid-cast, dropping a held charge, which starts over, but leaving the cast going.
- * Rolls are movement and go through their own path. Undefined if it didn't cast, else its shot's id
- * (see `castSpell`).
+ * An instant spell, by a player or an NPC. Timed ones only fire through `startCast`. Never while a
+ * cast or a weapon charge is going: one action at a time (`isBusy`). Rolls are movement and go
+ * through their own path, cutting in. Undefined if it didn't cast, else its shot's id (see
+ * `castSpell`).
  */
 export function castInstantSpell(character: ServerCharacter, request: CastRequest) {
   const { abilitySlot } = request;
   if (hasCastTime(character, abilitySlot)) return undefined;
   if (isRollSpell(character.getAbilityDetails(abilitySlot).spell)) return undefined;
+  const busy = {
+    isCasting: !!character.pendingCast,
+    isHoldingAttack: character.state.isHoldingAttack,
+  };
+  if (isBusy(busy)) return undefined;
   const cast = castSpell(character, request);
   if (!cast) return undefined;
-  if (character.pendingCast) dropHeldCharge(character, character.world.now());
   if (!character.roomName) return cast;
   character.world.events.emit("characterCast", {
     characterId: character.characterId,

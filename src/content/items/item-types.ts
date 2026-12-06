@@ -29,7 +29,8 @@ interface RequirementBlock {
   readonly intelligence?: number;
   readonly vitality?: number;
   readonly charClass?: CharClass;
-  readonly weaponType?: "melee";
+  /** What must be in a hand: a melee weapon, or a shield (shield charge). */
+  readonly weaponType?: "melee" | "shield";
 }
 
 /** A stackable or spell as written in its table. Higher tiers may omit what their base provides. */

@@ -8,6 +8,7 @@ import {
   takeHits,
   toSpellVictims,
 } from "@/rules/spells";
+import { LUNGE_HIT_LEAD } from "@/rules/movement";
 import { isBallSpell } from "./ball-sheet";
 import { ballLanding } from "./capture-ball";
 import { parkOn } from "./parked-shot";
@@ -75,7 +76,9 @@ function charactersNear(scene: Phaser.Scene, circle: { x: number; y: number; rad
  * uses (`takeHits`), so it stops where the server stops it instead of flying on through them. The
  * server alone decides what the hit does.
  */
-function stoppedOn(spell: FlyingSpell): Player | undefined {
+function stoppedOn(
+  spell: Pick<FlyingSpell, "scene" | "x" | "y" | "scale" | "bodySize" | "spellName" | "caster">,
+): Player | undefined {
   const definition = getSpell(spell.spellName);
   if (piercesThrough(definition)) return undefined;
   const radius = Math.floor(spell.bodySize * spell.scale);
@@ -121,6 +124,26 @@ export function hasStoppedOnSomeone(spell: FlyingSpell) {
   const stopper = stoppedOn(spell);
   if (stopper) landOn(spell, stopper);
   return !!stopper;
+}
+
+/**
+ * Whether a lunge that doesn't pierce (shield charge) has reached a foe, by the same rules as a
+ * shot (`stoppedOn`): its hit rides `LUNGE_HIT_LEAD` ahead of the caster, as on the server.
+ */
+export function lungeReachesFoe(caster: Player, spellName: string, angle: number) {
+  const { delivery } = getSpell(spellName);
+  const at = {
+    x: caster.x + Math.cos(angle) * LUNGE_HIT_LEAD,
+    y: caster.y + caster.bodyCenterY + Math.sin(angle) * LUNGE_HIT_LEAD,
+  };
+  return !!stoppedOn({
+    scene: caster.scene,
+    ...at,
+    scale: 1,
+    bodySize: delivery.size,
+    spellName,
+    caster,
+  });
 }
 
 /**

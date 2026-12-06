@@ -1,3 +1,4 @@
+import { isBusy } from "@/rules/combat";
 import type { AbilitySlot } from "@/rules/spells";
 import type { Player } from "@/client/views/player";
 
@@ -5,21 +6,27 @@ import type { Player } from "@/client/views/player";
 const RELEASED_WAIT_MS = 700;
 
 /**
- * A spell pressed while the hero couldn't cast it yet (mid-cast, or on cooldown) waits here instead
- * of being dropped, then goes as soon as it can: aimed if the press is still held, cast at once if
- * it was let go. So spells chain without having to press again at the right moment.
+ * A spell pressed while it was on cooldown waits here instead of being dropped, then goes as soon
+ * as it can: aimed if the press is still held, cast at once if it was let go. So spells chain
+ * without having to press again at the right moment. One pressed while the hero is busy is
+ * dropped, never kept (see `isHeroBusy`).
  */
 let buffered: { slot: AbilitySlot; releasedAt?: number } | undefined;
 
 /**
- * Can the hero start this spell now: its cooldowns are done and, for a timed one, it isn't casting
- * or waiting to. An instant spell cuts in mid-cast; a timed one waits its turn.
+ * One action at a time (`isBusy`): the hero is casting or about to, charging its weapon, or holding
+ * an ability aimed. No spell or item starts until that one is let go; a roll (the dodge) cuts in,
+ * and attacking calls a spell off (see `HERO_ATTACK_START`).
  */
+export function isHeroBusy(hero: Player) {
+  const isCasting = !!hero.isCasting || hero.queuedCastSlot !== undefined;
+  const isAiming = hero.pressedAbilitySlot !== undefined;
+  return isBusy({ isCasting, isHoldingAttack: hero.state.isHoldingAttack }) || isAiming;
+}
+
+/** Whether the spell's cooldowns are done. */
 export function isReadyToCast(hero: Player, slot: AbilitySlot) {
-  const { spellName, cast } = hero.getAbilityDetails(slot);
-  const isBusy = hero.isCasting || hero.queuedCastSlot !== undefined;
-  if (isBusy && cast?.castTime) return false;
-  return hero.checkCastReady(spellName);
+  return hero.checkCastReady(hero.getAbilityDetails(slot).spellName);
 }
 
 /** Holds a press that came too early. A newer press replaces it. */
@@ -44,7 +51,7 @@ export function updateCastBuffer(hero: Player, now: number) {
   if (!buffered) return;
   const { slot, releasedAt } = buffered;
   if (releasedAt !== undefined && now - releasedAt > RELEASED_WAIT_MS) return clearBufferedCast();
-  if (hero.state.isDead || !isReadyToCast(hero, slot)) return;
+  if (hero.state.isDead || isHeroBusy(hero) || !isReadyToCast(hero, slot)) return;
   clearBufferedCast();
   window.dispatchEvent(new CustomEvent("HERO_AIM_START", { detail: slot }));
   if (releasedAt !== undefined) {

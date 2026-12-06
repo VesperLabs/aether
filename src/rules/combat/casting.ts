@@ -20,6 +20,21 @@ export interface PendingCast<Slot = number | string> {
   roomName?: string;
 }
 
+/**
+ * One action at a time: while a character charges its weapon (a bow drawn, a swing held) or casts
+ * a timed spell, it starts no other spell. Only a roll (the dodge) cuts in, and attacking calls a
+ * spell off.
+ */
+export function isBusy({
+  isCasting,
+  isHoldingAttack,
+}: {
+  isCasting: boolean;
+  isHoldingAttack?: boolean;
+}) {
+  return isCasting || !!isHoldingAttack;
+}
+
 /** What starting a cast needs to know about the caster. */
 export interface CastStart {
   isCasting: boolean;

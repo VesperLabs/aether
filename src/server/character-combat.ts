@@ -80,7 +80,14 @@ export function applySpellDamage(
   } = abilityDetails ?? ({} as Partial<AbilityDetails>);
 
   /* A charged cast hits and procs as hard as it was held */
-  const rolled = rollSpellDamage(effects, attacker?.stats, victim.stats, victim.world.rng, charge);
+  const rolled = rollSpellDamage(
+    effects,
+    attacker?.stats,
+    victim.stats,
+    victim.world.rng,
+    charge,
+    abilityDetails?.spell?.scalesWith,
+  );
   const elements = rolled.elements as Elements[];
   let { eleDamage, holyDamage } = rolled;
 

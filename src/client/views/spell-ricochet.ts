@@ -49,21 +49,36 @@ export function flyRicocheting(spell: FlyingSpell, seconds: number) {
 export const distanceFlown = (spell: FlyingSpell) =>
   spell.ricochet ? spell.travelled : distanceTo(spell, spell.spawnPoint);
 
-/**
- * An upright spell (a ball) rolls the way it is going: mirrored while it heads left, so it never
- * seems to skid back off a wall, and tumbling as fast as it flies, slower after each bounce.
- */
-export function rollWithFlight(spell: {
+type FlyingShot = {
   spell: Phaser.GameObjects.Sprite;
   spellName: string;
   velocityX: number;
   velocityY: number;
-}) {
-  const { delivery, look } = getSpell(spell.spellName);
-  if (!look.upright) return;
-  if (spell.velocityX) spell.spell.setFlipX(spell.velocityX < 0);
+};
+
+/** How fast a shot is going now, as a share of how fast it was thrown: less after each bounce. */
+function speedShare(shot: FlyingShot): number {
+  const { delivery } = getSpell(shot.spellName);
   const fullSpeed = "speed" in delivery ? delivery.speed : 0;
-  if (fullSpeed) {
-    spell.spell.anims.timeScale = Math.hypot(spell.velocityX, spell.velocityY) / fullSpeed;
-  }
+  return fullSpeed ? Math.hypot(shot.velocityX, shot.velocityY) / fullSpeed : 1;
+}
+
+/**
+ * An upright spell (a ball) rolls the way it is going: mirrored while it heads left, so it never
+ * seems to skid back off a wall, and tumbling as fast as it flies, slower after each bounce.
+ */
+export function rollWithFlight(shot: FlyingShot) {
+  if (!getSpell(shot.spellName).look.upright) return;
+  if (shot.velocityX) shot.spell.setFlipX(shot.velocityX < 0);
+  shot.spell.anims.timeScale = speedShare(shot);
+}
+
+/**
+ * How far a spinning shot (a shuriken) turns over `delta` ms, in radians, as fast as it flies as
+ * a ball tumbles: none for one that doesn't spin. Added to its flight turn, which the droop draws
+ * it at (see `droopSpentArrow`).
+ */
+export function spinTurn(shot: FlyingShot, delta: number): number {
+  const turns = getSpell(shot.spellName).look.spins ?? 0;
+  return turns ? (turns * speedShare(shot) * 2 * Math.PI * delta) / 1000 : 0;
 }

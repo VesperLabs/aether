@@ -6,7 +6,7 @@ import { WeaponSprite } from "./weapon-sprite";
 import { aimedBowHand } from "./nocked-arrow";
 import { getSwingWeaponAngle } from "./swing-arc";
 import { getShownAction } from "@/rules/combat";
-import { isDodging } from "@/rules/movement";
+import { isDodging, isLunging } from "@/rules/movement";
 import { getBody, habitatTexture, getFrameHands, getLayerOrder } from "@/content";
 
 const BLANK_TEXTURE = "human-blank";
@@ -140,8 +140,10 @@ export function updateCurrentSpeed(player: Player) {
     return;
   }
 
-  /* A cast pose holds while standing; walking off right after shows the legs, like a bow */
-  if (player.castPose && Date.now() < player.castPose.until && player.currentSpeed === 0) {
+  /* A cast pose holds while standing; walking off right after shows the legs, like a bow. A lunge
+   * holds it the whole way: a shield charge leads with the shield until it stops */
+  const isStill = player.currentSpeed === 0 || isLunging(player.state, Date.now());
+  if (player.castPose && Date.now() < player.castPose.until && isStill) {
     player.action = player.castPose.action;
     return;
   }
@@ -240,6 +242,15 @@ function playWeapons(player: Player) {
       : undefined;
     if (angle === undefined) continue;
     player[hand].setAngle(angle);
+  }
+
+  /* A shield leads a charge held upright: the attack frames turn and flip the hand for a blade */
+  if (action.startsWith("attack")) {
+    for (const hand of ["handLeft", "handRight"] as const) {
+      if (player.visibleEquipment?.[hand]?.type !== "shield") continue;
+      player[hand].setFlipY(false);
+      player[hand].setAngle(0);
+    }
   }
 
   if (isRightRanged) {

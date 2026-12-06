@@ -5,8 +5,12 @@ export function getSpell(spellName: string | undefined): SpellDefinition {
   return findSpell(spellName) ?? spellDetails["attack-melee"];
 }
 
-/** Swings and dashes strike with the weapon in hand; everything else hits with the spell's own power. */
+/**
+ * Swings and dashes strike with the weapon in hand, unless the spell deals its own physical damage
+ * (`scalesWith`: shield charge). Everything else hits with the spell's own power.
+ */
 export function strikesWithWeapon(spell: SpellDefinition) {
+  if (spell.scalesWith) return false;
   return spell.delivery.type === "swing" || spell.delivery.type === "dash";
 }
 

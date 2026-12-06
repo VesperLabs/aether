@@ -31,7 +31,13 @@ import {
 } from "./hero-cooldowns";
 import { isTypableFieldActive } from "./typable-field";
 import { getHeadingAngle, isTap } from "./tap-aim";
-import { bufferCast, clearBufferedCast, isReadyToCast, releaseBufferedCast } from "./cast-buffer";
+import {
+  bufferCast,
+  clearBufferedCast,
+  isHeroBusy,
+  isReadyToCast,
+  releaseBufferedCast,
+} from "./cast-buffer";
 
 /** Wires window and canvas events (attack, aim, abilities, items, dragging) to the hero. */
 export function addGlobalEventListeners(scene: SceneHud) {
@@ -75,17 +81,11 @@ export function addGlobalEventListeners(scene: SceneHud) {
     const { spell, spellName, base } = hero.getAbilityDetails(e?.detail);
     const slot = e?.detail;
     if (slot === undefined) return;
-    /* A press that waits, or is dropped, leaves the held one alone: letting go of that still fires
-     * or ends it, so a second slot pressed mid-charge can't lock the hero in its aim */
-    if (isThrowable(base)) {
-      /* A throw pressed during a cast, or while one waits to start, is dropped */
-      if (hero.isCasting || hero.queuedCastSlot !== undefined) return;
-    } else if (!isReadyToCast(hero, slot)) {
-      /* A spell pressed mid-cast or on cooldown waits and goes once it can (see cast-buffer.ts) */
-      return bufferCast(slot);
-    }
-    /* A dropped press drops its release too, so nothing casts without the aimer having shown */
-    hero.pressedAbilitySlot = undefined;
+    /* One action at a time: a press while another is held, cast or aimed is dropped, leaving that
+     * one alone, so letting go of it still fires or ends it */
+    if (isHeroBusy(hero)) return;
+    /* A spell pressed on cooldown waits and goes once it can (see cast-buffer.ts) */
+    if (!isThrowable(base) && !isReadyToCast(hero, slot)) return bufferCast(slot);
     /* A ball aims like a ranged shot: hold to aim, let go to throw */
     if (isThrowable(base)) {
       hero.pressedAbilitySlot = e?.detail;
@@ -124,10 +124,12 @@ export function addGlobalEventListeners(scene: SceneHud) {
       const hero = mainScene?.hero;
       if (!hero) return;
 
+      /* Only the release of a press that was taken: one dropped while busy leaves the aim alone */
+      if (!hero.state.isHoldingAttack) return;
       gameElement.style.cursor = "default";
 
       /* Every attack lands on release, so holding can't spam swings (and can later charge one) */
-      if (hero.state.isHoldingAttack) releaseAttack(hero);
+      releaseAttack(hero);
       hero.state.chargeStartedAt = undefined;
 
       // release these states
@@ -145,15 +147,13 @@ export function addGlobalEventListeners(scene: SceneHud) {
     const hero = mainScene?.hero;
 
     clearBufferedCast();
-    /* Attacking while aiming or casting only calls the spell off: it doesn't swing too */
-    if (hero.isCasting) return scene.socket.emit("cancelCast");
-    if (hero.queuedCastSlot !== undefined) {
+    /* Attacking while aiming or casting a spell calls the spell off, and the attack starts
+     * charging in its place (the server hears the cancel first) */
+    if (hero.isCasting) scene.socket.emit("cancelCast");
+    if (hero.queuedCastSlot !== undefined || hero.pressedAbilitySlot !== undefined) {
       hero.queuedCastSlot = undefined;
-      return stopAiming(hero);
-    }
-    if (hero.state.aimingSpellName) {
       hero.pressedAbilitySlot = undefined;
-      return stopAiming(hero);
+      stopAiming(hero);
     }
 
     /* The bar's charge; the server times the real one from when it hears this press. A weapon
@@ -308,6 +308,8 @@ export function addGlobalEventListeners(scene: SceneHud) {
     const hero = mainScene?.hero;
     const { item, location } = e?.detail ?? {};
 
+    /* One action at a time: nothing is used mid-charge, mid-cast or mid-aim */
+    if (!hero || isHeroBusy(hero)) return;
     if (isThrowable(item?.base)) return throwBall(hero, item, location);
     if (!hero.checkCastReady()) return;
 

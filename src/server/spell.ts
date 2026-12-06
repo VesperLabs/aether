@@ -4,6 +4,7 @@ import { distanceTo } from "@/rules/world";
 import { entitiesInRoom } from "@/rules/world";
 import {
   LUNGE_HIT_LEAD,
+  endedLungeMs,
   getLungeDuration,
   moveBodyFreely,
   moveRicocheting,
@@ -346,7 +347,10 @@ export class Spell implements EffectSource {
       passes: this.piercesLeft,
       mayTouch: (id) => this.mayTouch(victims.find((v) => v.id === id)),
     });
+    /* A lunge that doesn't pierce stops its caster on the foe, not just its hit */
     if (stops) this.hasLanded = true;
+    if (stops && this.isLunge)
+      this.caster.state.lungeMs = endedLungeMs(this.caster.state, world.now());
     if (hits.length === 0) return;
     /* Without an ability slot it is an attack, made with the hand that swung */
     const hand = this.action === "attack_left" ? "handLeft" : "handRight";

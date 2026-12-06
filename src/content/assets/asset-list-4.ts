@@ -212,6 +212,24 @@ export const assetList4 = [
     previewRect: [0, 0, 32, 32],
   },
   {
+    texture: "spell-shuriken",
+    src: "./assets/atlas/spell/spell-shuriken.png",
+    atlas: "./assets/atlas/32x32-stackable.json",
+    previewRect: [0, 0, 32, 32],
+  },
+  {
+    texture: "spell-throwing-axe",
+    src: "./assets/atlas/spell/spell-throwing-axe.png",
+    atlas: "./assets/atlas/32x32-stackable.json",
+    previewRect: [0, 0, 32, 32],
+  },
+  {
+    texture: "spell-shield-charge",
+    src: "./assets/atlas/spell/spell-shield-charge.png",
+    atlas: "./assets/atlas/32x32-stackable.json",
+    previewRect: [0, 0, 32, 32],
+  },
+  {
     texture: "spell-dodge",
     src: "./assets/atlas/spell/spell-dodge.png",
     atlas: "./assets/atlas/32x32-stackable.json",

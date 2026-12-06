@@ -53,6 +53,7 @@ export {
   LUNGE_HIT_LEAD,
   getLungeDuration,
   getLungeVelocity,
+  endedLungeMs,
   isLunging,
 } from "./lunge";
 export type { LungeState } from "./lunge";

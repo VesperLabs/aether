@@ -2,6 +2,7 @@ import {
   beginCast,
   getCastCharge,
   getCastFacing,
+  isBusy,
   restartCast,
   stepCast,
   type PendingCast,
@@ -48,7 +49,10 @@ export function startCast(
   const cast = beginCast(
     abilitySlot,
     {
-      isCasting: !!player.pendingCast,
+      isCasting: isBusy({
+        isCasting: !!player.pendingCast,
+        isHoldingAttack: player.state.isHoldingAttack,
+      }),
       isMoving: !!(player.vx || player.vy),
       canAfford: !!player.canCastSpell(abilitySlot, false),
       roomName: player.roomName ?? undefined,

@@ -131,6 +131,17 @@ export type AttackRoll =
     };
 
 /**
+ * Swing damage turned to fire (flame slash): raised by the attacker's fire damage bonus and cut by
+ * the victim's fire resistance instead of its defense. At least 1 unless wholly resisted.
+ */
+function convertToFire(damage: number, attacker: StatBag, victim: StatBag) {
+  const resistance = (victim.fireResistance || 0) / 100;
+  if (resistance >= 1) return 0;
+  const boosted = damage * (1 + (attacker.fireDamagePercent || 0) / 100);
+  return Math.max(1, Math.floor(boosted * (1 - resistance)));
+}
+
+/**
  * Resolves one weapon attack: dodge, block, crit, then damage. Rolls dodge, block and crit
  * in that order whatever happens, then the elemental rolls only if the attack lands.
  * `effects` are extra stats from an attack-spell (like flame-slash) added to the attacker's.
@@ -156,20 +167,26 @@ export function rollAttack(
   const reduction = 1 - defenseReduction(effectiveDefense, attacker.level || 1);
   const dodgeChance = Math.max(0, victim.dodgeChance - attacker.accuracy);
 
+  /* Flame slash turns this share of the swing to fire, past its defense; over 1 it hits harder */
+  const converted = Math.max(0, Number(effects?.fireConversion || 0)) / 100;
   let isCritical = false;
-  let physicalDamage = Math.max(1, damage * reduction);
+  let physicalDamage = converted >= 1 ? 0 : Math.max(1, damage * (1 - converted) * reduction);
+  let fireDamage = converted > 0 ? convertToFire(damage * converted, attacker, victim) : 0;
   if (dodgeRoll < dodgeChance) return { outcome: "miss" };
   if (blockRoll < victim.blockChance) return { outcome: "block" };
   if (attacker.critChance && critRoll <= attacker.critChance) {
     isCritical = true;
-    physicalDamage = Math.max(1, physicalDamage * (attacker.critMultiplier || 1));
+    const multiplier = attacker.critMultiplier || 1;
+    if (physicalDamage > 0) physicalDamage = Math.max(1, physicalDamage * multiplier);
+    fireDamage = Math.floor(fireDamage * multiplier);
   }
 
   /* Holy ignores resistances */
   const elemental = calculateElementalDamage(mergedStats, victim, rng, charge);
   const { elements } = elemental;
-  const eleDamage = elemental.eleDamage + elemental.holyDamage;
+  const eleDamage = elemental.eleDamage + elemental.holyDamage + fireDamage;
   if (elemental.holyDamage > 0) elements.push("holy");
+  if (fireDamage > 0 && !elements.includes("fire")) elements.unshift("fire");
 
   physicalDamage = Math.floor(physicalDamage);
   if (physicalDamage > 0) elements.unshift("physical");
