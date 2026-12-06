@@ -148,9 +148,9 @@ function pressAction(index: number, action: BindAction | undefined) {
 function playPress(index: number, bindings: ReturnType<typeof readBindings>) {
   const { plain, combos, modifiers } = bindings;
   const modifier = [...pressed].find((held) => held !== index && modifiers.has(held));
-  if (modifier === undefined && (index === MENU_BUTTON || index === START_BUTTON)) {
-    return setMenuMode(true);
-  }
+  /* Start opens the menu bar, Select the discs and minimap along the top */
+  if (modifier === undefined && index === START_BUTTON) return setMenuMode(true, "bar");
+  if (modifier === undefined && index === MENU_BUTTON) return setMenuMode(true, "top");
   /* Side menus opened with the mouse still close on B; you can fight with them open */
   if (modifier === undefined && index === BACK && areMenusOpen()) return tap("ESCAPE");
   const combo = modifier !== undefined && combos.get(`${modifier}+${index}`);

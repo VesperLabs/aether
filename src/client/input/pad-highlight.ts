@@ -84,7 +84,7 @@ function drawBeside(box: HTMLElement, el: HTMLElement) {
     /* Over the control and its neighbours, as the highlighted control itself is lifted */
     zIndex: "2",
     borderWidth: `${LINE}px`,
-    borderRadius: `${lineRadius(el)}px`,
+    borderRadius: lineRadius(el),
   });
 }
 
@@ -132,7 +132,7 @@ function drawInside(box: HTMLElement, el: Element) {
     height: "auto",
     zIndex: "auto",
     borderWidth: `${LINE}px`,
-    borderRadius: `${lineRadius(el)}px`,
+    borderRadius: lineRadius(el),
   });
 }
 
@@ -143,10 +143,14 @@ function drawInside(box: HTMLElement, el: Element) {
  */
 function lineRadius(el: Element) {
   const style = getComputedStyle(el);
+  /* A round control (the minimap) gets a round line */
+  if (isRound(el)) return "50%";
   const inner =
     (parseFloat(style.borderTopLeftRadius) || 0) - (parseFloat(style.borderLeftWidth) || 0);
-  return Math.max(RADIUS, Math.max(0, inner) + GAP + LINE);
+  return `${Math.max(RADIUS, Math.max(0, inner) + GAP + LINE)}px`;
 }
+
+const isRound = (el: Element) => getComputedStyle(el).borderTopLeftRadius === "50%";
 
 /**
  * Over the page, so nothing beside or inside the control can cover or clip it (a slot hides
@@ -170,7 +174,8 @@ function drawOver(box: HTMLElement, el: Element) {
     height: `${r.height + out * 2}px`,
     zIndex: "99999998",
     borderWidth: `${LINE * scale}px`,
-    borderRadius: `${RADIUS * scale}px`,
+    /* A round control (the minimap) keeps its round line here too */
+    borderRadius: isRound(el) ? "50%" : `${RADIUS * scale}px`,
   });
 }
 
@@ -179,6 +184,11 @@ const CONTROL_EDGE = 1;
 
 /** How far a key badge reaches past its control's corner (`MenuButton`, `KeyboardButton`). */
 const KEY_OVERHANG = 3;
+/**
+ * Further on a round control (the top bar's discs): its corner is empty space inside a pill,
+ * so the badge reaches out past the pill's rim instead of tucking into the curve.
+ */
+const ROUND_KEY_OVERHANG = 5;
 
 /**
  * Where a field's A badge is drawn: beside the field like its line, so it lands as a button's
@@ -202,11 +212,12 @@ function drawFieldBadge(line: HTMLElement, el: HTMLElement) {
     el.offsetLeft + el.offsetWidth - (parseFloat(style.borderRightWidth) || CONTROL_EDGE);
   const bottom =
     el.offsetTop + el.offsetHeight - (parseFloat(style.borderBottomWidth) || CONTROL_EDGE);
+  const overhang = isRound(el) ? ROUND_KEY_OVERHANG : KEY_OVERHANG;
   Object.assign(host.style, {
     display: "block",
     position: "absolute",
-    left: `${right + KEY_OVERHANG}px`,
-    top: `${bottom + KEY_OVERHANG}px`,
+    left: `${right + overhang}px`,
+    top: `${bottom + overhang}px`,
     transform: "translate(-100%, -100%)",
     pointerEvents: "none",
     /* Over the line, as a button's badge is */

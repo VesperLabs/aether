@@ -68,6 +68,7 @@ describe("getFullCharacterState", () => {
       "isIndependent",
       "partyId",
       "pets",
+      "levelRewards",
     ]);
   });
 

@@ -1,4 +1,4 @@
-import { getCatalogItem, type ActorDefinition } from "@/content";
+import { getCatalogItem, itemLinkName, type ActorDefinition } from "@/content";
 import { calculateExpValue, npcStats, roundStat } from "@/rules/stats";
 import { Flex, Grid, Icon, Text, Tooltip, TooltipContent } from "@/ui";
 import { useId } from "react";
@@ -70,7 +70,7 @@ export const AbilitiesSection = ({ actor }: { actor: ActorDefinition }) => {
                 // The art sits inside transparent padding; pull the name in to match the elements.
                 sx={{ flexShrink: 0, my: "-4px", mr: "-6px" }}
               />
-              <Text sx={{ fontWeight: 700, whiteSpace: "nowrap" }}>{item.name}</Text>
+              <Text sx={{ fontWeight: 700, whiteSpace: "nowrap" }}>{itemLinkName(item)}</Text>
               {!!item.cast?.mpCost && (
                 <Text sx={{ color: PAPER.muted, whiteSpace: "nowrap" }}>{item.cast.mpCost} mp</Text>
               )}

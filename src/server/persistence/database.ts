@@ -1,6 +1,7 @@
 import type { Item } from "@/content";
 import type { CharacterState } from "@/rules/character";
 import type { PetSlots } from "@/rules/capture";
+import type { LevelReward } from "@/rules/level-rewards";
 import type { createBaseUser } from "./base-user";
 
 /** A user as stored in the `users` collection. */
@@ -15,6 +16,8 @@ export type UserDocument = ReturnType<typeof createBaseUser> & {
   state?: CharacterState;
   /** The pets the player keeps, by slot: the actor each is a copy of. */
   pets?: PetSlots;
+  /** Rewards for levels gained, not yet picked. */
+  levelRewards?: LevelReward[];
   /** Set by `/admin <password>`: this account can use cheats on any server. */
   isAdmin?: boolean;
 };
@@ -36,6 +39,7 @@ interface SavedPlayer {
   abilities?: Record<string, Item | null | undefined>;
   activeItemSlots?: unknown;
   pets?: PetSlots;
+  levelRewards?: LevelReward[];
 }
 
 /** Where a player is, for saving their position. */

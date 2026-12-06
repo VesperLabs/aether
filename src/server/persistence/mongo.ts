@@ -193,6 +193,7 @@ const getDatabaseApi = (db: Db, dice: Dice): Database => ({
             abilities: toSavedSlots(player?.abilities),
             activeItemSlots: player?.activeItemSlots,
             pets: player?.pets,
+            levelRewards: player?.levelRewards,
             updatedAt,
           },
         },

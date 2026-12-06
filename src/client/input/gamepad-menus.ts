@@ -6,6 +6,7 @@ import {
   focusSelectedTab,
   itemUnderNav,
   isMenuMode,
+  getMenuArea,
   moveNavFocus,
   setMenuMode,
   useNavFocus,
@@ -113,11 +114,14 @@ export function navPress(
       tap(index === LB || index === LT ? "ARROWLEFT" : "ARROWRIGHT");
       return requestAnimationFrame(focusSelectedTab);
     case START:
-      /* A modal's Enter button (OK, Save, Respawn); outside one, Start leaves menu mode */
-      return isModalOpen() ? tap("ENTER", true) : setMenuMode(false);
+      /* A modal's Enter button (OK, Save, Respawn); outside one, Start leaves the menu bar, or
+       * goes to it from the top */
+      if (isModalOpen()) return tap("ENTER", true);
+      return getMenuArea() === "top" ? setMenuMode(true, "bar") : setMenuMode(false);
     case BACK:
-      if (!isModalOpen()) setMenuMode(false);
-      return;
+      /* Select leaves the top (discs and minimap), or goes up to it from the menu bar */
+      if (isModalOpen()) return;
+      return getMenuArea() === "bar" ? setMenuMode(true, "top") : setMenuMode(false);
     default:
       /* Anything else keeps its game action */
       return play();

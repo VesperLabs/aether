@@ -1,0 +1,255 @@
+import { ITEM_CATALOG, randomDropLevels, sumMods, type CatalogItem, type Dice } from "@/content";
+
+/** One thing a level reward offers: an item by key, with its mod slots (gear) or amount (stacks). */
+export interface RewardChoice {
+  key: string;
+  slots?: number;
+  amount?: number;
+}
+
+/** A level's reward, waiting to be claimed: one choice from a skill, a card and an item. */
+export interface LevelReward {
+  level: number;
+  choices: RewardChoice[];
+}
+
+/** What the roll reads about the player. */
+export interface RewardInput {
+  level: number;
+  charClass?: string;
+  /** Every item they hold anywhere (bags, skills, gear), by key and amount. */
+  owned: readonly { key: string; amount?: number }[];
+  /** The item type of each piece of gear they wear, and its level. */
+  equipped: readonly { type: string; level: number }[];
+}
+
+/** Cards come from mobs this many levels below the player, so they never beat current drops. */
+const CARD_LEVEL_SPREAD = 10;
+/** Gear offered is at most this many levels below the player. */
+const GEAR_LEVEL_SPREAD = 4;
+/** A skill rank reached within this many levels counts as new: only new ones are offered. */
+const NEW_SKILL_LEVELS = 4;
+/** A card from a mob within this many levels of the player's is newly revealed, and comes up more. */
+const NEW_CARD_LEVELS = 3;
+const NEW_CARD_WEIGHT = 4;
+/** How often the item choice is a stack of potions instead of gear. */
+const POTION_CHANCE = 0.3;
+/** Each potion choice is this many potions, plus one per few levels. */
+const POTION_BASE_AMOUNT = 5;
+const POTION_LEVELS_PER_EXTRA = 3;
+/** Holding this many of a card makes it rarer to be offered again. */
+const ENOUGH_CARDS = 2;
+
+/** What each class leads with, so cards and gear for its stats come up more. */
+const CLASS_LEADS: Record<string, readonly string[]> = {
+  warrior: ["strength"],
+  rogue: ["dexterity"],
+  mage: ["intelligence"],
+  cleric: ["intelligence", "vitality"],
+};
+const ATTRIBUTES = ["strength", "dexterity", "intelligence", "vitality"];
+
+/** Gear types an item reward may be. Spells are the skill choice; bags never. */
+const GEAR_TYPES = new Set([
+  "weapon",
+  "bow",
+  "crossbow",
+  "helmet",
+  "armor",
+  "boots",
+  "pants",
+  "gloves",
+  "shield",
+  "accessory",
+  "ring",
+  "amulet",
+]);
+
+const CATALOG = Object.values(ITEM_CATALOG);
+
+/** One of `options`, each as likely as its weight; undefined when there are none. */
+function pick<T>(dice: Dice, options: readonly { value: T; weight: number }[]): T | undefined {
+  const total = options.reduce((sum, o) => sum + o.weight, 0);
+  if (total <= 0) return undefined;
+  let left = dice.random() * total;
+  for (const { value, weight } of options) {
+    left -= weight;
+    if (left < 0) return value;
+  }
+  return options[options.length - 1]?.value;
+}
+
+const usableBy = (item: CatalogItem, charClass?: string) => {
+  const needs = item.requirements?.charClass;
+  return !needs || needs === charClass;
+};
+
+const leads = (charClass?: string) => CLASS_LEADS[charClass ?? ""] ?? [];
+
+/**
+ * A skill of the player's class, at the best rank they've reached, that they don't hold at that
+ * rank or better: only one new to them (a rank just reached, or a spell they've never held), so
+ * the levels between ranks don't offer the same spell again. Undefined when there's none.
+ */
+function rollSkill(dice: Dice, input: RewardInput, owned: Set<string>): RewardChoice | undefined {
+  const reached = CATALOG.filter(
+    (item) =>
+      item.type === "spell" &&
+      !item.exclusive &&
+      item.requirements?.charClass === input.charClass &&
+      item.level <= input.level,
+  );
+  const best = new Map<string, CatalogItem>();
+  for (const item of reached) {
+    if (item.level > (best.get(item.base)?.level ?? -1)) best.set(item.base, item);
+  }
+  const heldRank = (base: string) =>
+    Math.max(0, ...reached.filter((i) => i.base === base && owned.has(i.key)).map((i) => i.level));
+  const skills = [...best.values()].filter(
+    (item) =>
+      item.level > heldRank(item.base) &&
+      (input.level - item.level < NEW_SKILL_LEVELS || heldRank(item.base) === 0),
+  );
+  const key = pick(
+    dice,
+    skills.map((item) => ({ value: item.key, weight: 1 })),
+  );
+  return key ? { key } : undefined;
+}
+
+/** How well a card's mod suits the class: its own stat more, another class's stat less. */
+function cardWeight(item: CatalogItem, input: RewardInput, counts: Map<string, number>): number {
+  const stats = item.mod ? Object.keys(sumMods([item.mod], 1).stats) : [];
+  const own = leads(input.charClass);
+  let weight = 1;
+  if (stats.some((stat) => own.includes(stat))) weight *= 3;
+  else if (stats.some((stat) => ATTRIBUTES.includes(stat))) weight *= 0.3;
+  if ((counts.get(item.key) ?? 0) >= ENOUGH_CARDS) weight *= 0.2;
+  return weight;
+}
+
+/** The newest cards the player has reached come up more, so each level shows off what's new. */
+function revealWeight(mobLevel: number, newest: number): number {
+  return mobLevel > newest - NEW_CARD_LEVELS ? NEW_CARD_WEIGHT : 1;
+}
+
+/** A plain mob's card from below the player's level (never a boss's), suited to their class. */
+function rollCard(
+  dice: Dice,
+  input: RewardInput,
+  counts: Map<string, number>,
+): RewardChoice | undefined {
+  const cards = CATALOG.filter((item) => item.base === "card" && item.rarity === "magic");
+  const mobLevel = (item: CatalogItem) => (item as { mobLevel?: number }).mobLevel ?? 1;
+  const below = cards.filter((item) => mobLevel(item) < input.level);
+  const inRange = below.filter((item) => mobLevel(item) >= input.level - CARD_LEVEL_SPREAD);
+  /* At the first levels nothing is below: the weakest cards there are */
+  const lowest = Math.min(...cards.map(mobLevel));
+  const pool = inRange.length
+    ? inRange
+    : below.length
+      ? below
+      : cards.filter((c) => mobLevel(c) === lowest);
+  const newest = Math.max(...pool.map(mobLevel));
+  const key = pick(
+    dice,
+    pool.map((item) => ({
+      value: item.key,
+      weight: cardWeight(item, input, counts) * revealWeight(mobLevel(item), newest),
+    })),
+  );
+  return key ? { key } : undefined;
+}
+
+/** How much a piece of gear would help: an empty or outgrown slot, and the class's own stats. */
+function gearWeight(item: CatalogItem, input: RewardInput): number {
+  const worn = input.equipped.filter((e) => e.type === item.type);
+  let weight = 1;
+  if (!worn.length || worn.some((e) => e.level < item.level)) weight *= 3;
+  const needs = Object.entries(item.requirements ?? {}).filter(([k]) => ATTRIBUTES.includes(k));
+  const top = needs.sort(([, a], [, b]) => Number(b) - Number(a))[0]?.[0];
+  if (top) weight *= leads(input.charClass).includes(top) ? 4 : 0.25;
+  return weight;
+}
+
+/**
+ * Plain gear at the player's level that their class can use, with 2 or 3 blank mod slots for
+ * cards. Never a unique or set piece: those stay finds.
+ */
+function rollGear(dice: Dice, input: RewardInput): RewardChoice | undefined {
+  const gear = CATALOG.filter(
+    (item) =>
+      GEAR_TYPES.has(item.type) &&
+      item.rarity !== "unique" &&
+      item.rarity !== "set" &&
+      randomDropLevels(item.key) &&
+      item.level <= input.level &&
+      item.level > input.level - GEAR_LEVEL_SPREAD - 8 &&
+      usableBy(item, input.charClass),
+  );
+  /* The newest tier the player can wear, so the reward is never already outgrown */
+  const top = Math.max(...gear.map((item) => item.level));
+  const key = pick(
+    dice,
+    gear
+      .filter((item) => item.level === top)
+      .map((item) => ({ value: item.key, weight: gearWeight(item, input) })),
+  );
+  return key ? { key, slots: dice.random() < 0.6 ? 2 : 3 } : undefined;
+}
+
+/** The strongest HP or MP potion the player has reached, the one they hold fewer of. */
+function rollPotions(input: RewardInput, counts: Map<string, number>): RewardChoice | undefined {
+  const best = (base: string) =>
+    CATALOG.filter(
+      (item) => item.base === base && !item.exclusive && item.level <= input.level,
+    ).sort((a, b) => b.level - a.level)[0];
+  const potions = [best("hpPotion"), best("mpPotion")].filter((p): p is CatalogItem => !!p);
+  const total = (base: string) =>
+    CATALOG.filter((i) => i.base === base).reduce((sum, i) => sum + (counts.get(i.key) ?? 0), 0);
+  const potion = potions.sort((a, b) => total(a.base) - total(b.base))[0];
+  if (!potion) return undefined;
+  const amount = POTION_BASE_AMOUNT + Math.floor(input.level / POTION_LEVELS_PER_EXTRA);
+  return { key: potion.key, amount };
+}
+
+/** How many of each key the player holds. */
+function countOwned(owned: RewardInput["owned"]): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const { key, amount } of owned) counts.set(key, (counts.get(key) ?? 0) + (amount ?? 1));
+  return counts;
+}
+
+/**
+ * The reward for reaching `input.level`: a skill of the player's class, a card from a lower mob,
+ * and gear or a stack of potions. A choice with nothing to offer (no new skill on a level between
+ * ranks) becomes a second piece of gear (or potions), so there are always three.
+ */
+export function rollLevelReward(dice: Dice, input: RewardInput): LevelReward {
+  const counts = countOwned(input.owned);
+  const owned = new Set(counts.keys());
+  const item = () =>
+    (dice.random() < POTION_CHANCE ? undefined : rollGear(dice, input)) ??
+    rollPotions(input, counts);
+  const choices = [
+    rollSkill(dice, input, owned) ?? item(),
+    rollCard(dice, input, counts) ?? item(),
+    item(),
+  ].filter((choice): choice is RewardChoice => !!choice);
+  return { level: input.level, choices };
+}
+
+/**
+ * Claims choice `index` of the reward for `level`: the choice, and the rewards left waiting.
+ * Undefined when there is no such reward or choice.
+ */
+export function claimLevelReward(
+  rewards: readonly LevelReward[],
+  level: number,
+  index: number,
+): { choice: RewardChoice; rest: LevelReward[] } | undefined {
+  const reward = rewards.find((r) => r.level === level);
+  const choice = reward?.choices[index];
+  if (!choice) return undefined;
+  return { choice, rest: rewards.filter((r) => r !== reward) };
+}
