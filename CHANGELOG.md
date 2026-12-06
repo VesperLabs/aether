@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.103.0](https://github.com/VesperLabs/aether/compare/v0.102.0...v0.103.0) (2026-12-06)
+
+
+### Features
+
+* level rewards can roll a pristine, unique or set piece ([#521](https://github.com/VesperLabs/aether/issues/521)) ([364d4bb](https://github.com/VesperLabs/aether/commit/364d4bbb65a0b4319e78608d40271b9970a42e01))
+
 ## [0.102.0](https://github.com/VesperLabs/aether/compare/v0.101.0...v0.102.0) (2026-12-06)
 
 
