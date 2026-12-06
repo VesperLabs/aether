@@ -144,6 +144,36 @@ const Arrow = ({
   />
 );
 
+/**
+ * A tooltip held open under its parent (which must be positioned), its arrow pointing up at it:
+ * a hint that stays until its owner takes it away. Looks like `Tooltip`, but closes no other.
+ */
+export const Callout = ({ children }: { children: ReactNode }) => (
+  <div
+    role="tooltip"
+    style={{
+      ...TOOLTIP_STYLE,
+      position: "absolute",
+      top: `calc(100% + ${ARROW_SIZE / 2 + 4}px)`,
+      left: "50%",
+      transform: "translateX(-50%)",
+    }}
+  >
+    <div style={CONTENT_STYLE}>{children}</div>
+    <div
+      style={{
+        position: "absolute",
+        width: ARROW_SIZE,
+        height: ARROW_SIZE,
+        background: "inherit",
+        left: `calc(50% - ${ARROW_SIZE / 2}px)`,
+        top: -ARROW_SIZE / 2,
+        transform: "rotate(225deg)",
+      }}
+    />
+  </div>
+);
+
 const isCollapsed = (el: Element) => {
   const { width, height } = el.getBoundingClientRect();
   return width === 0 && height === 0;

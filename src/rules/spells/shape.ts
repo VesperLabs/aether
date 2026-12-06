@@ -22,6 +22,14 @@ export function swingsBlade(spell: SpellDefinition) {
   return spell.delivery.type === "swing";
 }
 
+/**
+ * Whether casting it spends what an attack spends (stealth, a readied backstab): anything that can
+ * hit a foe. A buff for yourself or friends, or a vanish, leaves them be.
+ */
+export function breaksCover(spell: SpellDefinition) {
+  return !spell.vanishes && spell.targets.includes("enemy");
+}
+
 /** Projectiles and dashes go where they are aimed; the rest happen where the caster stands. */
 export function isAimed(spell: SpellDefinition) {
   return spell.delivery.type === "projectile" || spell.delivery.type === "dash";
@@ -53,6 +61,25 @@ export function getSpellShape(spell: SpellDefinition, rank: number): SpellShape 
     maxDistance: (delivery.type === "projectile" && delivery.range) || -1,
     scale: (scale?.base ?? 1) + rank * (scale?.perRank ?? 0),
   };
+}
+
+/** Where a spell hits at a rank, around where it stands: what the server checks and tooltips show. */
+export type SpellArea =
+  | { kind: "circle"; radius: number }
+  | { kind: "oval"; halfWidth: number; halfHeight: number };
+
+export function getSpellArea(spell: SpellDefinition, rank: number): SpellArea {
+  const { delivery } = spell;
+  const { scale } = getSpellShape(spell, rank);
+  if (delivery.type === "burst" && delivery.shape === "oval") {
+    return { kind: "oval", halfWidth: delivery.size * scale, halfHeight: delivery.height * scale };
+  }
+  return { kind: "circle", radius: Math.floor(delivery.size * scale) };
+}
+
+/** Whether a spell's area grows with its rank. */
+export function growsWithRank(spell: SpellDefinition) {
+  return (spell.scale?.perRank ?? 0) > 0;
 }
 
 export interface SpellLifeInput {

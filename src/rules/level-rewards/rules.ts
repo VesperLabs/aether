@@ -37,6 +37,34 @@ const POTION_CHANCE = 0.3;
 /** Each potion choice is this many potions, plus one per few levels. */
 const POTION_BASE_AMOUNT = 5;
 const POTION_LEVELS_PER_EXTRA = 3;
+/**
+ * How often the first choice is a skill, when one is new to the player. Few spells exist per
+ * class, so a skill every level would run them dry: otherwise it's another card, gear or gold.
+ */
+const SKILL_CHANCE = 0.35;
+/** A gold choice: this much, plus this much per level, so it keeps up as the player grows. */
+const GOLD_BASE = 20;
+const GOLD_PER_LEVEL = 10;
+/** The key a gold choice goes by: it pays into the purse instead of the bags (see `claim`). */
+export const GOLD_REWARD_KEY = "gold";
+/**
+ * A materials choice, since crafting materials are slow to farm: mostly a little stack of the
+ * common ones at the player's newest tier (ore, wood, cloth, hide), sometimes a gem or two, and
+ * rarely a precious ore (silver, gold, platinum). Always raw, as mobs drop them: never an ingot or
+ * a bar, which are what the forge makes.
+ */
+const COMMON_MATERIALS = new Set(["ore", "wood", "cloth", "hide"]);
+/** The materials each class makes its gear of come up this many times more often. */
+const CLASS_MATERIALS: Record<string, readonly string[]> = {
+  warrior: ["ore"],
+  rogue: ["hide", "ore"],
+  mage: ["wood", "cloth"],
+  cleric: ["wood", "cloth"],
+};
+const OWN_MATERIAL_WEIGHT = 4;
+const GEM_CHANCE = 0.2;
+const PRECIOUS_CHANCE = 0.05;
+const MATERIAL_STACK = [3, 5] as const;
 /** Holding this many of a card makes it rarer to be offered again. */
 const ENOUGH_CARDS = 2;
 
@@ -138,8 +166,12 @@ function rollCard(
   dice: Dice,
   input: RewardInput,
   counts: Map<string, number>,
+  /** Another card already offered, never offered twice. */
+  besides?: string,
 ): RewardChoice | undefined {
-  const cards = CATALOG.filter((item) => item.base === "card" && item.rarity === "magic");
+  const cards = CATALOG.filter(
+    (item) => item.base === "card" && item.rarity === "magic" && item.key !== besides,
+  );
   const mobLevel = (item: CatalogItem) => (item as { mobLevel?: number }).mobLevel ?? 1;
   const below = cards.filter((item) => mobLevel(item) < input.level);
   const inRange = below.filter((item) => mobLevel(item) >= input.level - CARD_LEVEL_SPREAD);
@@ -213,6 +245,46 @@ function rollPotions(input: RewardInput, counts: Map<string, number>): RewardCho
   return { key: potion.key, amount };
 }
 
+/** The newest tier of the materials `matches` takes that the player has reached. */
+function newestOf(input: RewardInput, matches: (item: CatalogItem) => boolean) {
+  const reached = CATALOG.filter(
+    (item) => item.line && matches(item) && !item.exclusive && item.level <= input.level,
+  );
+  const top = Math.max(...reached.map((item) => item.level));
+  return reached.filter((item) => item.level === top);
+}
+
+/** A little stack of crafting materials: common ones mostly, a gem now and then, a precious ore rarely. */
+function rollMaterials(dice: Dice, input: RewardInput): RewardChoice | undefined {
+  const roll = dice.random();
+  const [matches, amount] =
+    roll < PRECIOUS_CHANCE
+      ? [(item: CatalogItem) => item.line === "ore" && item.rarity === "rare", 1]
+      : roll < PRECIOUS_CHANCE + GEM_CHANCE
+        ? [(item: CatalogItem) => item.line === "gem", dice.random() < 0.5 ? 1 : 2]
+        : [
+            (item: CatalogItem) =>
+              COMMON_MATERIALS.has(item.line ?? "") && item.rarity === "common",
+            MATERIAL_STACK[0] +
+              Math.floor(dice.random() * (MATERIAL_STACK[1] - MATERIAL_STACK[0] + 1)),
+          ];
+  const own = CLASS_MATERIALS[input.charClass ?? ""] ?? [];
+  const key = pick(
+    dice,
+    newestOf(input, matches).map((item) => ({
+      value: item.key,
+      weight: (item.dropWeight ?? 1) * (own.includes(item.line ?? "") ? OWN_MATERIAL_WEIGHT : 1),
+    })),
+  );
+  return key ? { key, amount } : undefined;
+}
+
+/** A stack of gold that grows with the player's level. */
+const rollGold = (input: RewardInput): RewardChoice => ({
+  key: GOLD_REWARD_KEY,
+  amount: GOLD_BASE + GOLD_PER_LEVEL * input.level,
+});
+
 /** How many of each key the player holds. */
 function countOwned(owned: RewardInput["owned"]): Map<string, number> {
   const counts = new Map<string, number>();
@@ -221,9 +293,11 @@ function countOwned(owned: RewardInput["owned"]): Map<string, number> {
 }
 
 /**
- * The reward for reaching `input.level`: a skill of the player's class, a card from a lower mob,
- * and gear or a stack of potions. A choice with nothing to offer (no new skill on a level between
- * ranks) becomes a second piece of gear (or potions), so there are always three.
+ * The reward for reaching `input.level`: a first choice, a card from a lower mob, and gear or a
+ * stack of potions. The first is now and then a skill of the player's class, new to them;
+ * otherwise, or with none new, it's another card, more gear (or potions), crafting materials or a
+ * stack of gold. A
+ * card with nothing to offer becomes gear too, so there are always three.
  */
 export function rollLevelReward(dice: Dice, input: RewardInput): LevelReward {
   const counts = countOwned(input.owned);
@@ -231,11 +305,18 @@ export function rollLevelReward(dice: Dice, input: RewardInput): LevelReward {
   const item = () =>
     (dice.random() < POTION_CHANCE ? undefined : rollGear(dice, input)) ??
     rollPotions(input, counts);
-  const choices = [
-    rollSkill(dice, input, owned) ?? item(),
-    rollCard(dice, input, counts) ?? item(),
-    item(),
-  ].filter((choice): choice is RewardChoice => !!choice);
+  const skill = dice.random() < SKILL_CHANCE ? rollSkill(dice, input, owned) : undefined;
+  const card = rollCard(dice, input, counts);
+  const extra = () => {
+    const roll = dice.random();
+    if (roll < 1 / 4) return rollCard(dice, input, counts, card?.key) ?? item();
+    if (roll < 2 / 4) return item();
+    if (roll < 3 / 4) return rollMaterials(dice, input) ?? rollGold(input);
+    return rollGold(input);
+  };
+  const choices = [skill ?? extra(), card ?? item(), item()].filter(
+    (choice): choice is RewardChoice => !!choice,
+  );
   return { level: input.level, choices };
 }
 

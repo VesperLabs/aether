@@ -25,7 +25,8 @@ import {
   type CostedAbility,
 } from "@/rules/combat";
 import { isChargedAbility } from "@/rules/spells";
-import { formatStats, isSwingStat, type FormattedStat } from "@/rules/stats";
+import { areaLines } from "./spell-area";
+import { formatStats, isSwingStat, requirementText, type FormattedStat } from "@/rules/stats";
 import { CONSUMABLES_BASES } from "./constants";
 import { itemHasRequiredStats } from "./requirements";
 
@@ -337,7 +338,11 @@ export function describeItem(
       ...statLines(without(item.stats, mods.stats)),
       ...percentLines(without(item.percentStats, mods.percentStats)),
     ],
-    cast: [...statLines(item.cast), ...(cooldown > 0 ? statLines({ cooldown }) : [])],
+    cast: [
+      ...statLines(item.cast),
+      ...(cooldown > 0 ? statLines({ cooldown }) : []),
+      ...(isSpell ? areaLines(base, item.rank ?? 1) : []),
+    ],
     /* A spell that casts itself (Haste) does what its buff does, as a damage spell's damage */
     effects: [
       ...statLines(item.effects),
@@ -356,7 +361,7 @@ export function describeItem(
     })),
     requirements: Object.entries(requirements).map(([label, value]) => ({
       label,
-      value: NAMED_REQUIREMENTS.has(label) ? capitalize(String(value)) : String(value),
+      value: requirementText(label, value),
       met: !player || itemHasRequiredStats({ requirements, player, key: label }),
     })),
     set: set && {
@@ -390,11 +395,4 @@ export function describeItem(
       .filter(([, amount]) => amount > 0)
       .map(([resource, amount]) => ({ resource: resource as "mp" | "hp", amount })),
   };
-}
-
-/** Requirements whose value is a word, read as a name: "Mage" and "Shield", not "mage". */
-const NAMED_REQUIREMENTS = new Set(["charClass", "weaponType"]);
-
-function capitalize(text: string): string {
-  return text.charAt(0).toUpperCase() + text.slice(1);
 }

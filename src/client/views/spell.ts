@@ -22,6 +22,7 @@ import { getShotIcon } from "@/rules/combat";
 import {
   getMeleeSwing,
   getSpell,
+  getSpellArea,
   getSpellShape,
   getSpellFlight,
   isSpellExpired,
@@ -216,11 +217,10 @@ export class Spell extends Phaser.GameObjects.Container {
       const iconTurn = look.sprite && "icon" in look.sprite ? Math.PI / 4 : 0;
       this.spell.setRotation(castAngle + iconTurn);
     }
-    if (delivery.type === "burst" && delivery.shape === "box") {
-      this.body.setSize(this.bodySize * 4, this.bodySize * 2);
-      this.body.setOffset(-this.bodySize * 2, -this.bodySize);
-      this.y = this.caster.y + 6;
-    }
+    const area = getSpellArea(spell, rank);
+    if (area.kind === "oval") this.body.setSize(area.halfWidth * 2, area.halfHeight * 2);
+    if (area.kind === "oval") this.body.setOffset(-area.halfWidth, -area.halfHeight);
+    if (area.kind === "oval") this.y = this.caster.y + 6;
 
     if (look.fades) {
       scene.tweens.add({

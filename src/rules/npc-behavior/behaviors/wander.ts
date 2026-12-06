@@ -23,6 +23,7 @@ export const wander: NpcBehavior = {
         time: input.time,
         nextWanderAt: input.state.nextWanderAt,
         walkSpeed: input.npc.stats?.walkSpeed as number,
+        moving: !!(input.npc.vx || input.npc.vy),
       },
       rng,
     ),

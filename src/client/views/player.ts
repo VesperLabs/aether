@@ -5,6 +5,7 @@ import { getBody } from "@/content";
 import { leaveWater, updateWading } from "./wading";
 import { updateFootprints } from "./footprints";
 import { updateNockedArrow } from "./nocked-arrow";
+import { updateReadyGlint } from "./ready-glint";
 import type { FullCharacterWire } from "@/network";
 import type { BuffCharacterWire } from "@/network/sync";
 import { buffHealPerTick } from "@/rules/buffs";
@@ -366,6 +367,7 @@ export class Player extends Character {
     updateWading(this);
     updateFootprints(this);
     updateNockedArrow(this);
+    updateReadyGlint(this);
     applyDodge(this);
     checkIsFlash(this);
     this.showHideNameAndBars();

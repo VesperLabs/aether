@@ -27,6 +27,13 @@ export function isRangedType(type: string | undefined | null) {
 }
 
 /** How many mod slots gear can have. The count is its rarity: 1 common, 2 magic, 3 rare, 4 pristine. */
+/** How a skill's `weaponType` requirement reads: backstab's "dagger" takes daggers and katars. */
+export const WEAPON_TYPE_NAMES: Readonly<Record<string, string>> = {
+  melee: "Melee",
+  shield: "Shield",
+  dagger: "Dagger, Fist",
+};
+
 export type SlotCount = 0 | 1 | 2 | 3 | 4;
 
 export const MAX_SLOTS = 4;

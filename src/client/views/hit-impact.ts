@@ -19,6 +19,8 @@ const CORPSE_POP_MS = 220;
 /** A light camera shake when the hero lands a crit. */
 const CRIT_SHAKE_MS = 70;
 const CRIT_SHAKE_INTENSITY = 0.0012;
+/** A backstab that didn't crit still shakes, just a touch. */
+const BACKSTAB_SHAKE_INTENSITY = 0.0006;
 
 /**
  * Makes a damaging hit feel heavy: freezes both characters' animations for a moment, makes the
@@ -44,17 +46,22 @@ export function playHitImpact(
   if (isKill && victim.kind === "player") popCorpse(victim);
 }
 
-/** Shakes the camera a little when the hero lands a crit on someone else, unless it's turned off. */
+/**
+ * Shakes the camera a little when the hero lands a crit on someone else, and a touch for a
+ * backstab that didn't crit, unless it's turned off.
+ */
 export function playCritShake(
   victim: Player | undefined,
   attacker: Player | undefined,
-  hit: Pick<HitMessage, "type" | "amount" | "isCritical">,
+  hit: Pick<HitMessage, "type" | "amount" | "isCritical" | "isBackstab">,
   isEnabled: boolean,
 ) {
   /* Damage only: a critical heal doesn't shake */
-  if (!isEnabled || !hit.isCritical || hit.type !== "hp" || (hit.amount ?? 0) >= 0) return;
+  if (!isEnabled || !(hit.isCritical || hit.isBackstab)) return;
+  if (hit.type !== "hp" || (hit.amount ?? 0) >= 0) return;
   if (!attacker?.isHero || !victim || victim === attacker) return;
-  attacker.scene.cameras.main.shake(CRIT_SHAKE_MS, CRIT_SHAKE_INTENSITY);
+  const intensity = hit.isCritical ? CRIT_SHAKE_INTENSITY : BACKSTAB_SHAKE_INTENSITY;
+  attacker.scene.cameras.main.shake(CRIT_SHAKE_MS, intensity);
 }
 
 function getAnimatedSprites(player: Player) {

@@ -130,6 +130,11 @@ export type AttackRoll =
       totalDamage: number;
     };
 
+/** How much harder a readied backstab (`backstabBonus`) hits: only from behind, else not at all. */
+function backstabMultiplier(attacker: StatBag, fromBehind: boolean) {
+  return fromBehind ? 1 + Math.max(0, Number(attacker.backstabBonus || 0)) / 100 : 1;
+}
+
 /**
  * Swing damage turned to fire (flame slash): raised by the attacker's fire damage bonus and cut by
  * the victim's fire resistance instead of its defense. At least 1 unless wholly resisted.
@@ -145,7 +150,9 @@ function convertToFire(damage: number, attacker: StatBag, victim: StatBag) {
  * Resolves one weapon attack: dodge, block, crit, then damage. Rolls dodge, block and crit
  * in that order whatever happens, then the elemental rolls only if the attack lands.
  * `effects` are extra stats from an attack-spell (like flame-slash) added to the attacker's.
- * `charge` sets a player's weapon damage (see `calculateWeaponDamage`).
+ * `charge` sets a player's weapon damage (see `calculateWeaponDamage`). Struck from behind
+ * (`fromBehind`), a readied backstab (the attacker's `backstabBonus`) adds that much more, crit or
+ * not.
  */
 export function rollAttack(
   attacker: StatBag,
@@ -153,6 +160,7 @@ export function rollAttack(
   effects: StatBag | undefined,
   rng: Rng,
   charge?: number,
+  fromBehind = false,
 ): AttackRoll {
   const mergedStats = mergeAndAddValues(attacker, effects);
 
@@ -180,6 +188,9 @@ export function rollAttack(
     if (physicalDamage > 0) physicalDamage = Math.max(1, physicalDamage * multiplier);
     fireDamage = Math.floor(fireDamage * multiplier);
   }
+  const backstab = backstabMultiplier(attacker, fromBehind);
+  physicalDamage *= backstab;
+  fireDamage = Math.floor(fireDamage * backstab);
 
   /* Holy ignores resistances */
   const elemental = calculateElementalDamage(mergedStats, victim, rng, charge);

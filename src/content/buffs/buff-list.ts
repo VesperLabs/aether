@@ -166,6 +166,20 @@ export const buffList = {
     perLevel: { stats: { magicFind: 10 } },
     description: "Increased chance to find loot from slain enemies.",
   },
+  /**
+   * Ready to strike: the next weapon hit, from behind, hits `backstabBonus` percent harder. Lasts until a
+   * hit spends it, as stealth does: one from the front spends it for nothing.
+   */
+  backstab: {
+    type: "buff",
+    duration: -1,
+    dispelOnWeaponHit: true,
+    weaponType: "dagger",
+    /* A multiplier on the whole hit, so it keeps up with gear; stacked on stealth's sure crit */
+    stats: { backstabBonus: 50 },
+    perLevel: { stats: { backstabBonus: 25 } },
+    description: "Your next weapon hit from behind deals far more damage.",
+  },
   stealth: {
     type: "buff",
     duration: -1,

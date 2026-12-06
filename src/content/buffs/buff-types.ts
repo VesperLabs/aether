@@ -21,6 +21,10 @@ export interface BuffDefinition {
   readonly dispelInCombat?: boolean;
   readonly dispelAfterAttack?: boolean;
   readonly dispelOnHit?: boolean;
+  /** Spent by the next weapon hit only, never a spell's (a readied backstab, not a shuriken). */
+  readonly dispelOnWeaponHit?: boolean;
+  /** Only while a hand holds this (a readied backstab, a dagger or katar): otherwise it goes. */
+  readonly weaponType?: "dagger";
   /**
    * What happens when it runs out on its own (not dispelled, not on death): a hook a feature
    * handles through the `buffExpired` event.

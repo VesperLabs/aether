@@ -133,6 +133,14 @@ export const spellDetails = {
     description:
       "Deals physical damage to the first enemy it hits, and may make them bleed. Its damage grows with your strength.",
   },
+  /* Readies the next hit, as stealth readies a crit */
+  backstab: {
+    ...aura("0xFFE08A"),
+    targets: ["self"],
+    cooldown: 7000,
+    description:
+      "Readies your next weapon hit: struck from behind, it deals far more damage. A hit from the front spends it for nothing.",
+  },
   "flame-slash": {
     delivery: { type: "swing", size: 16, hitMs: 120 },
     targets: ["enemy"],
@@ -173,10 +181,12 @@ export const spellDetails = {
     description: "Aim to shoot. Heals the first ally or burns the first enemy it hits.",
   },
   quake: {
-    delivery: { type: "burst", shape: "box", size: 32, hitMs: 100 },
+    /* The ring its animation draws at its widest (164×85 of its 192×96 frame), drawn and hit
+       big enough to reach a foe swinging down from above */
+    delivery: { type: "burst", shape: "oval", size: 82, height: 43, hitMs: 100 },
     targets: ["enemy"],
     cooldown: 2000,
-    scale: { base: 0.35, perRank: 0.1 },
+    scale: { base: 0.5, perRank: 0.1 },
     npcRange: [0, 16],
     look: {
       visibleMs: 2000,

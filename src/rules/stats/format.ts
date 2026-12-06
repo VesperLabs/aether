@@ -1,9 +1,15 @@
-import { DOT_TICK_MS, getMeleeRange, HEAL_TICK_MS, isDotStat } from "@/content";
+import { DOT_TICK_MS, getMeleeRange, HEAL_TICK_MS, isDotStat, WEAPON_TYPE_NAMES } from "@/content";
 
 /** Ms as seconds, at most two decimals and no trailing zeros: 900 is "0.9s", 1000 is "1s". */
-export function convertMsToS(s: number) {
-  return Number((s / 1000).toFixed(2)) + "s";
+export function convertMsToS(s: number, digits = 2) {
+  return Number((s / 1000).toFixed(digits)) + "s";
 }
+
+/*
+ * A cooldown is the spell's own plus the caster's cast delay, which their stats shave by odd
+ * amounts (7.97s): it reads to a tenth of a second, as it feels.
+ */
+const COOLDOWN_DIGITS = 1;
 
 /** A sword's reach: weapon ranges read as multiples of it, "2×" reaching twice as far. */
 const SWORD_RANGE = getMeleeRange("weapon-sword");
@@ -98,16 +104,18 @@ const formatStat = (key: string, raw: FormattedStat): FormattedStat => {
     key === "chargeTime" ||
     key === "cooldown"
   ) {
+    const digits = key === "cooldown" ? COOLDOWN_DIGITS : undefined;
     if (Array.isArray(value)) {
-      const formattedValue = value.map((item) => convertMsToS(Number(item))).join(" ↔ ");
+      const formattedValue = value.map((item) => convertMsToS(Number(item), digits)).join(" ↔ ");
       return formattedValue;
     }
-    return convertMsToS(Number(value));
+    return convertMsToS(Number(value), digits);
   } else if (
     key.includes("Steal") ||
     key.includes("Chance") ||
     key.includes("Resistance") ||
     key.includes("Conversion") ||
+    key.includes("Bonus") ||
     key.includes("magicFind") ||
     key.includes("expGain")
   ) {
@@ -125,4 +133,11 @@ export function msToHours(ms?: number) {
   if (!ms) return 0;
   const millisecondsInHour = 60 * 60 * 1000; // Number of milliseconds in an hour
   return (ms / millisecondsInHour).toFixed(2) + " hrs";
+}
+
+/** A requirement's value as it reads: a class as a name ("Mage"), a weapon type by its families. */
+export function requirementText(label: string, value: unknown): string {
+  const text = String(value);
+  if (label === "weaponType") return WEAPON_TYPE_NAMES[text] ?? text;
+  return label === "charClass" ? text.charAt(0).toUpperCase() + text.slice(1) : text;
 }

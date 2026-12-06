@@ -10,7 +10,7 @@ export { Modal } from "./modal";
 export { useArrowTabs } from "./use-arrow-tabs";
 export { Input, KeepPageStillContext } from "./input";
 export { KeyboardButton } from "./keyboard-button";
-export { Tooltip, TooltipContent } from "./tooltip";
+export { Callout, Tooltip, TooltipContent } from "./tooltip";
 export { Label } from "./label";
 export { TextDivider } from "./text-divider";
 export { ZoomProvider } from "./zoom";

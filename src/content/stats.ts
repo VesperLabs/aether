@@ -38,6 +38,7 @@ export type StatName =
   | "minLightDamage"
   | "minWaterDamage"
   | "mpSteal"
+  | "backstabBonus"
   | "poisonDamage"
   | "bleedDamage"
   | "burnDamage"

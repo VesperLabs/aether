@@ -135,18 +135,46 @@ export function circleOverlapsBox(circle: Circle, box: Box): boolean {
   return dx * dx + dy * dy <= circle.radius * circle.radius;
 }
 
+/**
+ * Does an oval (the ellipse inside `oval`'s box) touch a box? Squashing both by the oval's half
+ * sizes turns it into a unit circle and the box into another box, so it's exact.
+ */
+export function ovalOverlapsBox(oval: Box, box: Box): boolean {
+  return circleOverlapsBox(
+    { x: 0, y: 0, radius: 1 },
+    {
+      x: (box.x - oval.x) / oval.halfWidth,
+      y: (box.y - oval.y) / oval.halfHeight,
+      halfWidth: box.halfWidth / oval.halfWidth,
+      halfHeight: box.halfHeight / oval.halfHeight,
+    },
+  );
+}
+
+/** A circle or another oval meets an oval by its bounding box: a touch generous at its corners. */
+const boundingBox = (shape: Shape): Box =>
+  shape.kind === "circle"
+    ? { x: shape.x, y: shape.y, halfWidth: shape.radius, halfHeight: shape.radius }
+    : (shape as Box);
+
 export type Shape =
   | ({ kind: "circle" } & Circle)
   | ({ kind: "box" } & Box)
+  /** The ellipse filling this box. */
+  | ({ kind: "oval" } & Box)
   | ({ kind: "sector" } & Sector);
 
 /** Do two shapes overlap? Two wedges are never compared. */
 export function shapesOverlap(a: Shape, b: Shape): boolean {
   if (a.kind === "sector" || b.kind === "sector") {
     const [sector, other] = a.kind === "sector" ? [a, b] : [b as Sector, a];
-    if (other.kind === "box") return sectorOverlapsBox(sector, other);
+    if (other.kind === "box" || other.kind === "oval") return sectorOverlapsBox(sector, other);
     if (other.kind === "circle") return sectorOverlapsCircle(sector, other);
     return false;
+  }
+  if (a.kind === "oval" || b.kind === "oval") {
+    const [oval, other] = a.kind === "oval" ? [a, b] : [b as Box, a];
+    return ovalOverlapsBox(oval, boundingBox(other));
   }
   if (a.kind === "circle" && b.kind === "circle") return circlesOverlap(a, b);
   if (a.kind === "box" && b.kind === "box") return boxesOverlap(a, b);

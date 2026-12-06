@@ -14,6 +14,7 @@ import {
   characterHitBox,
   findSpellHits,
   getMeleeSwing,
+  getSpellArea,
   getSpellShape,
   getSwingActiveMs,
   getSwingVisibleMs,
@@ -22,6 +23,7 @@ import {
   usesLeftHand,
   usesRightHand,
   type SwingPlan,
+  breaksCover,
   getSpellFlight,
   getSpell,
   isSpellExpired,
@@ -89,8 +91,8 @@ export class Spell implements EffectSource {
   private maxDistance: number;
   private bodySize: number;
   private scale: number;
-  /** Set for bursts with a box instead of a circle (quake). */
-  private box: { halfWidth: number; halfHeight: number } | null = null;
+  /** Set for oval bursts instead of a circle (quake). */
+  private oval: { halfWidth: number; halfHeight: number } | null = null;
   private hitIds: Array<string> = [];
   private direction: string;
   private isMeleeAttack: boolean;
@@ -213,10 +215,9 @@ export class Spell implements EffectSource {
       ({ x: this.velocityX, y: this.velocityY } = flight.velocity);
       this.maxDistance = flight.maxDistance;
     }
-    if (delivery.type === "burst" && delivery.shape === "box") {
-      this.box = { halfWidth: this.bodySize * 2, halfHeight: this.bodySize };
-      this.y = this.caster.y + 6;
-    }
+    const area = getSpellArea(spell, rank);
+    if (area.kind === "oval")
+      ({ oval: this.oval, y: this.y } = { oval: area, y: this.caster.y + 6 });
     if (delivery.type === "aura") this.stickToCaster = true;
     if (delivery.type === "dash") {
       this.isLunge = true;
@@ -272,13 +273,13 @@ export class Spell implements EffectSource {
     if (this.swing) {
       return getSwingShape(this.swing, this.caster, this.world.now() - this.state.spawnTime);
     }
-    if (this.box) {
+    if (this.oval) {
       return {
-        kind: "box",
+        kind: "oval",
         x: this.x,
         y: this.y,
-        halfWidth: this.box.halfWidth * this.scale,
-        halfHeight: this.box.halfHeight * this.scale,
+        halfWidth: this.oval.halfWidth,
+        halfHeight: this.oval.halfHeight,
       };
     }
     const radius = Math.floor(this.bodySize * this.scale);
@@ -299,7 +300,7 @@ export class Spell implements EffectSource {
     if (this.state.isExpired) {
       /* Ticks are coarser than the blade: one last check of the whole sweep, so its end counts */
       if (this.swing) this.checkCollisions(true);
-      if (!getSpell(this.spellName).vanishes) {
+      if (breaksCover(getSpell(this.spellName))) {
         this.caster?.dispelBuffsByProperty("dispelAfterAttack");
       }
       return;

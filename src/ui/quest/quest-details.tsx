@@ -1,20 +1,9 @@
 import type { Quest } from "@/content";
 import type { PlayerQuestStatus } from "@/rules/quests";
 import type { ComponentProps } from "react";
-import { ItemSlot, SlotAmount, STYLE_NON_EMPTY } from "@/ui/item";
-import { Box, Flex, Icon, Text, TextDivider } from "@/ui/kit";
+import { ItemSlot, RewardBox } from "@/ui/item";
+import { Flex, Text, TextDivider } from "@/ui/kit";
 import { questDescription, questGiver } from "./quest-text";
-
-/*
- * Gold and exp art is drawn at twice its size: clipped to its slot, and deaf to the pointer, or it
- * spills over the item reward beside it (and out of the tooltip onto the quests below) and takes
- * their hover.
- */
-const REWARD_BOX = {
-  position: "relative",
-  overflow: "hidden",
-  "& .icon": { pointerEvents: "none" },
-} as const;
 
 /** What a quest tooltip shows: its name and giver, what to do, and the rewards. */
 export const QuestDetails = ({
@@ -59,22 +48,19 @@ export const QuestDetails = ({
           />
         ))}
         {(rewards?.gold as number) > 0 && (
-          <Box sx={{ ...STYLE_NON_EMPTY({ rarity: "unique" }), ...REWARD_BOX }}>
-            <SlotAmount>{rewards?.gold}</SlotAmount>
-            <Icon
-              icon="./assets/icons/gold.png"
-              sx={{ width: "106%", height: "106%", transform: "scale(2)" }}
-            />
-          </Box>
+          <RewardBox
+            icon="./assets/icons/gold.png"
+            amount={rewards?.gold as number}
+            rarity="unique"
+          />
         )}
         {(rewards?.exp as number) > 0 && (
-          <Box sx={{ ...STYLE_NON_EMPTY({ rarity: "legendary" }), ...REWARD_BOX }}>
-            <SlotAmount>{rewards?.exp}</SlotAmount>
-            <Icon
-              icon="./assets/icons/exp.png"
-              sx={{ width: "100%", height: "100%", transform: "scale(2)" }}
-            />
-          </Box>
+          <RewardBox
+            icon="./assets/icons/exp.png"
+            amount={rewards?.exp as number}
+            rarity="legendary"
+            size="100%"
+          />
         )}
       </Flex>
     </Flex>

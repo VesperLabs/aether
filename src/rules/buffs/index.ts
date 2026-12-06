@@ -8,6 +8,7 @@ export {
   dispelBuffsByProperty,
   expireBuffByName,
   expireBuffs,
+  expireUnfitBuffs,
   getBuff,
   hasBuff,
 } from "./rules";

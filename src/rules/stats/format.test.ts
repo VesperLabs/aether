@@ -43,3 +43,13 @@ describe("duration", () => {
     });
   });
 });
+
+describe("cooldowns", () => {
+  it("read to a tenth of a second, though the cast delay shaves odd amounts off", () => {
+    expect(formatStats({ cooldown: 7970 })).toEqual({ cooldown: "8s" });
+    expect(formatStats({ cooldown: 2450 })).toEqual({ cooldown: "2.5s" });
+  });
+  it("leaves short cast times precise", () => {
+    expect(formatStats({ castTime: 150 })).toEqual({ castTime: "0.15s" });
+  });
+});

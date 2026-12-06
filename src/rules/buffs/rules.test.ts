@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  expireUnfitBuffs,
   addBuffBonuses,
   applyBuff,
   checkResting,
@@ -248,5 +249,20 @@ describe("addBuffBonuses", () => {
       baseStats: { strength: 7 },
       percentStats: { strength: 10 },
     });
+  });
+});
+
+describe("expireUnfitBuffs", () => {
+  const backstab = { name: "backstab" };
+  const holding = (base: string) => ({ visibleEquipment: { handRight: { type: "weapon", base } } });
+  it("keeps a readied backstab while a dagger or katar is held", () => {
+    const buffs = [backstab];
+    expect(expireUnfitBuffs(buffs, holding("dagger"))).toBe(buffs);
+    expect(expireUnfitBuffs(buffs, holding("fist"))).toBe(buffs);
+  });
+  it("expires it once neither is held, leaving other buffs be", () => {
+    const [stab, haste] = expireUnfitBuffs([backstab, { name: "haste" }], holding("sword"));
+    expect(stab?.isExpired).toBe(true);
+    expect(haste?.isExpired).toBeUndefined();
   });
 });

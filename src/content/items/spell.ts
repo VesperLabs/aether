@@ -168,7 +168,7 @@ export const spellItems = {
       texture: "scroll-gray",
       buffs: { stealth: 1 },
       requirements: { charClass: "rogue" },
-      cast: { mpCost: 5, castTime: 150 },
+      cast: { mpCost: 8, castTime: 150 },
     },
     shuriken: {
       tier: 1,
@@ -183,6 +183,18 @@ export const spellItems = {
       buffChance: 30,
       cast: { mpCost: 3, castTime: 300 },
       requirements: { charClass: "rogue" },
+    },
+    backstab: {
+      tier: 1,
+      name: "Backstab",
+      flavor: "A blade between the shoulders. Best delivered to someone who never saw you.",
+      base: "backstab",
+      slot: "spell",
+      texture: "scroll-gray",
+      /* Readies the next hit: far harder from behind (see the buff) */
+      buffs: { backstab: 1 },
+      cast: { mpCost: 8, castTime: 150 },
+      requirements: { charClass: "rogue", weaponType: "dagger" },
     },
     tackle: {
       tier: 1,
@@ -255,6 +267,7 @@ export const spellItems = {
     shuriken2: { tier: 2, base: "shuriken" },
     throwingAxe2: { tier: 2, base: "throwing-axe" },
     shieldCharge2: { tier: 2, base: "shield-charge" },
+    backstab2: { tier: 2, base: "backstab" },
     fireball3: { tier: 3, base: "fireball" },
     quake3: { tier: 3, base: "quake" },
     waterball3: { tier: 3, base: "waterball" },
@@ -272,5 +285,6 @@ export const spellItems = {
     shuriken3: { tier: 3, base: "shuriken" },
     throwingAxe3: { tier: 3, base: "throwing-axe" },
     shieldCharge3: { tier: 3, base: "shield-charge" },
+    backstab3: { tier: 3, base: "backstab" },
   },
 } as const satisfies ItemRarityTable<SpellItemDefinition>;

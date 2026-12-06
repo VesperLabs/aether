@@ -31,6 +31,7 @@ import {
   getLungeVelocity,
   hasClearWalk,
   hasLineOfSight,
+  isOutOfHabitat,
   isOutOfMap,
   planNextWaypoint,
 } from "@/rules/movement";
@@ -40,6 +41,9 @@ import { getCharacterDirection, getStickyDirection, type Point } from "@/rules/w
 const NPC_SEPARATION_RADIUS = 20;
 /** How hard that push steers, as a share of walk speed. */
 const NPC_SEPARATION_STRENGTH = 0.6;
+
+/** How far ahead a wandering NPC looks for the map's edge, in seconds of its walk. */
+const WANDER_LOOKAHEAD_S = 0.25;
 
 /** How long, in ms, an NPC keeps a new facing before it may turn again, so it never jitters. */
 const FACING_HOLD_MS = 250;
@@ -180,6 +184,15 @@ export function performNpcMovement(
       const { type: _type, nextWanderAt, ...change } = movement;
       if (nextWanderAt !== undefined) npc.state.nextWanderAt = nextWanderAt;
       Object.assign(npc, change);
+      /* A stroll that would carry it off the map, or out of the water, stops at the edge */
+      const ahead = {
+        x: npc.x + npc.vx * WANDER_LOOKAHEAD_S,
+        y: npc.y + npc.vy * WANDER_LOOKAHEAD_S,
+      };
+      if ((npc.vx || npc.vy) && isOutOfHabitat(npc.room.map, ahead, npc.habitat)) {
+        npc.vx = 0;
+        npc.vy = 0;
+      }
       return;
     }
   }

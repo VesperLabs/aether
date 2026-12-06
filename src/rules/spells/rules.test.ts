@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  breaksCover,
   canCastSpell,
   canHitNpc,
   canHitPlayer,
@@ -279,5 +280,15 @@ describe("getSpellFlight", () => {
   });
   it("is null for spells that don't fly", () => {
     expect(getSpellFlight(getSpell("quake"), 0, "cast", range)).toBeNull();
+  });
+});
+
+describe("breaksCover", () => {
+  it("spends stealth and a readied backstab on an attack, never on a buff or a vanish", () => {
+    expect(breaksCover(getSpell("fireball"))).toBe(true);
+    expect(breaksCover(getSpell("attack-melee"))).toBe(true);
+    expect(breaksCover(getSpell("backstab"))).toBe(false);
+    expect(breaksCover(getSpell("haste"))).toBe(false);
+    expect(breaksCover(getSpell("stealth"))).toBe(false);
   });
 });

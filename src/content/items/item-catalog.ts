@@ -10,6 +10,7 @@ import {
 } from "./gear-types";
 import { itemSetList } from "./item-sets";
 import type { ItemDefinition, ItemRarity } from "./item-types";
+import type { ResourceLine } from "./gear-types";
 import { readRef, type AnyItemRef } from "./item-refs";
 import { sumMods, type ModName } from "./mods";
 import { cardItems } from "./card";
@@ -32,6 +33,10 @@ export interface CatalogItem {
   level: number;
   /** Spells only: their rank, the same as their tier. */
   rank?: number;
+  /** Crafting resources only: the line they belong to (ore, wood, gem, bar, ...). */
+  line?: ResourceLine;
+  /** Crafting resources only: how often it drops next to others of its rarity, 1 by default. */
+  dropWeight?: number;
   /** The family for gear; the item's kind (`food`, `fireball`) for the rest. */
   base: string;
   name: string;

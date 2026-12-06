@@ -8,6 +8,7 @@ import {
   moveBodyThroughMap,
   moveBox,
   NPC_WALL_RADIUS,
+  ovalOverlapsBox,
   readTileMap,
   shapesOverlap,
   type TiledMapJson,
@@ -137,5 +138,20 @@ describe("pathfinding", () => {
     const gap = { x: 72, y: 88 };
     expect(findPath(pf, from, to)).toContainEqual(gap);
     expect(findPath(pf, from, to, [], 16)).not.toContainEqual(gap);
+  });
+});
+
+describe("ovalOverlapsBox", () => {
+  const oval = { x: 0, y: 0, halfWidth: 40, halfHeight: 20 };
+  const box = (x: number, y: number) => ({ x, y, halfWidth: 2, halfHeight: 2 });
+
+  it("reaches out to its edge along each axis", () => {
+    expect(ovalOverlapsBox(oval, box(41, 0))).toBe(true);
+    expect(ovalOverlapsBox(oval, box(0, 21))).toBe(true);
+    expect(ovalOverlapsBox(oval, box(0, 23))).toBe(false);
+  });
+
+  it("misses the corners its bounding box would hit", () => {
+    expect(ovalOverlapsBox(oval, box(36, 18))).toBe(false);
   });
 });

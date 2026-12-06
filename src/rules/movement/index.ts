@@ -7,7 +7,7 @@ export {
   tilesetSources,
 } from "./tiled-tilesets";
 export type { TilesetFile } from "./tiled-tilesets";
-export { circleOverlapsBox, moveBox, shapesOverlap } from "./collision";
+export { circleOverlapsBox, moveBox, ovalOverlapsBox, shapesOverlap } from "./collision";
 export type { Box, Circle, Shape } from "./collision";
 export { hasClearWalk, hasLineOfSight } from "./line-of-sight";
 export { moveRicocheting } from "./ricochet";
