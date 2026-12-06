@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.100.1](https://github.com/VesperLabs/aether/compare/v0.100.0...v0.100.1) (2026-12-06)
+
+
+### Bug Fixes
+
+* a player's lunge hit lasts until their late steps reach the foe ([#514](https://github.com/VesperLabs/aether/issues/514)) ([a0a9493](https://github.com/VesperLabs/aether/commit/a0a9493a24127864038e7f7407da32766a3120a6))
+
 ## [0.100.0](https://github.com/VesperLabs/aether/compare/v0.99.0...v0.100.0) (2026-12-06)
 
 
