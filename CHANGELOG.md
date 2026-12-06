@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.101.0](https://github.com/VesperLabs/aether/compare/v0.100.1...v0.101.0) (2026-12-06)
+
+
+### Features
+
+* backstab, ready glint, level reward box, quake hits its oval ([#516](https://github.com/VesperLabs/aether/issues/516)) ([c6b889e](https://github.com/VesperLabs/aether/commit/c6b889eb2cba2c091e39955c5c394817b89a58f3))
+
 ## [0.100.1](https://github.com/VesperLabs/aether/compare/v0.100.0...v0.100.1) (2026-12-06)
 
 
