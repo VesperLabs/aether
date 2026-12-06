@@ -2,7 +2,7 @@ import type { TierKey, UniqueKey } from "./gear-data";
 import type { SlotCount } from "./gear-types";
 import type { cardItems } from "./card";
 import type { SetPieceKey } from "./item-sets";
-import type { spellItems } from "./spell";
+import type { SpellKey } from "./spell";
 import type { stackableItems } from "./stackable";
 import type { resourceItems } from "./resources";
 
@@ -16,7 +16,7 @@ type ItemKey =
   | TableKey<typeof stackableItems>
   | TableKey<typeof resourceItems>
   | TableKey<typeof cardItems>
-  | TableKey<typeof spellItems>;
+  | SpellKey;
 
 /** An item to build: its key, or a family tier with a set number of blank mod slots. */
 export type ItemRef = ItemKey | { readonly key: TierKey; readonly slots: SlotCount };
