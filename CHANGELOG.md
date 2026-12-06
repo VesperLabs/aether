@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.97.0](https://github.com/VesperLabs/aether/compare/v0.96.0...v0.97.0) (2026-12-06)
+
+
+### Features
+
+* tier 4-6 cloth and hide gear, real names for later weapons ([#506](https://github.com/VesperLabs/aether/issues/506)) ([d4f97a1](https://github.com/VesperLabs/aether/commit/d4f97a127cafc7b6a61e13563e3315a49787c5d5))
+
 ## [0.96.0](https://github.com/VesperLabs/aether/compare/v0.95.0...v0.96.0) (2026-12-05)
 
 
