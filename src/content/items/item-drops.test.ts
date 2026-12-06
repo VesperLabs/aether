@@ -70,6 +70,24 @@ describe("rollDrop", () => {
   });
 });
 
+describe("rollDrop for a class", () => {
+  const casterOf = (key: string) => ITEM_CATALOG[key]!.requirements?.charClass;
+  const spellShare = (charClass: string | undefined) => {
+    const dice = seededDice(7);
+    const spells: string[] = [];
+    for (let i = 0; i < 400_000; i++) {
+      const drop = rollDrop(dice, 5, 0, charClass);
+      if (drop && ITEM_CATALOG[drop.key]!.type === "spell") spells.push(drop.key);
+    }
+    return spells.filter((key) => casterOf(key) === "mage").length / spells.length;
+  };
+
+  it("drops the killer's own class spells more than other classes'", () => {
+    expect(spellShare("mage")).toBeGreaterThan(spellShare(undefined) + 0.15);
+    expect(spellShare("cleric")).toBeLessThan(spellShare(undefined) - 0.1);
+  });
+});
+
 describe("rollSlots", () => {
   it("rolls 1 to 4 slots, mostly one, at the world drop odds", () => {
     const dice = seededDice(7);

@@ -9,6 +9,7 @@ const DOTS = "rgba(255, 255, 255, 0.15)";
 /** A buff's tree: brighter than the leaders, so its details read as hanging off it. */
 const TREE = "rgba(255, 255, 255, 0.4)";
 import { ArtIcon } from "./art-icon";
+import { useSubTone, useTone } from "./tone";
 
 /**
  * The tooltip's only three text styles. Each has a fixed line height, so every row is the same
@@ -114,7 +115,7 @@ export const ColumnTitle = ({
 /** A grey rank after a name, as a numeral ("Fireball II"), on the name's baseline. */
 export const Level = ({ level }: { level: number }) => (
   /* The size of the name it follows: "Fireball II" reads as one title */
-  <Text sx={{ ml: 1, color: "gray.400" }}>
+  <Text sx={{ ml: 1, ...useSubTone() }}>
     <RomanNumeral value={level} />
   </Text>
 );
@@ -151,18 +152,23 @@ export const StatRow = ({
   /** Its text style; a tooltip's body by default. A roomier screen passes a larger one. */
   type?: { fontSize: number; lineHeight: string };
 }) => {
+  /* In a toned section (a set's bonus), rows given no color are its secondary text */
+  const sub = useSubTone();
+  const isToned = !!useTone();
+  const labelSx = color ? { color } : sub;
+  const valueSx = color ? { color } : isToned ? sub : {};
   return (
     /* Exactly one line tall, icon or not */
     <Flex sx={{ alignItems: "center", height: type.lineHeight }}>
       {typeof label === "string" ? (
-        <Text sx={{ ...type, fontWeight: "normal", color: color ?? "gray.400" }}>{label}</Text>
+        <Text sx={{ ...type, fontWeight: "normal", ...labelSx }}>{label}</Text>
       ) : (
         label
       )}
       <Leader />
       {/* Values are always bold, and keep their case ("2/s") under a capitalizing tooltip */}
       {typeof value === "string" ? (
-        <Text sx={{ ...type, fontWeight: "bold", color, textTransform: "none" }}>{value}</Text>
+        <Text sx={{ ...type, fontWeight: "bold", ...valueSx, textTransform: "none" }}>{value}</Text>
       ) : (
         value
       )}
@@ -188,7 +194,7 @@ export const StatRows = ({ lines, color }: { lines: StatLine[]; color?: string }
 const Note = ({ value, note, color }: { value: string; note: string; color?: string }) => (
   <Text sx={{ ...TYPE.body, fontWeight: "bold", color, textTransform: "none" }}>
     {value}
-    <Text sx={{ ...TYPE.meta, ml: 1, fontWeight: "normal", color: "gray.400" }}>{note}</Text>
+    <Text sx={{ ...TYPE.meta, ml: 1, fontWeight: "normal", ...useSubTone() }}>{note}</Text>
   </Text>
 );
 
@@ -214,33 +220,38 @@ export const BuffName = ({
   level: number;
   color?: string;
   sx?: ThemeUIStyleObject;
-}) => (
-  /* The grey of every row's label */
-  <Flex
-    sx={{
-      alignItems: "center",
-      gap: `${ICON_GAP}px`,
-      color: color ?? "gray.400",
-      ml: -BUFF_INDENT,
-      ...sx,
-    }}
-  >
-    <ArtIcon src={buffIconSrc(name)} size={BODY_ICON} />
-    {/* Name and level share a line of text, so they sit on one baseline like the item's title */}
-    <Text sx={{ ...TYPE.body, fontWeight: "normal" }}>
-      {name}
-      <Level level={level} />
-    </Text>
-  </Flex>
-);
+}) => {
+  const tone = useTone();
+  return (
+    /* The grey of every row's label */
+    <Flex
+      sx={{
+        alignItems: "center",
+        gap: `${ICON_GAP}px`,
+        /* In a toned section a buff's name is a heading, in its color */
+        color: color ?? tone ?? "gray.400",
+        ml: -BUFF_INDENT,
+        ...sx,
+      }}
+    >
+      <ArtIcon src={buffIconSrc(name)} size={BODY_ICON} />
+      {/* Name and level share a line of text, so they sit on one baseline like the item's title */}
+      <Text sx={{ ...TYPE.body, fontWeight: "normal" }}>
+        {name}
+        <Level level={level} />
+      </Text>
+    </Flex>
+  );
+};
 
 /**
  * "[icon] Poison II ····· (hit) 25%": what it is on the left, how often on the right, each a
  * body word with a small one after it: its level, and whether a hit or getting hurt sets it off. The icon hangs in the gutter, so the name lines up with
  * the rows around it.
  */
-export const TriggerRows = ({ triggers, color }: { triggers: TriggerLine[]; color?: string }) =>
-  triggers.map((t, idx) => (
+export const TriggerRows = ({ triggers, color }: { triggers: TriggerLine[]; color?: string }) => {
+  const sub = useSubTone();
+  return triggers.map((t, idx) => (
     <Fragment key={idx}>
       <Box sx={ICON_IN_GUTTER}>
         <StatRow
@@ -250,7 +261,7 @@ export const TriggerRows = ({ triggers, color }: { triggers: TriggerLine[]; colo
               <Text sx={{ ...TYPE.body, fontWeight: "normal", color: color ?? "gray.400" }}>
                 {t.name}
                 {t.perTier ? (
-                  <Text sx={{ ...TYPE.meta, ml: 1, color: "gray.400" }}>(×tier)</Text>
+                  <Text sx={{ ...TYPE.meta, ml: 1, ...sub }}>(×tier)</Text>
                 ) : (
                   <Level level={t.level} />
                 )}
@@ -259,7 +270,7 @@ export const TriggerRows = ({ triggers, color }: { triggers: TriggerLine[]; colo
           }
           value={
             <Text sx={{ ...TYPE.body, fontWeight: "bold", color }}>
-              <Text sx={{ ...TYPE.meta, mr: 1, color: "gray.400" }}>({t.when})</Text>
+              <Text sx={{ ...TYPE.meta, mr: 1, ...sub }}>({t.when})</Text>
               {t.chanceRange
                 ? `${t.chanceRange[0]}% ↔ ${t.chanceRange[1]}%`
                 : `${t.chancePercent}%`}
@@ -272,6 +283,7 @@ export const TriggerRows = ({ triggers, color }: { triggers: TriggerLine[]; colo
       <BuffDetails lines={t.stats} />
     </Fragment>
   ));
+};
 
 /** A titled grid of stat rows; renders nothing when there are none. */
 export const StatSection = ({ title, lines }: { title: string; lines: StatLine[] }) =>

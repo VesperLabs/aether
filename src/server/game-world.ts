@@ -173,7 +173,8 @@ export function createServerWorld({
   });
   subscribeLoot(world.events, {
     rng: world.rng,
-    rollWorldDrop: (mobLevel, magicFind) => ItemBuilder.rollDrop(dice, mobLevel, magicFind),
+    rollWorldDrop: (mobLevel, magicFind, killerId) =>
+      ItemBuilder.rollDrop(dice, mobLevel, magicFind, findCharacter(world, killerId)?.charClass),
     buildItem: (ref) => ItemBuilder.buildItem(dice, ref) as LootItem | null,
     getMobDropInfo: (mobId) => {
       const npc = world.npcs[mobId];
