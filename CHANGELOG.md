@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.98.0](https://github.com/VesperLabs/aether/compare/v0.97.0...v0.98.0) (2026-12-06)
+
+
+### Features
+
+* class spells drop more for their class, set tooltip rows share one tone ([#507](https://github.com/VesperLabs/aether/issues/507)) ([6921609](https://github.com/VesperLabs/aether/commit/692160943a11bc06c25d68d9472dec97c1665be1))
+
 ## [0.97.0](https://github.com/VesperLabs/aether/compare/v0.96.0...v0.97.0) (2026-12-06)
 
 
