@@ -223,7 +223,9 @@ export class Spell implements EffectSource {
       // The hit rides along with the caster, who dashes along the aim (to just past a target)
       this.stickToCaster = true;
       const lungeMs = getLungeDuration(target ? distanceTo(caster, target) : undefined);
-      this.maxActiveTime = lungeMs;
+      /* A player moves themselves, and their steps reach us late: the hit rides on until the end
+       * of their dash does, or it could close before they reach the foe they stopped on */
+      this.maxActiveTime = lungeMs + caster.viewLagMs;
       caster.state.lungeAt = world.now();
       caster.state.lungeAngle = castAngle;
       caster.state.lungeMs = lungeMs;
