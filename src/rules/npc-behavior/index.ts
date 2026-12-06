@@ -14,7 +14,7 @@ export { decideNpcAction, shouldRespawn } from "./decide";
 export { SKITTISH_ARRIVED } from "./constants";
 export { isSenseDue, type NpcSenses } from "./senses";
 export { findLureSpot, lureReach, type PackMob, type PullSense } from "./pull";
-export { pickZone, zoneLevel } from "./zones";
+export { isZoneInReach, pickZone, zoneLevel } from "./zones";
 export {
   getNpcTemper,
   type NpcTemper,
@@ -62,4 +62,4 @@ export { approachLoot, type LootApproach } from "./loot-reach";
 export { STALL_PATH_MS, trackWalk, type WalkProgress } from "./stall";
 export { narrate, type NpcBusyWith } from "./narration";
 export { gearScore } from "./gear-score";
-export { chooseLoadout, handStrength, HAND_STYLES, type HandItem, type HandStyle } from "./loadout";
+export { chooseLoadout, rollHandStyle, type HandItem, type HandStyle } from "./loadout";

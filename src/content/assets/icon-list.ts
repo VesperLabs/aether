@@ -8,6 +8,7 @@ export const iconList = [
   { name: "icon-mirror", src: "./assets/icons/mirror.png" },
   { name: "icon-ranged", src: "./assets/icons/ranged.png" },
   { name: "icon-stamina", src: "./assets/icons/stamina.png" },
+  { name: "icon-star", src: "./assets/icons/star.png" },
   { name: "icon-amulet", src: "./assets/icons/amulet.png" },
   { name: "icon-armor", src: "./assets/icons/armor.png" },
   { name: "icon-attack", src: "./assets/icons/attack.png" },

@@ -44,6 +44,8 @@ import { cancelWindup, type WindupTrack } from "./npc-windup";
 import { aimAt, performNpcAction } from "./npc-intents";
 import { cancelCast } from "./actions";
 import { endErrand, isBusyEquipping } from "./npc-errand";
+import { isBusyClaimingReward } from "./npc-level-rewards";
+import type { LevelReward } from "@/rules/level-rewards";
 import { tendSupplies } from "./npc-supplies";
 import { dropDeathGold } from "./death-gold";
 import { checkBehaviorNeeds, resetOnRespawn, senseOptIns } from "./npc-opt-in";
@@ -107,6 +109,9 @@ export class Npc extends Character {
   public equipAt?: number;
   /** When its room was last left empty: it catches up on resting once someone is back. */
   public unwatchedSince?: number;
+  /** Level rewards waiting for it to pick one (growing NPCs), and when it picks the next. */
+  public levelRewards: LevelReward[] = [];
+  public rewardAt?: number;
   /** When its narration icon clears (see `hushNarration`). */
   public hushAt?: number;
   /** What it does: its actor's behaviors with its map spawn's merged over them. */
@@ -333,7 +338,7 @@ export class Npc extends Character {
     }
     /* Rooted mid-cast, as a player is */
     const movement =
-      this.pendingCast || isBusyEquipping(this, decision)
+      this.pendingCast || isBusyEquipping(this, decision) || isBusyClaimingReward(this, decision)
         ? ({ type: "standStill" } as const)
         : decision.movement;
     performNpcMovement(this, movement, targetPlayer, this.findLeader());

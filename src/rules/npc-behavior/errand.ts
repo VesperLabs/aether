@@ -17,6 +17,7 @@ const ERRAND_PAUSE_MS = {
   turnInQuest: [1500, 2400],
   talkTo: [1200, 2000],
   consume: [700, 1300],
+  claimReward: [1200, 1800],
 } as const;
 
 export type ErrandType = keyof typeof ERRAND_PAUSE_MS;

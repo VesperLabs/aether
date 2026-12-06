@@ -244,7 +244,7 @@ function canTake(npc: Npc, quest: Quest) {
 /** Each map's level, from the wild mobs placed there; rated once, as placements don't change. */
 const zoneCache = new WeakMap<ServerWorld, Record<string, number>>();
 
-function zoneLevels(world: ServerWorld) {
+export function zoneLevels(world: ServerWorld) {
   const cached = zoneCache.get(world);
   if (cached) return cached;
   const byRoom: Record<string, number[]> = {};

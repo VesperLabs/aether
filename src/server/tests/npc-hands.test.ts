@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ItemBuilder } from "@/content";
+import { hasAttackableWeapons } from "@/rules/combat";
 import { equipUpgrades, hasGearToChange } from "../npc-equip";
 import { createServerDice } from "../server-dice";
 import { startTestServer, TEST_SEED, type TestServer } from "./test-server";
@@ -83,5 +84,19 @@ describe("an NPC's hands", () => {
     equipUpgrades(npc);
     expect(held(npc)[0]).toBe("longBow");
     expect(npc.inventory.some((i: Anything) => i?.key === "sword")).toBe(true);
+  });
+  it.each([
+    ["a bow and a katar", "ranged", "shortBow", "katar"],
+    ["a crossbow and a katar", "ranged", "crossbow", "katar"],
+    ["two shields", "shield", "woodenBuckler", "woodenBuckler"],
+  ])("never stays punching with %s in its hands", async (_, style, right, left) => {
+    const npc = await equipper(style, []);
+    npc.equipment.handRight = ItemBuilder.buildItem(dice, right);
+    npc.equipment.handLeft = ItemBuilder.buildItem(dice, left);
+    expect(hasGearToChange(npc)).toBe(true);
+    equipUpgrades(npc);
+    expect(hasAttackableWeapons(npc, "equipment")).toBe(true);
+    /* What it put down went in its bag, to sell */
+    expect(npc.inventory.filter(Boolean)).toHaveLength(1);
   });
 });
