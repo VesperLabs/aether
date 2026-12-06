@@ -17,6 +17,10 @@ export function zoneLevel(mobLevels: readonly number[]) {
 const suitsLevel = (zone: number, level: number) =>
   zone >= level - ZONE_LEVEL_REACH && zone <= level + ZONE_LEVEL_REACH;
 
+/** Whether a map of `zone` level is one it can wander into: not above what it can take on. */
+export const isZoneInReach = (zone: number | undefined, level: number) =>
+  zone === undefined || zone <= level + ZONE_LEVEL_REACH;
+
 /**
  * The map to level in: the nearest (fewest doors) whose level suits `level`, the closer to its
  * level the better on a tie. With none, the toughest it can still take on, else the gentlest.

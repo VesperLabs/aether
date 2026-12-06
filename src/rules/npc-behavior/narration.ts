@@ -14,6 +14,7 @@ const NARRATION: { readonly [K in NpcBusyWith]: BubbleIcon } = {
   acceptQuest: "quest",
   turnInQuest: "success",
   talkTo: "chat",
+  claimReward: "star",
   rest: "rest",
 };
 

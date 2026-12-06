@@ -1,10 +1,15 @@
-import { ABILITY_SLOTS, EQUIPMENT_SLOTS, itemHasRequiredStats } from "@/rules/inventory";
+import {
+  ABILITY_SLOTS,
+  EQUIPMENT_SLOTS,
+  itemHasRequiredStats,
+  MAX_INVENTORY_ITEMS,
+} from "@/rules/inventory";
+import { hasAttackableWeapons } from "@/rules/combat";
 import { canSlotMod, getBody } from "@/content";
 import {
   chooseLoadout,
   gearScore,
-  HAND_STYLES,
-  handStrength,
+  rollHandStyle,
   type HandItem,
   type HandStyle,
 } from "@/rules/npc-behavior";
@@ -58,6 +63,7 @@ export function hasGearToChange(npc: Npc) {
   if (!npc.behaviors?.equip) return false;
   const loadout = chooseHands(npc);
   if (loadout && HANDS.some((hand) => handMove(npc, loadout, hand))) return true;
+  if (!hasAttackableWeapons(npc, "equipment")) return true;
   return (npc.inventory ?? []).some(
     (item: Gear | null) =>
       !!item && (!!cardTarget(npc, item) || (item.slot !== "hands" && !!upgradeSlot(npc, item))),
@@ -194,7 +200,7 @@ function chooseHands(npc: Npc, extra: Gear[] = []) {
     (item) => item?.slot === "hands" && meetsRequirements(npc, item),
   );
   const pool = [...held, ...fresh].filter((item): item is Gear => !!item?.id);
-  npc.handStyle ??= HAND_STYLES[Math.floor(npc.rng() * HAND_STYLES.length)];
+  npc.handStyle ??= rollHandStyle(npc.rng(), npc.charClass);
   const body = getBody(npc.profile?.race);
   const twoHands = !!(body.handLeft && body.handRight);
   return chooseLoadout(pool as HandItem[], npc.handStyle as HandStyle, twoHands, npc.charClass);
@@ -206,21 +212,55 @@ function chooseHands(npc: Npc, extra: Gear[] = []) {
  */
 function equipHands(npc: Npc) {
   const loadout = chooseHands(npc);
-  if (!loadout) return false;
+  if (!loadout) return clearClashingHands(npc, NO_HANDS);
   let changed = false;
   for (const hand of HANDS) {
     const move = handMove(npc, loadout, hand);
     if (move) changed = moveItem(npc, move, null).ok || changed;
   }
+  return clearClashingHands(npc, loadout) || changed;
+}
+
+/**
+ * Hands that can't attack together (two shields, a bow with anything, a crossbow with anything but
+ * a shield) leave it punching: it puts in its bag what its loadout doesn't hold, so a new bow
+ * never sits beside the katar it replaced. True if it put any down.
+ */
+function clearClashingHands(npc: Npc, loadout: Loadout) {
+  if (hasAttackableWeapons(npc, "equipment")) return false;
+  const equipment = (npc.equipment ?? {}) as Record<string, Gear | null | undefined>;
+  let changed = false;
+  for (const hand of HANDS) {
+    const held = equipment[hand];
+    if (!held || held.id === loadout[hand]) continue;
+    const slot = openBagSlot(npc);
+    if (slot === undefined) break;
+    const to = { location: "inventory", slot } as const;
+    changed =
+      moveItem(npc, { from: { location: "equipment", slot: hand }, to }, null).ok || changed;
+    if (hasAttackableWeapons(npc, "equipment")) break;
+  }
   return changed;
+}
+
+/** The first open spot in its bag, if it has one. */
+function openBagSlot(npc: Npc): number | undefined {
+  const inventory = (npc.inventory ?? []) as (Gear | null)[];
+  const empty = inventory.findIndex((item) => !item);
+  if (empty >= 0 && empty < MAX_INVENTORY_ITEMS) return empty;
+  return inventory.length < MAX_INVENTORY_ITEMS ? inventory.length : undefined;
 }
 
 type Loadout = { [K in (typeof HANDS)[number]]: string | null };
 
+/** Nothing it would choose to hold: two shields alone, say. */
+const NO_HANDS: Loadout = { handRight: null, handLeft: null };
+
 /**
- * The move that puts `hand` to its part of `loadout`: only ever a stronger piece from its bag over
- * what it holds (or into an empty hand). It never puts a hand down or shuffles between hands, so
- * what it holds goes in its bag (and to a shop) only once something better took its place.
+ * The move that puts `hand` to its part of `loadout`: a piece from its bag over what it holds (or
+ * into an empty hand). The loadout picks what's worth holding, a style it fancies over a little
+ * more damage (see `chooseLoadout`); it never shuffles between hands, and a hand its loadout leaves
+ * empty is put down only when the pair can't attack together (see `clearClashingHands`).
  */
 function handMove(npc: Npc, loadout: Loadout, hand: (typeof HANDS)[number]) {
   const want = loadout[hand];
@@ -229,14 +269,6 @@ function handMove(npc: Npc, loadout: Loadout, hand: (typeof HANDS)[number]) {
   if (HANDS.some((h) => equipment[h]?.id === want)) return undefined;
   const slot = (npc.inventory ?? []).findIndex((item: Gear | null) => item?.id === want);
   if (slot < 0) return undefined;
-  const worn = equipment[hand];
-  const incoming = npc.inventory[slot] as Gear;
-  if (
-    worn &&
-    handStrength(incoming as HandItem, npc.charClass) <=
-      handStrength(worn as HandItem, npc.charClass)
-  )
-    return undefined;
   return { from: { location: "inventory", slot }, to: { location: "equipment", slot: hand } };
 }
 

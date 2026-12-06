@@ -21,7 +21,24 @@ export interface HandItem extends ScoredGear {
 /** How it likes to fight when the options are otherwise even. */
 export type HandStyle = "ranged" | "shield" | "dual";
 
-export const HAND_STYLES: readonly HandStyle[] = ["ranged", "shield", "dual"];
+const HAND_STYLES: readonly HandStyle[] = ["ranged", "shield", "dual"];
+
+/** How likely each class is to favour each style: rogues shoot more, since dexterity powers bows. */
+const STYLE_WEIGHTS: Readonly<Record<string, Readonly<Record<HandStyle, number>>>> = {
+  rogue: { ranged: 2, shield: 1, dual: 1 },
+};
+
+/** A style for a character of `charClass` to favour, rolled from `roll` in [0, 1). */
+export function rollHandStyle(roll: number, charClass?: string): HandStyle {
+  const weights = STYLE_WEIGHTS[charClass ?? ""];
+  const weightOf = (style: HandStyle) => weights?.[style] ?? 1;
+  let left = roll * HAND_STYLES.reduce((sum, style) => sum + weightOf(style), 0);
+  for (const style of HAND_STYLES) {
+    left -= weightOf(style);
+    if (left < 0) return style;
+  }
+  return HAND_STYLES[HAND_STYLES.length - 1];
+}
 
 /** Ids for each hand; `null` leaves it empty. */
 export interface Loadout {
@@ -36,7 +53,7 @@ interface Option {
 }
 
 /** How strong a piece is: what its stats give, and what its open slots could (see `gearScore`). */
-export const handStrength = (item: HandItem, charClass?: string) => gearScore(item, charClass);
+const handStrength = (item: HandItem, charClass?: string) => gearScore(item, charClass);
 
 /**
  * The loadout to hold, from the hand pieces it can use. `twoHands` is false for a body with one

@@ -18,6 +18,7 @@ import {
   behaviorOptions,
   isAvoiding,
   isSenseDue,
+  isZoneInReach,
   type LootApproach,
   type NpcSenses,
 } from "@/rules/npc-behavior";
@@ -27,7 +28,9 @@ import { getBuffCharacterState, getPublicCharacterState } from "@/network/sync";
 import type { ServerWorld } from "./server-world";
 import type { Npc } from "./npc";
 import { moveNpc } from "./npc-room";
-import { senseQuest, type QuestPlan } from "./npc-quests";
+import { grantLevelRewards } from "./level-rewards";
+import { senseQuest, zoneLevels, type QuestPlan } from "./npc-quests";
+import { expAfterDeath } from "@/rules/combat";
 import { huntNearest, sensePull } from "./npc-hunt";
 import { isApartFromLead, partyLeadOf } from "./npc-party-members";
 
@@ -40,8 +43,6 @@ import { isApartFromLead, partyLeadOf } from "./npc-party-members";
 interface OptInState {
   senses: NpcSenses;
   ticks: number;
-  /** As it spawned, before it grew. */
-  baseStats: Npc["baseStats"];
   spawnRoom: string;
   /** When and where it came into the room it is in. */
   arrivedAt: number;
@@ -75,7 +76,6 @@ function stateOf(npc: Npc): OptInState {
     state = {
       senses: {},
       ticks: 0,
-      baseStats: { ...npc.baseStats },
       spawnRoom: npc.room.name,
       arrivedAt: npc.world.now(),
       arrival: { x: npc.x, y: npc.y },
@@ -279,9 +279,12 @@ function senseDoor(npc: Npc, state: OptInState): NpcSenses["door"] {
   let doorName: string | undefined;
   if (options.route === "roam") {
     /* Only doors it can walk to: one behind walls it would push at for good */
+    const levels = zoneLevels(world);
     const out = doorsOutOf(world.doors, here).filter((name) => {
       const door = world.doors[here]?.[name];
-      return !!door && npc.canReach(door.centerPos);
+      if (!door || !npc.canReach(door.centerPos)) return false;
+      /* Never into a map whose mobs are well over its level */
+      return !door.destMap || isZoneInReach(levels[door.destMap], npc.stats.level);
     });
     doorName = out[Math.floor(npc.rng() * out.length)];
   } else {
@@ -319,21 +322,22 @@ export function growFromKills(npc: Npc, hits: readonly Hit[]) {
       mobLevel: victim.stats.level,
     });
     npc.baseStats.maxExp ||= calculateNextMaxExp(npc.baseStats.level);
+    const before = npc.baseStats.level;
     if (amount > 0 && npc.assignExp(amount)) {
+      /* Each level's reward, as a player gets: it picks one in a moment (`isBusyClaimingReward`) */
+      grantLevelRewards(npc.world, npc, before, npc.baseStats.level);
       npc.world.events.emit("npcLeveled", { npcId: npc.id, roomName: npc.room.name });
     }
   }
 }
 
 /**
- * As it comes back from death: what it grew is lost (growth isn't saved) and a traveller is back
- * in the room it spawned in. It keeps its bag and what gold it didn't drop, as a player does.
+ * As it comes back from death: it keeps its levels but loses some exp, and a traveller is back in
+ * the room it spawned in. It keeps its bag and what gold it didn't drop, as a player does.
  */
 export function resetOnRespawn(npc: Npc) {
-  const state = optIns.get(npc);
-  if (!state) return;
-  npc.baseStats = { ...state.baseStats };
-  npc.stats.exp = 0;
+  if (!optIns.has(npc)) return;
+  npc.stats.exp = expAfterDeath(npc.stats.exp);
   returnToSpawnRoom(npc);
 }
 

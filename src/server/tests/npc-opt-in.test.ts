@@ -64,17 +64,29 @@ describe("opt-in behaviors", () => {
     expect(npc.roomName).toBe(next);
   });
 
-  it("a growing NPC levels from its kills, and goes back to its level when it respawns", async () => {
+  it("a growing NPC levels from its kills, and keeps its levels when it respawns", async () => {
     const { npc, player } = await optedIn({ grow: {} });
     const level = npc.baseStats.level;
     player.stats.level = level + 5;
     for (let i = 0; i < 20; i++)
       growFromKills(npc, [{ type: "death", from: npc.id, to: player.id }]);
-    expect(npc.baseStats.level).toBeGreaterThan(level);
+    const grown = npc.baseStats.level;
+    expect(grown).toBeGreaterThan(level);
+    npc.stats.exp = 100;
     npc.setDead();
     npc.state.deadTime = -Infinity;
     npc.tryRespawn();
-    expect(npc.baseStats.level).toBe(level);
+    expect(npc.baseStats.level).toBe(grown);
+    expect(npc.stats.exp).toBeLessThan(100);
+  });
+
+  it("a growing NPC gets a reward each level and picks one, a star over its head meanwhile", async () => {
+    const { socket, npc, player } = await optedIn({ grow: {}, narrate: {} });
+    player.stats.level = npc.baseStats.level + 5;
+    growFromKills(npc, [{ type: "death", from: npc.id, to: player.id }]);
+    expect(npc.levelRewards.length).toBeGreaterThan(0);
+    await server.until(socket, () => npc.state.bubbleMessage === "&star", { maxMs: 5000 });
+    await server.until(socket, () => npc.levelRewards.length === 0, { maxMs: 30000 });
   });
 
   it("an NPC that equips puts on stronger gear it carries, and keeps what's better on", async () => {

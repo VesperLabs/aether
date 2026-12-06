@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { pickZone, zoneLevel } from "./zones";
+import { isZoneInReach, pickZone, zoneLevel } from "./zones";
 
 describe("zones", () => {
+  it("roams only into maps at most a little over its level, or unrated ones", () => {
+    expect(isZoneInReach(4, 2)).toBe(true);
+    expect(isZoneInReach(5, 2)).toBe(false);
+    expect(isZoneInReach(1, 10)).toBe(true);
+    expect(isZoneInReach(undefined, 1)).toBe(true);
+  });
+
   it("rates a map by its mobs' median level", () => {
     expect(zoneLevel([1, 2, 30])).toBe(2);
     expect(zoneLevel([])).toBeUndefined();

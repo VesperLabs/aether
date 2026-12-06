@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chooseLoadout, type HandItem } from "./loadout";
+import { chooseLoadout, type HandItem, rollHandStyle } from "./loadout";
 
 /* Stats grow with the tier, as a family's do; a bow hits as hard as a sword, from further */
 const hits = (tier: number, range: number) => ({
@@ -65,5 +65,13 @@ describe("an NPC's loadout", () => {
       handRight: "bow2",
       handLeft: null,
     });
+  });
+  it("rolls a favourite style, rogues taking to bows more than others", () => {
+    const share = (charClass: string) =>
+      Array.from({ length: 100 }, (_, i) => rollHandStyle(i / 100, charClass)).filter(
+        (style) => style === "ranged",
+      ).length;
+    expect(share("warrior")).toBe(34);
+    expect(share("rogue")).toBe(50);
   });
 });
