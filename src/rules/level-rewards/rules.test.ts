@@ -151,12 +151,27 @@ describe("rollLevelReward", () => {
     expect(fresh).toBeGreaterThan(levels.length / 2);
   });
 
-  it("never offers a unique or set piece", () => {
-    for (let seed = 1; seed < 100; seed++) {
-      for (const { key } of rollLevelReward(seeded(seed), input({ level: 30 })).choices) {
-        expect(["unique", "set"]).not.toContain(itemOf(key)?.rarity);
+  it("now and then offers a unique, a set piece or a pristine, all usable", () => {
+    const rarities = new Map<string, number>();
+    let pristines = 0;
+    for (let seed = 1; seed < 4000; seed++) {
+      const level = 10 + (seed % 30);
+      for (const { key, slots } of rollLevelReward(seeded(seed), input({ level })).choices) {
+        const item = itemOf(key);
+        if (!item || item.slot === "stackable" || item.type === "spell") continue;
+        rarities.set(item.rarity, (rarities.get(item.rarity) ?? 0) + 1);
+        if (item.rarity === "unique" || item.rarity === "set") {
+          expect(item.level).toBeLessThanOrEqual(level);
+          expect([undefined, "mage"]).toContain(item.requirements?.charClass);
+        } else if (slots === 4) pristines++;
       }
     }
+    const gear = [...rarities.values()].reduce((sum, n) => sum + n, 0);
+    const jackpots = (rarities.get("unique") ?? 0) + (rarities.get("set") ?? 0);
+    expect(jackpots).toBeGreaterThan(0);
+    expect(jackpots / gear).toBeLessThan(0.03);
+    expect(pristines / gear).toBeGreaterThan(0.01);
+    expect(pristines / gear).toBeLessThan(0.07);
   });
 
   it("gives gear the player can wear, and potions in stacks", () => {

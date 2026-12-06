@@ -1,4 +1,11 @@
-import { ITEM_CATALOG, randomDropLevels, sumMods, type CatalogItem, type Dice } from "@/content";
+import {
+  ITEM_CATALOG,
+  MAX_SLOTS,
+  randomDropLevels,
+  sumMods,
+  type CatalogItem,
+  type Dice,
+} from "@/content";
 
 /** One thing a level reward offers: an item by key, with its mod slots (gear) or amount (stacks). */
 export interface RewardChoice {
@@ -32,6 +39,16 @@ const NEW_SKILL_LEVELS = 4;
 /** A card from a mob within this many levels of the player's is newly revealed, and comes up more. */
 const NEW_CARD_LEVELS = 3;
 const NEW_CARD_WEIGHT = 4;
+/**
+ * Gear choices are now and then a jackpot: a pristine (every slot), a unique or a set piece. Rare
+ * enough that a whole character sees only a few, and far fewer than farming finds. A unique or set
+ * roll with nothing the player can use becomes a pristine.
+ */
+const SET_CHANCE = 0.005;
+const UNIQUE_CHANCE = 0.01;
+const PRISTINE_CHANCE = 0.03;
+/** Otherwise gear has 2 blank slots, or 3 this often. */
+const THREE_SLOT_CHANCE = 0.15;
 /** How often the item choice is a stack of potions instead of gear. */
 const POTION_CHANCE = 0.3;
 /** Each potion choice is this many potions, plus one per few levels. */
@@ -205,29 +222,45 @@ function gearWeight(item: CatalogItem, input: RewardInput): number {
 }
 
 /**
- * Plain gear at the player's level that their class can use, with 2 or 3 blank mod slots for
- * cards. Never a unique or set piece: those stay finds.
+ * Gear at the player's newest tier that their class can use, with blank mod slots for cards:
+ * mostly 2 or 3, rarely all of them, and more rarely still a unique or set piece (see
+ * `SET_CHANCE`).
  */
 function rollGear(dice: Dice, input: RewardInput): RewardChoice | undefined {
   const gear = CATALOG.filter(
     (item) =>
       GEAR_TYPES.has(item.type) &&
-      item.rarity !== "unique" &&
-      item.rarity !== "set" &&
       randomDropLevels(item.key) &&
       item.level <= input.level &&
       item.level > input.level - GEAR_LEVEL_SPREAD - 8 &&
       usableBy(item, input.charClass),
   );
-  /* The newest tier the player can wear, so the reward is never already outgrown */
+  const roll = dice.random();
+  const special = roll < SET_CHANCE ? "set" : roll < SET_CHANCE + UNIQUE_CHANCE ? "unique" : null;
+  if (special) {
+    const key = pickGear(
+      dice,
+      input,
+      gear.filter((item) => item.rarity === special),
+    );
+    if (key) return { key, slots: MAX_SLOTS };
+  }
+  const plain = gear.filter((item) => item.rarity !== "unique" && item.rarity !== "set");
+  const key = pickGear(dice, input, plain);
+  if (!key) return undefined;
+  const pristine = special || roll < SET_CHANCE + UNIQUE_CHANCE + PRISTINE_CHANCE;
+  return { key, slots: pristine ? MAX_SLOTS : dice.random() < THREE_SLOT_CHANCE ? 3 : 2 };
+}
+
+/** One of `gear` at its newest tier, so a reward is never already outgrown, weighted to help. */
+function pickGear(dice: Dice, input: RewardInput, gear: CatalogItem[]): string | undefined {
   const top = Math.max(...gear.map((item) => item.level));
-  const key = pick(
+  return pick(
     dice,
     gear
       .filter((item) => item.level === top)
       .map((item) => ({ value: item.key, weight: gearWeight(item, input) })),
   );
-  return key ? { key, slots: dice.random() < 0.6 ? 2 : 3 } : undefined;
 }
 
 /** The strongest HP or MP potion the player has reached, the one they hold fewer of. */
