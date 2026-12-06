@@ -122,24 +122,50 @@ function poolFor(type: string, kind: "unique" | "set" | "plain", mobLevel: numbe
     .map((item) => item.key);
 }
 
-const pick = (dice: Dice, keys: string[]) => keys[randomNumber(dice, 0, keys.length - 1)];
+/** How many times likelier a spell the killer's class can cast drops than another class's. */
+const OWN_CLASS_SPELL_WEIGHT = 3;
+
+/** A spell the killer can cast weighs more; anything else, or no known class, weighs the same. */
+function spellWeight(key: string, charClass: string | undefined): number {
+  const item = ITEM_CATALOG[key];
+  if (!charClass || item?.type !== "spell") return 1;
+  const needs = item.requirements?.charClass;
+  return !needs || needs === charClass ? OWN_CLASS_SPELL_WEIGHT : 1;
+}
+
+/** One of `keys`, the killer's own spells more likely than other classes'. */
+function pickFor(dice: Dice, keys: string[], charClass: string | undefined): string {
+  const weights = keys.map((key) => spellWeight(key, charClass));
+  let left = dice.random() * weights.reduce((sum, w) => sum + w, 0);
+  for (let i = 0; i < keys.length; i++) {
+    left -= weights[i]!;
+    if (left < 0) return keys[i]!;
+  }
+  return keys[keys.length - 1]!;
+}
 
 /**
  * Rolls the random drop of a monster of `mobLevel`: whether anything drops, then what kind, then
  * an item of a random type in the monster's level range. A unique or set roll with nothing to
- * give becomes gear with 3 slots. Items that take no slots ignore the count.
+ * give becomes gear with 3 slots. Items that take no slots ignore the count. Given the killer's
+ * class, spells it can cast drop more often than other classes' spells.
  */
-export function rollDrop(dice: Dice, mobLevel: number, magicFind = 0): WorldDrop | null {
+export function rollDrop(
+  dice: Dice,
+  mobLevel: number,
+  magicFind = 0,
+  charClass?: string,
+): WorldDrop | null {
   if (randomNumber(dice, 1, WORLD_DROP_CHANCE) !== 1) return null;
   const kind = rollKind(dice, magicFind);
   const type = DROPPABLE_TYPES[randomNumber(dice, 0, DROPPABLE_TYPES.length - 1)];
 
   if (kind === "unique" || kind === "set") {
     const special = poolFor(type, kind, mobLevel);
-    if (special.length) return { key: pick(dice, special), slots: MAX_SLOTS };
+    if (special.length) return { key: pickFor(dice, special, charClass), slots: MAX_SLOTS };
   }
 
   const plain = poolFor(type, "plain", mobLevel);
   if (!plain.length) return null;
-  return { key: pick(dice, plain), slots: typeof kind === "number" ? kind : 3 };
+  return { key: pickFor(dice, plain, charClass), slots: typeof kind === "number" ? kind : 3 };
 }

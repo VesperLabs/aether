@@ -17,8 +17,8 @@ interface MobDropInfo {
 /** How the host game plugs into loot (the rules hold no state and do no I/O). */
 export interface LootHooks {
   rng: Rng;
-  /** Rolls the world drop for (mob level, magic find). */
-  rollWorldDrop: (mobLevel: number, magicFind: number) => DropRef | null;
+  /** Rolls the world drop for (mob level, magic find), knowing who killed the mob. */
+  rollWorldDrop: (mobLevel: number, magicFind: number, killerId: string) => DropRef | null;
   buildItem: (ref: DropRef) => LootItem | null;
   /** The mob that died, if the host still knows it. */
   getMobDropInfo: (mobId: string) => MobDropInfo | undefined;
@@ -46,7 +46,7 @@ function lootForMobKill(
       drops: mob?.drops,
     },
     hooks.rng,
-    hooks.rollWorldDrop,
+    (mobLevel, magicFind) => hooks.rollWorldDrop(mobLevel, magicFind, kill.killerId),
   );
   const built = refs.flatMap(({ item, amount }) => {
     const made = hooks.buildItem(item);

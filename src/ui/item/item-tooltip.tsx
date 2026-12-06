@@ -22,6 +22,7 @@ import {
 } from "./item-lines";
 import { GildedCorners } from "./gilded-corners";
 import { GearSlotIcons } from "./gear-slot-icons";
+import { Tone } from "./tone";
 import { ArtIcon, DEFAULT_ASSET_USER } from "./art-icon";
 import { findSpell, resolveAsset, toRoman, type BuiltItem } from "@/content";
 import { DeliveryBadge } from "./delivery-badge";
@@ -80,8 +81,8 @@ const Diamond = ({ fill }: { fill?: string }) => (
 
 /**
  * What the item's mods add. The title shows its slots as diamonds: a gold one for a unique's own
- * mod, then one per slot, hollow until a mod fills it. The unique's own mod reads in the same
- * gold; the rest in the plain stat colours.
+ * mod, then one per slot, hollow until a mod fills it. Every mod's rows read in the plain stat
+ * colours, except the unique's own: every row of it in the diamond's gold, secondary text too.
  */
 const ModSection = ({
   mods,
@@ -106,12 +107,19 @@ const ModSection = ({
           ))}
         </Flex>
       </SectionTitle>
+      {/* The unique's own mod, all in gold as a worn set's bonus is in green, details too */}
+      {filled && fixed && (
+        <Tone color={UNIQUE_GOLD}>
+          <StatGrid>
+            <StatRows lines={fixed.global ?? []} color={UNIQUE_GOLD} />
+            <ModRows lines={fixed} color={UNIQUE_GOLD} />
+          </StatGrid>
+        </Tone>
+      )}
       {filled && (
         <StatGrid>
           {/* A weapon's global mods first, then what only its strikes get */}
-          <StatRows lines={fixed?.global ?? []} color={UNIQUE_GOLD} />
           <StatRows lines={added.global ?? []} />
-          {fixed && <ModRows lines={fixed} color={UNIQUE_GOLD} />}
           <ModRows lines={added} />
         </StatGrid>
       )}
@@ -250,10 +258,13 @@ export const ItemTooltip = ({ item, player, tooltipId, show, note }: ItemTooltip
               {d.set.name}
               {d.set.pieces ? ` (${d.set.pieces})` : ""}
             </SectionTitle>
-            <StatGrid>
-              <StatRows lines={d.set.stats} color={setColor} />
-              <TriggerRows triggers={d.set.triggers} color={setColor} />
-            </StatGrid>
+            {/* Green while worn, the disabled grey while not: every row in it, details too */}
+            <Tone color={setColor}>
+              <StatGrid>
+                <StatRows lines={d.set.stats} color={setColor} />
+                <TriggerRows triggers={d.set.triggers} color={setColor} />
+              </StatGrid>
+            </Tone>
           </>
         )}
         {d.space && (

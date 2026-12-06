@@ -47,7 +47,7 @@ describe("subscribeLoot", () => {
     const rollWorldDrop = vi.fn(() => null);
     subscribeLoot(bus, hooks({ rollWorldDrop }));
     bus.emit("mobKilled", kill());
-    expect(rollWorldDrop).toHaveBeenCalledWith(16, 25);
+    expect(rollWorldDrop).toHaveBeenCalledWith(16, 25, "p1");
   });
 
   it("uses the mob's drop table and noWorldDrops flag", () => {
