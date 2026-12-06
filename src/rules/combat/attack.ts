@@ -100,10 +100,13 @@ export type AttackAction = { action: string; spellName: string } & Record<string
 
 /**
  * The attack pose a cast shows: the hand holding a weapon, else an empty one, the right if both
- * qualify. Never a shield hand. Undefined for bodies without attack animations.
+ * qualify. A shield hand only for a shield skill (`withShield`: shield charge), which leads with it.
+ * Undefined for bodies without attack animations.
  */
-export function getCastAction(character: WeaponHolder) {
+export function getCastAction(character: WeaponHolder, withShield = false) {
   if (!getBody(character.profile?.race).attackAnims) return;
+  if (withShield && hasShieldRight(character)) return "attack_right";
+  if (withShield && hasShieldLeft(character)) return "attack_left";
   if (hasWeaponRight(character)) return "attack_right";
   if (hasWeaponLeft(character)) return "attack_left";
   if (!hasShieldRight(character)) return "attack_right";

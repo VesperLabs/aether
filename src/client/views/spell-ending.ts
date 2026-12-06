@@ -130,6 +130,8 @@ export function droopSpentArrow(
   const fall = Phaser.Math.Easing.Quadratic.In(1 - Phaser.Math.Clamp(msLeft / FALL_MS, 0, 1));
   spell.y = y + (shadowY - y) * fall;
   spell.rotation = turn;
+  /* Turns with it, for a shot that spins as it flies */
+  shadow.rotation = turn;
   shadow.setAlpha(shadowAlpha * (1 + (SHADOW_DARKEN - 1) * fall));
 }
 

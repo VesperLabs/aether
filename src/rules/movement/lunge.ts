@@ -32,6 +32,11 @@ export interface LungeState {
   lungeMs?: number;
 }
 
+/** How long a lunge lasts if it ends at `now`: one that doesn't pierce stops on the first foe. */
+export function endedLungeMs(state: LungeState, now: number) {
+  return Math.max(0, now - (state.lungeAt ?? now));
+}
+
 /** True while a lunge is carrying its caster forward. */
 export function isLunging(state: LungeState, now: number) {
   const elapsed = now - (state.lungeAt ?? -Infinity);

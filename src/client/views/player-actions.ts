@@ -1,4 +1,5 @@
 import { distanceTo } from "@/rules/world";
+import { LUNGE_DURATION } from "@/rules/movement";
 import { getCastAction, recordSwing } from "@/rules/combat";
 import { getSpinDirection } from "@/client/input/spin-direction";
 import type { Player } from "./player";
@@ -74,9 +75,21 @@ export function doAttack(
   if (shotKey !== undefined) awaitShotId(shotKey, shot);
 }
 
-function holdCastPose(player: Player, ms: number) {
-  const action = getCastAction(player);
-  if (action) player.castPose = { action, until: Date.now() + ms };
+/** Holds the cast's attack pose for `ms`; a dash's for just as long as it carries them. */
+function holdCastPose(player: Player, ms: number, ability?: Record<string, any>) {
+  const action = getCastAction(player, ability?.requirements?.weaponType === "shield");
+  const isDash = ability?.spell?.delivery.type === "dash";
+  if (action) player.castPose = { action, until: Date.now() + (isDash ? LUNGE_DURATION : ms) };
+}
+
+/** A dash going off carries its caster: the hero moves itself, others just leave the trail. */
+function startLunge(player: Player, ability: Record<string, any>, castAngle: number | undefined) {
+  if (ability.spell?.delivery.type !== "dash") return;
+  player.state.lungeAt = Date.now();
+  player.state.lungeAngle = castAngle;
+  /* Its full length, unless it stops on a foe (see `lungeReachesFoe`) */
+  player.state.lungeMs = undefined;
+  player.state.lungeSpell = ability.spellName;
 }
 
 /**
@@ -114,8 +127,10 @@ export function landCast(player: Player, args: CastArgs) {
 
 /** Draws a timed spell going off, holding the cast pose briefly as it does. */
 export function drawCastStrike(player: Player, { abilitySlot, castAngle, shotId }: CastArgs) {
-  holdCastPose(player, CAST_POSE_MS);
   const ability = player.getAbilityDetails(abilitySlot);
+  holdCastPose(player, CAST_POSE_MS, ability);
+  /* A charged or timed dash lunges as it lands, as an instant one does */
+  startLunge(player, ability, castAngle);
   const args = { ...ability, id: shotId, castAngle, caster: player };
   player.scene.add.existing(new Spell(player.scene, args));
 }
@@ -130,13 +145,8 @@ export function doCast(player: Player, { abilitySlot, castAngle, shotId }: CastA
     if (player?.hasBuff("stun")) return;
     player.scene.socket.emit("castSpell", { abilitySlot, castAngle, shotKey });
   }
-  holdCastPose(player, CAST_POSE_MS);
-  const isDash = ability.spell.delivery.type === "dash";
-  /* Lunges dash the caster: the hero moves itself, others just leave the trail */
-  if (isDash) {
-    player.state.lungeAt = Date.now();
-    player.state.lungeAngle = castAngle;
-  }
+  holdCastPose(player, CAST_POSE_MS, ability);
+  startLunge(player, ability, castAngle);
 
   const shot = new Spell(player.scene, { ...ability, id: shotId, castAngle, caster: player });
   player.scene.add.existing(shot);

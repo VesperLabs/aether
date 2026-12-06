@@ -107,6 +107,7 @@ const formatStat = (key: string, raw: FormattedStat): FormattedStat => {
     key.includes("Steal") ||
     key.includes("Chance") ||
     key.includes("Resistance") ||
+    key.includes("Conversion") ||
     key.includes("magicFind") ||
     key.includes("expGain")
   ) {

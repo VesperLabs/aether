@@ -116,7 +116,7 @@ describe("describeItem", () => {
     expect(describeItem({ base: "short-sword" }).action).toBeUndefined();
     const spell = describeItem({ type: "spell", base: "flame-slash", rank: 2 });
     expect(spell).toMatchObject({ kind: "swing spell", level: 2 });
-    expect(spell.description).toMatch(/fire damage/);
+    expect(spell.description).toMatch(/into fire/);
   });
 
   it("multiplies cost by amount and counts bag space", () => {

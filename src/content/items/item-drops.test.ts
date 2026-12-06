@@ -83,8 +83,10 @@ describe("rollDrop for a class", () => {
   };
 
   it("drops the killer's own class spells more than other classes'", () => {
-    expect(spellShare("mage")).toBeGreaterThan(spellShare(undefined) + 0.15);
-    expect(spellShare("cleric")).toBeLessThan(spellShare(undefined) - 0.1);
+    /* As shares of what drops for no known class, so it holds as classes gain spells */
+    const base = spellShare(undefined);
+    expect(spellShare("mage")).toBeGreaterThan(base * 1.5);
+    expect(spellShare("cleric")).toBeLessThan(base * 0.75);
   });
 });
 

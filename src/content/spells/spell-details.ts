@@ -12,27 +12,36 @@ function ball(name: string, speed: number, look: Partial<SpellLook> = {}) {
   } as const;
 }
 
+/**
+ * Something thrown by hand at a foe: it stays upright as it flies (rolling or spinning instead of
+ * turning to face its way), stops on the first one it hits, and casts a shadow it comes down onto.
+ */
+function thrown(
+  delivery: { size: number; speed: number; range: number },
+  look: Pick<SpellLook, "visibleMs" | "sprite"> & Partial<SpellLook>,
+) {
+  return {
+    delivery: { type: "projectile", ...delivery },
+    targets: ["enemy"],
+    pierces: false,
+    look: { layer: "above", upright: true, shadow: true, ...look },
+  } as const;
+}
+
 /** A thrown ball, playing its own row of the `pokeball-roll` sheet as it flies. */
 function thrownBall(animation: string) {
   return {
     /* Drawn at half its art's size (about 8px across), and it hits, and meets walls, as big as it
-     * looks: a radius of size times scale, 4px */
-    delivery: { type: "projectile", size: 8, speed: 200, range: 100 },
+     * looks: a radius of size times scale, 4px. Comes down onto its shadow as its flight ends,
+     * then rolls on along the ground */
+    ...thrown(
+      { size: 8, speed: 200, range: 100 },
+      { visibleMs: 1000, sprite: { animation }, spent: "rolls" },
+    ),
     scale: { base: 0.5 },
-    targets: ["enemy"],
-    pierces: false,
     /* Sinks a little into a wall before it turns back, and comes off it slower than it went in */
     ricochet: { depth: 8, bounciness: 0.6 },
     cooldown: 800,
-    look: {
-      visibleMs: 1000,
-      layer: "above",
-      sprite: { animation },
-      upright: true,
-      /* Comes down onto its shadow as its flight ends, then rolls on along the ground */
-      shadow: true,
-      spent: "rolls",
-    },
     description: "Aim and throw it at a wild creature to try to catch it.",
   } as const;
 }
@@ -55,6 +64,15 @@ function aura(tint: string) {
   } as const;
 }
 
+/** Dashes the caster along the aim, hitting whoever it runs through with the weapon. */
+const lunge = {
+  delivery: { type: "dash", size: 16, speed: 350, hitMs: 160 },
+  targets: ["enemy"],
+  cooldown: 2500,
+  npcRange: [16, 48],
+  look: { visibleMs: 160, layer: "below" },
+} as const;
+
 export const spellDetails = {
   "attack-melee": {
     delivery: { type: "swing", size: 16, hitMs: 120 },
@@ -69,12 +87,18 @@ export const spellDetails = {
     look: { visibleMs: 2000, layer: "above", sprite: { icon: "arrow" }, shadow: true },
   },
   tackle: {
-    delivery: { type: "dash", size: 16, speed: 350, hitMs: 160 },
-    targets: ["enemy"],
-    cooldown: 2500,
-    npcRange: [16, 48],
-    look: { visibleMs: 160, layer: "below" },
+    ...lunge,
     description: "Dash forward and tackle whoever you run through with your weapon.",
+  },
+  /* The warrior's lunge, behind a raised shield: mobs keep tackle */
+  "shield-charge": {
+    ...lunge,
+    /* Stops on the first foe it reaches, rather than running on through them */
+    pierces: false,
+    /* Its own damage, not the weapon's: it's the shield that hits */
+    scalesWith: "strength",
+    description:
+      "Hold to build up, then charge behind your shield, hitting and knocking down whoever you run through. Its damage grows with your strength.",
   },
   dodge: {
     /* A shuffle of the feet: 8px back over 160ms */
@@ -86,6 +110,29 @@ export const spellDetails = {
     look: { visibleMs: 0, layer: "below" },
     description: "Step back out of harm's way. Hits miss you for a moment.",
   },
+  /* Small and quick, flying further than a ball, and spinning as it goes */
+  shuriken: {
+    ...thrown(
+      { size: 6, speed: 320, range: 160 },
+      { visibleMs: 1000, sprite: { icon: "shuriken" }, spins: 3 },
+    ),
+    npcRange: [50, 160],
+    scalesWith: "dexterity",
+    description:
+      "Deals physical damage to the first enemy it hits, and may make them bleed. Its damage grows with your dexterity.",
+  },
+  /* Heavier than a shuriken: slower, shorter, and tumbling end over end */
+  "throwing-axe": {
+    ...thrown(
+      { size: 8, speed: 220, range: 120 },
+      { visibleMs: 1000, sprite: { icon: "throwing-axe" }, spins: 2 },
+    ),
+    cooldown: 3000,
+    npcRange: [50, 120],
+    scalesWith: "strength",
+    description:
+      "Deals physical damage to the first enemy it hits, and may stun them. Its damage grows with your strength.",
+  },
   "flame-slash": {
     delivery: { type: "swing", size: 16, hitMs: 120 },
     targets: ["enemy"],
@@ -96,7 +143,8 @@ export const spellDetails = {
       weaponElement: "fire",
       sound: "melee-swing-1",
     },
-    description: "A melee attack that deals fire damage and sets enemies alight.",
+    description:
+      "A melee attack that turns part of your swing's damage into fire, and may set enemies alight. Past a full conversion, it hits harder still.",
   },
   fireball: {
     ...ball("fireball", 300, {

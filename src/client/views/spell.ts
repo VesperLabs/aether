@@ -14,7 +14,7 @@ import { SwingDebug } from "./swing-debug";
 import { takeNockedArrow } from "./nocked-arrow";
 import { droopSpentArrow, endSpentShot } from "./spell-ending";
 import { followFlight, hasStoppedOnSomeone } from "./spell-stop";
-import { distanceFlown, flyRicocheting, rollWithFlight } from "./spell-ricochet";
+import { distanceFlown, flyRicocheting, rollWithFlight, spinTurn } from "./spell-ricochet";
 import { lightShot } from "./shot-element";
 import { swingColor } from "./swing-element";
 import { getAngleFromDirection } from "@/rules/world";
@@ -305,11 +305,11 @@ export class Spell extends Phaser.GameObjects.Container {
       .setAlpha(SHADOW_ALPHA);
     this.add(this.shadow);
   }
-  /** A shot starts drawn where it was held: an arrow on the drawn bow, a ball in the hand. */
+  /** A shot starts where it was held: the bow's own shot on its string, a ball in the hand. */
   leaveFromNock() {
     const nock = isBallSpell(this.spellName)
       ? takeHeldBall(this.caster)
-      : takeNockedArrow(this.caster);
+      : this.spellName === "attack-ranged" && takeNockedArrow(this.caster);
     if (!nock) return;
     this.nockOffset = { x: (nock.x - this.x) / this.scaleX, y: (nock.y - this.y) / this.scaleY };
     this.spell.setPosition(this.nockOffset.x, this.nockOffset.y);
@@ -334,7 +334,7 @@ export class Spell extends Phaser.GameObjects.Container {
     if (!this.stickToCaster && hasStoppedOnSomeone(this)) return this.destroy();
     this.adjustSpellPosition();
     this.blendFromNock();
-    this.droop();
+    this.droop(delta);
   }
   /** How much longer it flies, ms: until its range or its lifetime runs out, whichever is first. */
   msLeft() {
@@ -346,7 +346,8 @@ export class Spell extends Phaser.GameObjects.Container {
     return Math.min(byTime, byRange);
   }
   /** An arrow comes down onto its shadow as its flight ends (see spell-ending.ts). */
-  droop() {
+  droop(delta = 0) {
+    this.flightTurn += spinTurn(this, delta);
     if (!this.shadow) return;
     droopSpentArrow(this, {
       msLeft: this.msLeft(),

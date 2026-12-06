@@ -56,6 +56,7 @@ export function playerInput(ctx: CommandContext, input: ParsedCommand<"playerInp
   }
   const room = player.room;
   if (room) {
+    grantLungeMove(player);
     const now = world.now();
     const walkSpeed = player.stats?.walkSpeed ?? 100;
     let track = moveTracks.get(player);
@@ -139,8 +140,17 @@ export function subscribePoseForgetting(bus: GameEventBus, world: ServerWorld) {
   return () => offs.forEach((off) => off());
 }
 
-/** Lets a player who just started a lunge move its length on top of their walking budget. */
+/** The lunge each player was last granted its move for, so each is granted once. */
+const grantedLunges = new WeakMap<Player, number>();
+
+/**
+ * Lets a player who just started a lunge move its length on top of their walking budget, once per
+ * lunge: one cast instantly, or one landing from a charged cast (checked on their next step).
+ */
 export function grantLungeMove(player: Player) {
+  const at = player.state.lungeAt;
+  if (at === undefined || grantedLunges.get(player) === at) return;
+  grantedLunges.set(player, at);
   const track = moveTracks.get(player);
   if (track) moveTracks.set(player, grantMoveBudget(track, LUNGE_DISTANCE));
 }
@@ -170,7 +180,11 @@ export function updateState(ctx: CommandContext, state: ParsedCommand<"updateSta
   if (!player) return;
   /* Only the flags the client owns. The schema already drops anything else. */
   if (typeof state.isAiming === "boolean") player.state.isAiming = state.isAiming;
-  if (typeof state.isHoldingAttack === "boolean") {
+  /* Mid-cast a weapon can't be charged too: one action at a time (`isBusy`) */
+  if (
+    typeof state.isHoldingAttack === "boolean" &&
+    !(state.isHoldingAttack && player.pendingCast)
+  ) {
     /* A fresh press starts the charge the release will be timed against */
     if (state.isHoldingAttack && !player.state.isHoldingAttack) {
       player.state.chargeStartedAt = world.now();

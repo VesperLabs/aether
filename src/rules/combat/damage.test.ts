@@ -126,6 +126,25 @@ describe("rollAttack", () => {
     });
   });
 
+  it("turns a share of the swing to fire (flame slash)", () => {
+    const quarter = rollAttack(attacker, victim, { fireConversion: 25 }, () => 0.5);
+    expect(quarter).toMatchObject({ physicalDamage: 7, eleDamage: 2, totalDamage: 9 });
+    expect(quarter.outcome === "hit" && quarter.elements).toEqual(["physical", "fire"]);
+    const whole = rollAttack(attacker, victim, { fireConversion: 100 }, () => 0.5);
+    expect(whole).toMatchObject({ physicalDamage: 0, eleDamage: 10, elements: ["fire"] });
+  });
+
+  it("hits harder than the swing past a full conversion", () => {
+    const past = rollAttack(attacker, victim, { fireConversion: 150 }, () => 0.5);
+    expect(past).toMatchObject({ physicalDamage: 0, eleDamage: 15 });
+  });
+
+  it("cuts converted fire by fire resistance, not defense", () => {
+    const armored = { ...victim, defense: 1000, fireResistance: 50 };
+    const hit = rollAttack(attacker, armored, { fireConversion: 100 }, () => 0.5);
+    expect(hit).toMatchObject({ physicalDamage: 0, eleDamage: 5 });
+  });
+
   it("reduces damage by defense left after armor pierce, at least 1", () => {
     const result = rollAttack(
       { ...attacker, armorPierce: 10 },

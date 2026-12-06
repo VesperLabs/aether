@@ -356,8 +356,7 @@ export function describeItem(
     })),
     requirements: Object.entries(requirements).map(([label, value]) => ({
       label,
-      /* A class reads as a name: "Mage", not "mage" */
-      value: label === "charClass" ? capitalize(String(value)) : String(value),
+      value: NAMED_REQUIREMENTS.has(label) ? capitalize(String(value)) : String(value),
       met: !player || itemHasRequiredStats({ requirements, player, key: label }),
     })),
     set: set && {
@@ -392,6 +391,9 @@ export function describeItem(
       .map(([resource, amount]) => ({ resource: resource as "mp" | "hp", amount })),
   };
 }
+
+/** Requirements whose value is a word, read as a name: "Mage" and "Shield", not "mage". */
+const NAMED_REQUIREMENTS = new Set(["charClass", "weaponType"]);
 
 function capitalize(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);

@@ -72,6 +72,9 @@ export type PercentStatName =
 export type EffectName =
   | "hp"
   | "mp"
+  | "minDamage"
+  | "maxDamage"
+  | "fireConversion"
   | "minEarthDamage"
   | "maxEarthDamage"
   | "minFireDamage"

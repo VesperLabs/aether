@@ -93,6 +93,12 @@ describe("weapon queries", () => {
     expect(hasVisibleWeaponType(holding("bow", undefined), "ranged")).toBe(false);
   });
 
+  it("needs a shield in either hand for a shield skill", () => {
+    expect(hasVisibleWeaponType(holding("weapon", "shield"), "shield")).toBe(true);
+    expect(hasVisibleWeaponType(holding("shield", undefined), "shield")).toBe(true);
+    expect(hasVisibleWeaponType(holding("weapon", undefined), "shield")).toBe(false);
+  });
+
   it("arms the right hand of a character without a known body, which has no hands", () => {
     expect(hasWeaponRight({})).toBe(true);
   });

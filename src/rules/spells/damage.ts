@@ -5,14 +5,19 @@ import {
   type ElementalResult,
 } from "@/rules/combat";
 import { randomInt, type Rng } from "@/rules/loot";
-import { addValuesToExistingKeys, SPELL_DAMAGE_PER_SPELL_POWER, type StatBag } from "@/rules/stats";
+import {
+  addValuesToExistingKeys,
+  defenseReduction,
+  SPELL_DAMAGE_PER_SPELL_POWER,
+  type StatBag,
+} from "@/rules/stats";
 
 /**
  * Rolls a spell's elemental damage: its `effects` plus the caster's matching stats, the whole range
  * scaled up by the caster's spell power (`SPELL_DAMAGE_PER_SPELL_POWER`), less the victim's
  * resistances. With `charge` (a
  * charged cast, 0 to 1) it slides from min on a tap to max on a full charge, as a weapon's does;
- * without it (NPCs) it's rolled.
+ * without it (NPCs) it's rolled. Its own physical damage grows with `scalesWith` instead.
  */
 export function rollSpellDamage(
   effects: Record<string, number>,
@@ -20,8 +25,10 @@ export function rollSpellDamage(
   victimStats: StatBag,
   rng: Rng,
   charge?: number,
+  scalesWith: "strength" | "dexterity" = "dexterity",
 ): ElementalResult {
-  const baseElementalDamages = addValuesToExistingKeys(effects, casterStats);
+  const { minDamage, maxDamage, ...elementalEffects } = effects;
+  const baseElementalDamages = addValuesToExistingKeys(elementalEffects, casterStats);
 
   /* A multiplier, never a flat add: a flat one squeezes min and max together, and a tap would
    * hit nearly as hard as a full charge */
@@ -34,7 +41,7 @@ export function rollSpellDamage(
     ]),
   );
 
-  return calculateElementalDamage(
+  const elemental = calculateElementalDamage(
     {
       ...dmgWithSpellPower,
       fireDamagePercent: casterStats?.fireDamagePercent,
@@ -44,6 +51,45 @@ export function rollSpellDamage(
     rng,
     charge,
   );
+  const physical = rollSpellPhysical(
+    { min: minDamage, max: maxDamage, scalesWith },
+    casterStats,
+    victimStats,
+    rng,
+    charge,
+  );
+  if (physical <= 0) return elemental;
+  /* Counted with the elements, so a crit scales it and the hit shows it, physical first */
+  return {
+    ...elemental,
+    eleDamage: elemental.eleDamage + physical,
+    elements: ["physical", ...elemental.elements],
+  };
+}
+
+/**
+ * A spell's own physical damage (a thrown shuriken or axe): its range scaled by the caster's
+ * attribute as a weapon's is (dexterity for a shuriken, strength for an axe), never by spell power
+ * or the weapon in hand, then cut by the victim's defense as a weapon hit is.
+ */
+function rollSpellPhysical(
+  { min, max, scalesWith }: { min?: number; max?: number; scalesWith: "strength" | "dexterity" },
+  casterStats: StatBag,
+  victimStats: StatBag,
+  rng: Rng,
+  charge?: number,
+): number {
+  if (!max) return 0;
+  const low = min ?? 0;
+  const high = Math.max(low, max);
+  const roll =
+    charge === undefined
+      ? randomInt(rng, low, high)
+      : Math.round(low + (high - low) * Math.min(1, Math.max(0, charge)));
+  const attribute = Math.max(0, Number(casterStats?.[scalesWith] || 0));
+  const defense = Math.max(0, (victimStats?.defense || 0) - (casterStats?.armorPierce || 0));
+  const reduction = 1 - defenseReduction(defense, casterStats?.level || 1);
+  return Math.floor(roll * (1 + attribute / 100) * reduction);
 }
 
 export interface SpellCrit {

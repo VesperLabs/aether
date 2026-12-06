@@ -84,6 +84,8 @@ export interface CharacterState {
   lungeAngle?: number;
   /** How long that lunge lasts, in ms. */
   lungeMs?: number;
+  /** Client only: the spell the hero lunges with, to stop on a foe if it doesn't pierce. */
+  lungeSpell?: string;
   /** NPC only: when its last step-in started, which way and how far (see `npc-behavior/step-in.ts`). */
   stepInAt?: number;
   stepInAngle?: number;

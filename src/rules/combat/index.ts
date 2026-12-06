@@ -68,6 +68,7 @@ export {
   beginCast,
   getCastCharge,
   getCastFacing,
+  isBusy,
   isCastRooted,
   restartCast,
   stepCast,

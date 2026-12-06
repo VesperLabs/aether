@@ -325,7 +325,10 @@ export function withCharacterModel<TBase extends Constructor<{ x: number; y: num
     hasAttackableWeapons(key: EquipmentKey = "visibleEquipment") {
       return hasAttackableWeapons(this, key);
     }
-    hasVisibleWeaponType(weaponType: "melee" | "ranged", key: EquipmentKey = "visibleEquipment") {
+    hasVisibleWeaponType(
+      weaponType: "melee" | "shield" | "ranged",
+      key: EquipmentKey = "visibleEquipment",
+    ) {
       return hasVisibleWeaponType(this, weaponType, key);
     }
     checkCastReady(spellName?: string) {

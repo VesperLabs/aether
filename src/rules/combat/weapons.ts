@@ -130,12 +130,13 @@ export function hasAttackableWeapons(
   return true;
 }
 
-/** Only "melee" is ever true: ranged requirements are not checked. */
+/** Whether a hand holds what a skill needs: a melee weapon, or a shield. Ranged is never checked. */
 export function hasVisibleWeaponType(
   character: WeaponHolder,
-  weaponType: "melee" | "ranged",
+  weaponType: "melee" | "shield" | "ranged",
   key: EquipmentKey = "visibleEquipment",
 ) {
+  if (weaponType === "shield") return hasShield(character, key);
   return (
     weaponType === "melee" && hasAttackableWeapons(character, key) && hasMeleeWeapon(character, key)
   );
