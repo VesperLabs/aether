@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.102.0](https://github.com/VesperLabs/aether/compare/v0.101.0...v0.102.0) (2026-12-06)
+
+
+### Features
+
+* stat rows explain what they do in a tooltip ([#519](https://github.com/VesperLabs/aether/issues/519)) ([6c5d03c](https://github.com/VesperLabs/aether/commit/6c5d03c728a6be6b26e061bfe5d2702faf271cfa))
+
 ## [0.101.0](https://github.com/VesperLabs/aether/compare/v0.100.1...v0.101.0) (2026-12-06)
 
 
