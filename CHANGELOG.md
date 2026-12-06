@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.99.0](https://github.com/VesperLabs/aether/compare/v0.98.0...v0.99.0) (2026-12-06)
+
+
+### Features
+
+* level-up rewards, minimap shrinks to a top bar disc ([#510](https://github.com/VesperLabs/aether/issues/510)) ([e83c930](https://github.com/VesperLabs/aether/commit/e83c930d4af6a6c0db96c8a44e31bfbb68d2d5f8))
+
 ## [0.98.0](https://github.com/VesperLabs/aether/compare/v0.97.0...v0.98.0) (2026-12-06)
 
 
