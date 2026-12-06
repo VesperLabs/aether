@@ -9,10 +9,13 @@ import {
   CRIT_PER_DEXTERITY,
   DODGE_PER_DEXTERITY,
   HP_PER_VITALITY,
+  MIN_DELAY_MS,
+  MP_PER_INTELLIGENCE,
   MAX_AVOIDANCE,
   MAX_RESISTANCE,
   RESISTANCES,
   SPELL_POWER_PER_INTELLIGENCE,
+  WALK_SPEED_PER_DEXTERITY,
 } from "./scaling";
 
 /** An open-ended bag of stat name -> value. Also carries `triggers` once calculated. */
@@ -280,7 +283,7 @@ function calculateHandStats(
   });
 
   ns.maxHp = ns.maxHp + ns.vitality * HP_PER_VITALITY;
-  ns.maxMp = ns.maxMp + ns.intelligence * 3;
+  ns.maxMp = ns.maxMp + ns.intelligence * MP_PER_INTELLIGENCE;
   ns.magicFind = ns.magicFind || 0;
   ns.expGain = ns.expGain || 0;
   ns.maxExp = ns.maxExp || 0;
@@ -302,7 +305,7 @@ function calculateHandStats(
   ns.armorPierce = ns.armorPierce || 0;
   ns.defense = ns.defense + Math.floor(ns.strength / 2);
   ns.critChance = ns.critChance + ns.dexterity * CRIT_PER_DEXTERITY;
-  ns.walkSpeed = ns.walkSpeed + ns.dexterity * 0.03;
+  ns.walkSpeed = ns.walkSpeed + ns.dexterity * WALK_SPEED_PER_DEXTERITY;
   ns.dodgeChance = ns.dodgeChance + ns.dexterity * DODGE_PER_DEXTERITY;
   ns.hpSteal = ns.hpSteal || 0;
   ns.mpSteal = ns.mpSteal || 0;
@@ -316,8 +319,8 @@ function calculateHandStats(
     if (ns[element] > MAX_RESISTANCE) ns[element] = MAX_RESISTANCE;
   }
   if (ns.blockChance > MAX_AVOIDANCE) ns.blockChance = MAX_AVOIDANCE;
-  if (ns.castDelay < 200) ns.castDelay = 200;
-  if (ns.attackDelay < 200) ns.attackDelay = 200;
+  if (ns.castDelay < MIN_DELAY_MS) ns.castDelay = MIN_DELAY_MS;
+  if (ns.attackDelay < MIN_DELAY_MS) ns.attackDelay = MIN_DELAY_MS;
 
   const isRanged = HANDS.some(
     (hand) => hand !== skipHand && isRangedType(heldItem(player, hand)?.type),
@@ -344,7 +347,7 @@ function calculateHandStats(
   const faster = (delay: number, percent = 0) => {
     const speed = -percent / 100;
     const scaled = speed >= 0 ? delay / (1 + speed) : delay * (1 - speed);
-    return Math.max(200, Math.round(scaled));
+    return Math.max(MIN_DELAY_MS, Math.round(scaled));
   };
   const fromDexterity = -ns.dexterity * ATTACK_SPEED_PER_DEXTERITY;
   const fromIntelligence = -ns.intelligence * CAST_SPEED_PER_INTELLIGENCE;

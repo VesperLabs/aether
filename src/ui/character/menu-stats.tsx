@@ -11,8 +11,10 @@ import {
   MenuHeader,
   resourceToken,
   Text,
+  Tooltip,
 } from "@/ui/kit";
 import type { CharacterMenuProps } from "./menu-props";
+import { STAT_HINTS, type StatHint } from "./stat-hints";
 
 type Stats = NonNullable<CharacterMenuProps["player"]>["stats"];
 
@@ -31,27 +33,37 @@ const CELL = 56;
 /** The element icons' own size: shown whole and unscaled, so no pixel is cut or smeared. */
 const ELEMENT_ICON = 24;
 
-/** A short label with its full name on hover, as tooltip rows read. */
-const Short = ({ label, title }: { label: string; title: string }) => (
-  <Text title={title} sx={{ ...ROW_TYPE, color: LABEL }}>
-    {label}
-  </Text>
+/** The one tooltip every row opens: it says what the hovered stat does. */
+const HINT_TOOLTIP = "menu-stats-hint";
+/** Wide enough for two short lines, so a hint never runs across the screen. */
+const HINT_WIDTH = 240;
+
+/** What hovering a row shows: its stat's hint, in the shared tooltip. */
+const hintAnchor = (hint: StatHint) => ({
+  "data-tooltip-id": HINT_TOOLTIP,
+  "data-tooltip-content": STAT_HINTS[hint],
+});
+
+const Short = ({ label }: { label: string }) => (
+  <Text sx={{ ...ROW_TYPE, color: LABEL }}>{label}</Text>
 );
 
-const row = (label: string, value: ReactNode, title?: string) => (
-  <StatRow
-    key={label}
-    type={ROW_TYPE}
-    /* Every label and value styled here, so none falls back to the tooltip's smaller grey */
-    label={<Short label={label} title={title ?? label} />}
-    value={
-      typeof value === "string" ? (
-        <Text sx={{ ...ROW_TYPE, fontWeight: "bold" }}>{value}</Text>
-      ) : (
-        value
-      )
-    }
-  />
+const row = (label: string, value: ReactNode, hint: StatHint) => (
+  /* The whole row opens its hint, leader and value too, so it's easy to hover */
+  <Box key={label} {...hintAnchor(hint)}>
+    <StatRow
+      type={ROW_TYPE}
+      /* Every label and value styled here, so none falls back to the tooltip's smaller grey */
+      label={<Short label={label} />}
+      value={
+        typeof value === "string" ? (
+          <Text sx={{ ...ROW_TYPE, fontWeight: "bold" }}>{value}</Text>
+        ) : (
+          value
+        )
+      }
+    />
+  </Box>
 );
 
 /** A value in a fixed-width cell, centred under its column's title, so the columns line up. */
@@ -88,10 +100,14 @@ const Elements = ({ stats }: { stats: Stats }) => {
         const title = name[0].toUpperCase() + name.slice(1);
         const resistance = s[`${name}Resistance`];
         return (
-          <Flex key={name} title={title} sx={{ alignItems: "center", height: ELEMENT_ICON }}>
+          <Flex
+            key={name}
+            {...hintAnchor(name)}
+            sx={{ alignItems: "center", height: ELEMENT_ICON }}
+          >
             <Box sx={{ flex: 1, display: "flex", alignItems: "center", gap: 1 }}>
               <Icon icon={`./assets/icons/elements/${name}.png`} size={ELEMENT_ICON} />
-              <Short label={title} title={title} />
+              <Short label={title} />
             </Box>
             <Cell>
               {s[`min${title}Damage`] ?? 0}–{s[`max${title}Damage`] ?? 0}
@@ -123,6 +139,7 @@ export const MenuStats = memo(
     if (!stats) return null;
     return (
       <Menu sx={{ display: isOpen ? "flex" : "none" }}>
+        <Tooltip id={HINT_TOOLTIP} style={{ maxWidth: HINT_WIDTH }} />
         <MenuHeader icon={`./assets/icons/stats.png`} onClick={() => setIsOpen(false)}>
           Stats
         </MenuHeader>
@@ -143,23 +160,23 @@ export const MenuStats = memo(
           }}
         >
           <Section title="Attributes">
-            {row("Strength", String(stats.strength))}
-            {row("Dexterity", String(stats.dexterity))}
-            {row("Intelligence", String(stats.intelligence))}
-            {row("Vitality", String(stats.vitality))}
+            {row("Strength", String(stats.strength), "strength")}
+            {row("Dexterity", String(stats.dexterity), "dexterity")}
+            {row("Intelligence", String(stats.intelligence), "intelligence")}
+            {row("Vitality", String(stats.vitality), "vitality")}
           </Section>
           <Section title="Offense">
-            {row("Damage", `${roundStat(stats.minDamage)}–${roundStat(stats.maxDamage)}`)}
-            {row("Spell power", String(stats.spellPower))}
-            {row("Crit chance", `${stats.critChance?.toFixed(1)}%`, "Crit chance")}
-            {row("Crit multiplier", `${stats.critMultiplier?.toFixed(1)}x`)}
-            {row("Armor pierce", String(stats.armorPierce))}
-            {row("Accuracy", String(stats.accuracy))}
+            {row("Damage", `${roundStat(stats.minDamage)}–${roundStat(stats.maxDamage)}`, "damage")}
+            {row("Spell power", String(stats.spellPower), "spellPower")}
+            {row("Crit chance", `${stats.critChance?.toFixed(1)}%`, "critChance")}
+            {row("Crit multiplier", `${stats.critMultiplier?.toFixed(1)}x`, "critMultiplier")}
+            {row("Armor pierce", String(stats.armorPierce), "armorPierce")}
+            {row("Accuracy", String(stats.accuracy), "accuracy")}
           </Section>
           <Section title="Defense">
-            {row("Defense", String(stats.defense))}
-            {row("Dodge chance", `${stats.dodgeChance?.toFixed(1)}%`, "Dodge chance")}
-            {row("Block chance", `${stats.blockChance?.toFixed(1)}%`, "Block chance")}
+            {row("Defense", String(stats.defense), "defense")}
+            {row("Dodge chance", `${stats.dodgeChance?.toFixed(1)}%`, "dodgeChance")}
+            {row("Block chance", `${stats.blockChance?.toFixed(1)}%`, "blockChance")}
           </Section>
           <Section title="Regen">
             {row(
@@ -170,21 +187,21 @@ export const MenuStats = memo(
                 </Text>{" "}
                 <Text sx={{ color: resourceToken("mp") }}>+{roundStat(stats.regenMp)}/s</Text>{" "}
               </Text>,
-              "HP healed per rest tick (out of combat), MP per second",
+              "regen",
             )}
           </Section>
           <Section title="Speed">
-            {row("Attack delay", String(convertMsToS(stats.attackDelay)))}
-            {row("Charge speed", `+${roundStat(stats.chargeSpeed ?? 0)}%`, "Charge speed")}
-            {row("Cast delay", String(convertMsToS(stats.castDelay)))}
-            {row("Walk speed", String(Math.round(stats.walkSpeed)))}
+            {row("Attack delay", String(convertMsToS(stats.attackDelay)), "attackDelay")}
+            {row("Charge speed", `+${roundStat(stats.chargeSpeed ?? 0)}%`, "chargeSpeed")}
+            {row("Cast delay", String(convertMsToS(stats.castDelay)), "castDelay")}
+            {row("Walk speed", String(Math.round(stats.walkSpeed)), "walkSpeed")}
           </Section>
           <Section title="Elements">
             <Elements stats={stats} />
           </Section>
           <Section title="Loot">
-            {row("Magic find", `${roundStat(stats.magicFind)}%`)}
-            {row("Exp gain", `+${roundStat(stats.expGain ?? 0)}%`)}
+            {row("Magic find", `${roundStat(stats.magicFind)}%`, "magicFind")}
+            {row("Exp gain", `+${roundStat(stats.expGain ?? 0)}%`, "expGain")}
           </Section>
         </Box>
       </Menu>

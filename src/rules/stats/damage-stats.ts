@@ -1,4 +1,5 @@
 import { unarmedDamage } from "./power";
+import { WEAPON_DAMAGE_PER_ATTRIBUTE } from "./scaling";
 
 /** The elements gear can add damage of. */
 const ELEMENTS = ["Fire", "Water", "Light", "Earth", "Holy"] as const;
@@ -12,7 +13,7 @@ const ELEMENTS = ["Fire", "Water", "Light", "Earth", "Holy"] as const;
 export function finishDamage(stats: Record<string, number>, isRanged: boolean) {
   const [fistMin, fistMax] = unarmedDamage(stats.level);
   const attribute = isRanged ? stats.dexterity : stats.strength;
-  const multiplier = 1 + Math.max(0, attribute) / 100;
+  const multiplier = 1 + (Math.max(0, attribute) * WEAPON_DAMAGE_PER_ATTRIBUTE) / 100;
   stats.minDamage = Math.floor((stats.minDamage + fistMin) * multiplier);
   stats.maxDamage = Math.max(Math.floor((stats.maxDamage + fistMax) * multiplier), stats.minDamage);
   for (const element of ELEMENTS) {

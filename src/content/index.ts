@@ -60,7 +60,7 @@ export {
 export { Item } from "./items/item";
 export { ItemBuilder, rarityForSlots, takesSlots } from "./items/item-builder";
 export { ITEM_CATALOG, getCatalogItem, type CatalogItem } from "./items/item-catalog";
-export { randomDropLevels, rollSlots } from "./items/item-drops";
+export { MAGIC_FIND_HALF_POINT, randomDropLevels, rollSlots } from "./items/item-drops";
 export { ITEM_KEYS, findItemKey, joinItemWords, type ItemLook } from "./items/item-keys";
 export { readRef, type AnyItemRef, type ItemDrop } from "./items/item-refs";
 export { getSetBonus } from "./items/item-sets";
@@ -127,4 +127,4 @@ export type { CharClass } from "./stats";
 export { PREVIEW_DICE, cloneJson, randomNumber, type Dice } from "./random";
 export { toRoman } from "./roman";
 export { itemLinkName } from "./items/item-link-name";
-export { levelPower, tierLevel } from "./power-curve";
+export { LEVELS_PER_POWER, levelPower, tierLevel } from "./power-curve";
