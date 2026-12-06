@@ -6,7 +6,7 @@ import { WeaponSprite } from "./weapon-sprite";
 import { aimedBowHand } from "./nocked-arrow";
 import { getSwingWeaponAngle } from "./swing-arc";
 import { getShownAction } from "@/rules/combat";
-import { isDodging, isLunging } from "@/rules/movement";
+import { isDodging } from "@/rules/movement";
 import { getBody, habitatTexture, getFrameHands, getLayerOrder } from "@/content";
 
 const BLANK_TEXTURE = "human-blank";
@@ -45,12 +45,15 @@ function heldShotHand(p: Player) {
  * A drawn bow's facing always comes from its aim (see hero-movement.ts), so the two agree.
  */
 function orderLayers(p: Player) {
-  const isLeftShield = p.visibleEquipment?.handLeft?.type === "shield";
+  const shields = {
+    handLeft: p.visibleEquipment?.handLeft?.type === "shield",
+    handRight: p.visibleEquipment?.handRight?.type === "shield",
+  };
   const bowHand = heldShotHand(p);
-  const key = `${p.direction}:${isLeftShield}:${bowHand}`;
+  const key = `${p.direction}:${shields.handLeft}:${shields.handRight}:${bowHand}`;
   if (p.layerOrderKey === key) return;
   p.layerOrderKey = key;
-  for (const layer of [...getLayerOrder(p.direction, isLeftShield), ...OVERLAYS])
+  for (const layer of [...getLayerOrder(p.direction, shields), ...OVERLAYS])
     p.rig.bringToTop(p[layer]);
   if (!bowHand || (p.direction !== "left" && p.direction !== "right")) return;
   if ((bowHand === "handLeft") === (p.direction === "right")) {
@@ -140,9 +143,10 @@ export function updateCurrentSpeed(player: Player) {
     return;
   }
 
-  /* A cast pose holds while standing; walking off right after shows the legs, like a bow. A lunge
-   * holds it the whole way: a shield charge leads with the shield until it stops */
-  const isStill = player.currentSpeed === 0 || isLunging(player.state, Date.now());
+  /* A cast pose holds while standing; walking off right after shows the legs, like a bow. A dash
+   * holds it its whole time, moving or not: a shield charge leads with the shield, even one that
+   * stops on a foe right away */
+  const isStill = player.currentSpeed === 0 || !!player.castPose?.isDash;
   if (player.castPose && Date.now() < player.castPose.until && isStill) {
     player.action = player.castPose.action;
     return;

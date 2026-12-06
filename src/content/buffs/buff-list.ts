@@ -27,17 +27,19 @@ export const buffList = {
     percentStats: { attackDelay: -15, castDelay: -15 },
     perLevel: { stats: { walkSpeed: 5 }, percentStats: { attackDelay: -3, castDelay: -3 } },
   },
+  /** More of your weapon damage, by percent, so it keeps up with your gear. */
   brute: {
     type: "buff",
     duration: 10000,
-    stats: { minDamage: 1, maxDamage: 1 },
-    perLevel: { stats: { minDamage: 1, maxDamage: 1 } },
+    percentStats: { damage: 15 },
+    perLevel: { percentStats: { damage: 10 } },
   },
+  /** More of your defense, by percent, so it keeps up with your gear. */
   guard: {
     type: "guard",
     duration: 10000,
-    stats: { defense: 15 },
-    perLevel: { stats: { defense: 15 } },
+    percentStats: { defense: 20 },
+    perLevel: { percentStats: { defense: 10 } },
   },
   adrenaline: {
     type: "buff",

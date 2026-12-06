@@ -131,7 +131,7 @@ export const spellDetails = {
     npcRange: [50, 120],
     scalesWith: "strength",
     description:
-      "Deals physical damage to the first enemy it hits, and may stun them. Its damage grows with your strength.",
+      "Deals physical damage to the first enemy it hits, and may make them bleed. Its damage grows with your strength.",
   },
   "flame-slash": {
     delivery: { type: "swing", size: 16, hitMs: 120 },

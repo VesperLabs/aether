@@ -85,14 +85,27 @@ const LAYER_ORDER: Record<string, CharacterLayer[]> = {
   ],
 };
 
-export function getLayerOrder(direction: string, isLeftShield = false) {
+/** Which hands hold a shield. */
+interface ShieldHands {
+  handLeft?: boolean;
+  handRight?: boolean;
+}
+
+/** The hand nearest the viewer side on: the left facing left, the right facing right. */
+const NEAR_HAND: Record<string, "handLeft" | "handRight"> = {
+  left: "handLeft",
+  right: "handRight",
+};
+
+export function getLayerOrder(direction: string, shields: ShieldHands = {}) {
   const order = [...(LAYER_ORDER[direction] ?? LAYER_ORDER.down)];
   /* Facing down, a shield is held in front of the weapon */
-  if (direction === "down" && isLeftShield) order.push("handRight");
+  if (direction === "down" && shields.handLeft) order.push("handRight");
   /* Side on, the near glove grips a weapon but goes behind a shield */
-  if (direction === "left" && isLeftShield) {
+  const near = NEAR_HAND[direction];
+  if (near && shields[near]) {
     order.splice(order.indexOf("gloves"), 1);
-    order.splice(order.indexOf("handLeft"), 0, "gloves");
+    order.splice(order.indexOf(near), 0, "gloves");
   }
   return order;
 }

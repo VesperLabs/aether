@@ -57,6 +57,7 @@ export type StatName =
 export type PercentStatName =
   | "attackDelay"
   | "castDelay"
+  | "damage"
   | "defense"
   | "dexterity"
   | "fireDamage"
