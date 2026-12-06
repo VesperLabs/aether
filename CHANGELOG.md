@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.100.0](https://github.com/VesperLabs/aether/compare/v0.99.0...v0.100.0) (2026-12-06)
+
+
+### Features
+
+* shuriken, throwing axe and shield charge, physical spell damage, one action at a time ([#512](https://github.com/VesperLabs/aether/issues/512)) ([31003a8](https://github.com/VesperLabs/aether/commit/31003a8a5607e8654abafb08a06ae579f5f2b177))
+
 ## [0.99.0](https://github.com/VesperLabs/aether/compare/v0.98.0...v0.99.0) (2026-12-06)
 
 
