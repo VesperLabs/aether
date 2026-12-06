@@ -7,6 +7,7 @@ import type { LootFlyDetail } from "@/client/window-events";
 
 import { isGold } from "@/rules/loot";
 import { CoinPileArt } from "./coin-pile-pop";
+import { glintLight } from "./glint-light";
 import { toTint } from "./tint";
 import { WeaponSprite } from "./weapon-sprite";
 const Sprite = Phaser.GameObjects.Sprite;
@@ -23,6 +24,8 @@ export class LootItem extends Phaser.GameObjects.Container {
   declare scene: SceneMain;
   /** A gold drop is a pile of coins, drawn by its own texture. */
   declare coinPile: CoinPileArt | undefined;
+  /** Puts out a sparkle's glint of light (see `glintLight`). */
+  declare removeGlint: (() => void) | undefined;
   constructor(scene: SceneMain, loot: LootMessage) {
     super(scene, loot.x, loot.y);
     this.scene = scene;
@@ -56,6 +59,8 @@ export class LootItem extends Phaser.GameObjects.Container {
     // sparkle texture
     if (this.texture) {
       this.lootSprite.play(this.texture);
+      /* A pale glint of light at night, with the star */
+      this.removeGlint = glintLight(this.lootSprite, 0xfff8e0);
     } else {
       // otherwise its an actual item
       let asset = resolveAsset(loot.item, scene.hero);
@@ -140,6 +145,7 @@ export class LootItem extends Phaser.GameObjects.Container {
     };
   }
   destroy() {
+    this.removeGlint?.();
     if (this.scene) this.scene.events.off("update", this.update, this);
     this.coinPile?.destroy();
     super.destroy();

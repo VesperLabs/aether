@@ -59,6 +59,16 @@ describe("describeItem", () => {
     expect(d.buffs.map((buff) => buff.name)).toEqual(["stun"]);
   });
 
+  it("shows how big a spell that grows with rank hits, and how much the next rank adds", () => {
+    const area = (rank: number) =>
+      describeItem({ type: "spell", base: "quake", rank }).cast.find((l) => l.label === "area");
+    expect(area(1)).toEqual({ label: "area", value: "62 ft²", note: "(+23 ft²/rank)" });
+    expect(area(3)?.value).toBe("111 ft²");
+    expect(
+      describeItem({ type: "spell", base: "haste", rank: 1 }).cast.map((l) => l.label),
+    ).not.toContain("area");
+  });
+
   it("marks a card's flat stats and triggers as multiplied by tier, and its percents by half steps", () => {
     expect(describeItem({ mod: "strong" }).mods.added.stats).toEqual([
       { label: "strength", value: "2", note: "(×tier)" },

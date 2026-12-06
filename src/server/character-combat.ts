@@ -2,6 +2,7 @@ import type { AbilitySlot } from "@/rules/spells";
 import {
   calculateElementalDamage,
   calculateDrains,
+  isBehind,
   isInStealthGrace,
   type ElementalDamages,
   rollAttack,
@@ -11,6 +12,7 @@ import {
 } from "@/rules/combat";
 import { isDodgeInvulnerable } from "@/rules/movement";
 import {
+  breaksCover,
   rollSpellCrit,
   rollSpellDamage,
   strikesWithWeapon,
@@ -176,12 +178,15 @@ export function applyAttackDamage(
   const swingStats = (hand === "handLeft" && attacker.offHandStats) || attacker.stats;
   /* Players and NPCs alike hit as hard as they charged: a charged cast (flame slash) by its hold */
   const charge = abilityDetails?.charge ?? attacker.state.swingCharge;
+  /* A readied backstab hits harder from behind */
+  const fromBehind = isBehind(attacker, victim);
   const roll = rollAttack(
     swingStats,
     victim.stats,
     abilityDetails?.effects,
     victim.world.rng,
     charge,
+    fromBehind,
   );
   if (roll.outcome === "miss") {
     return [{ type: "miss", amount: 0, from: attacker.id, to: victim.id }];
@@ -190,6 +195,8 @@ export function applyAttackDamage(
     return [{ type: "block", amount: 0, from: attacker.id, to: victim.id }];
   }
   const { isCritical } = roll;
+  /* A readied backstab that landed where it counts: from behind */
+  const isBackstab = fromBehind && Number(swingStats.backstabBonus) > 0 ? true : undefined;
   /* A pierced arrow hits each foe past the first with less (see `landPierced`) */
   const share = attacker.state.hitDamageShare ?? 1;
   const totalDamage =
@@ -253,6 +260,7 @@ export function applyAttackDamage(
     hits.push({
       type: "death",
       isCritical,
+      isBackstab,
       amount: -totalDamage,
       elements,
       from: attacker.id,
@@ -263,6 +271,7 @@ export function applyAttackDamage(
   hits.push({
     type: "hp",
     isCritical,
+    isBackstab,
     amount: -totalDamage,
     elements,
     from: attacker.id,
@@ -288,13 +297,18 @@ export function applyDamage(
   const isPlainAttack = !abilitySlot && !ability;
   let hitList: Array<Hit>;
   /* Plain attacks (arrows too) and the spells that swing or dash with the weapon */
-  if (isPlainAttack || strikesWithWeapon(abilityDetails.spell)) {
+  const isWeaponHit = isPlainAttack || strikesWithWeapon(abilityDetails.spell);
+  if (isWeaponHit) {
     hitList = applyAttackDamage(attacker, victim, abilityDetails, hand, hitAt);
   } else {
     hitList = applySpellDamage(attacker, victim, abilityDetails, hitAt);
   }
-  if (!abilityDetails.spell.vanishes) {
+  /* Only an attack spends what an attack spends (stealth): a buff cast on yourself or a friend
+   * leaves them, or it would spend itself as it lands */
+  if (breaksCover(abilityDetails.spell)) {
     attacker.dispelBuffsByProperty("dispelOnHit");
   }
+  /* A readied backstab is spent only by the weapon it readied, never a spell (a shuriken) */
+  if (isWeaponHit) attacker.dispelBuffsByProperty("dispelOnWeaponHit");
   return hitList;
 }

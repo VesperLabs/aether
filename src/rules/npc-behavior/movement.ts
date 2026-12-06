@@ -1,5 +1,5 @@
 import type { CardinalDirection, Point } from "@/rules/world";
-import type { WanderStep } from "./wander";
+import type { WanderStep } from "./mill";
 
 /** How an NPC moves this tick, as its chosen behavior describes it; the server carries it out. */
 export type NpcMovement =

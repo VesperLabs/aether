@@ -54,9 +54,11 @@ describe("opt-in behaviors", () => {
       return dest && world.rooms[dest] && nextDoorToward(world.doors, here, dest) === name;
     });
     const next = world.doors[here][doorName as string].destMap;
-    /* Put it by the door so the walk is short */
+    /* Put it by the door so the walk is short, on the map's side of it: a door on an edge has
+     * nothing past it */
     const door = world.doors[here][doorName as string];
-    Object.assign(npc, { x: door.centerPos.x + 30, y: door.centerPos.y });
+    const inward = door.centerPos.x > npc.room.map.widthInPixels / 2 ? -30 : 30;
+    Object.assign(npc, { x: door.centerPos.x + inward, y: door.centerPos.y });
     npc.behaviors = { ...npc.behaviors, travel: { route: [here, next], stay: 0 } };
     await server.until(socket, () => npc.room.name === next, { maxMs: 20000 });
     expect(npc.roomName).toBe(next);

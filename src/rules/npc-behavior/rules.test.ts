@@ -178,31 +178,32 @@ describe("abilities", () => {
 });
 
 describe("wandering", () => {
+  const wander = (time: number, nextWanderAt: number | undefined, moving: boolean, roll = 0.5) =>
+    decideWander({ time, nextWanderAt, walkSpeed: 50, moving }, () => roll);
+
   it("keeps going until the next change is due", () => {
-    expect(decideWander({ time: 100, nextWanderAt: 200, walkSpeed: 50 }, always)).toEqual({});
+    expect(wander(100, 200, true)).toEqual({});
   });
 
-  it("picks a direction (or stops) once due, and schedules the next change", () => {
-    const at = (roll: number) =>
-      decideWander({ time: 200, nextWanderAt: 200, walkSpeed: 50 }, () => roll);
-    expect(at(0)).toEqual({ vx: -20, direction: "left", nextWanderAt: 325 });
-    expect(at(1.5 / 7)).toMatchObject({ vx: 20, direction: "right" });
-    expect(at(2.5 / 7)).toMatchObject({ vy: -20, direction: "up" });
-    expect(at(3.5 / 7)).toMatchObject({ vy: 20, direction: "down" });
-    expect(at(0.9)).toMatchObject({ vx: 0, vy: 0 });
+  it("strolls one way after a pause, and pauses after a stroll", () => {
+    const stroll = wander(200, 200, false, 0);
+    expect(stroll).toMatchObject({ vx: 20, direction: "right" });
+    expect(stroll.nextWanderAt).toBe(1000);
+    expect(wander(200, 200, true)).toMatchObject({ vx: 0, vy: 0, nextWanderAt: 2200 });
   });
 
-  it("does not depend on the frame rate", () => {
+  it("turns only between strolls, never every moment", () => {
     let nextWanderAt: number | undefined;
+    let moving = false;
     let changes = 0;
     for (let time = 0; time < 10_000; time += 16) {
-      const step = decideWander({ time, nextWanderAt, walkSpeed: 50 }, () => 0.5);
-      if (step.nextWanderAt !== undefined) {
-        nextWanderAt = step.nextWanderAt;
-        changes++;
-      }
+      const step = wander(time, nextWanderAt, moving);
+      if (step.nextWanderAt === undefined) continue;
+      nextWanderAt = step.nextWanderAt;
+      moving = !!(step.vx || step.vy);
+      changes++;
     }
-    expect(changes).toBe(40);
+    expect(changes).toBeLessThan(10);
   });
 
   it("ends conversations with every player who walked off", () => {

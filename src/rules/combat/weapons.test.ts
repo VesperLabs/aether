@@ -93,6 +93,15 @@ describe("weapon queries", () => {
     expect(hasVisibleWeaponType(holding("bow", undefined), "ranged")).toBe(false);
   });
 
+  it("needs a dagger or a katar in either hand for a dagger skill", () => {
+    const holdingBase = (base: string) => ({
+      visibleEquipment: { handRight: { type: "weapon", base } },
+    });
+    expect(hasVisibleWeaponType(holdingBase("dagger"), "dagger")).toBe(true);
+    expect(hasVisibleWeaponType(holdingBase("fist"), "dagger")).toBe(true);
+    expect(hasVisibleWeaponType(holdingBase("sword"), "dagger")).toBe(false);
+  });
+
   it("needs a shield in either hand for a shield skill", () => {
     expect(hasVisibleWeaponType(holding("weapon", "shield"), "shield")).toBe(true);
     expect(hasVisibleWeaponType(holding("shield", undefined), "shield")).toBe(true);

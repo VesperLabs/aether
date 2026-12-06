@@ -29,7 +29,7 @@ export function itemHasRequiredStats({
   if (key === "weaponType") {
     return hasVisibleWeaponType(
       { ...player, visibleEquipment: filterVisibleEquipment(player ?? {}) },
-      requiredStat as "melee" | "shield",
+      requiredStat as "melee" | "shield" | "dagger",
     );
   }
 

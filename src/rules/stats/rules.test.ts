@@ -201,6 +201,13 @@ describe("calculateStats", () => {
     expect(stats.maxHp).toBe(88);
   });
 
+  it("scales weapon damage by percent after the weapon and attribute add up (brute)", () => {
+    const plain = calculateStats(warrior()).stats;
+    const { stats } = calculateStats(warrior({ buffs: [{ percentStats: { damage: 100 } }] }));
+    expect(stats.minDamage).toBe(plain.minDamage * 2);
+    expect(stats.maxDamage).toBe(plain.maxDamage * 2);
+  });
+
   it("caps crit, dodge, resistances and walk speed", () => {
     const { stats } = calculateStats(
       warrior({

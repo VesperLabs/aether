@@ -4,7 +4,7 @@ export { sameRequirementInputs } from "./slot-state";
 export type { SlotEvents } from "./item-slot";
 export { ItemTooltip } from "./item-tooltip";
 export { GearSlotIcons, itemTypeIcon } from "./gear-slot-icons";
-export { SlotAmount } from "./slot-amount";
+export { RewardBox } from "./reward-box";
 export { SLOT_SIZE, BASE_SLOT_STYLE, STYLE_NON_EMPTY, STYLE_SLOT_EMPTY } from "./slot-style";
 export { ELEMENT_EFFECTS } from "./element-effects";
 export { ElementSim } from "./element-sim";

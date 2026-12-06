@@ -29,6 +29,7 @@ import { applyAcceptQuest, applyCompleteQuest } from "./character-quests";
 import { calculateNextMaxExp, classAttributes } from "@/rules/stats";
 import type { ElementalDamages } from "@/rules/combat";
 import type { AbilityDetails } from "@/rules/spells";
+import { expireUnfitBuffs } from "@/rules/buffs";
 import type { BuffRequest } from "./character-buffs";
 import { applyDotDeath } from "./dot-death";
 import type { ShotContact } from "./shot-impact";
@@ -101,6 +102,9 @@ export class ServerCharacter extends CharacterModel {
     applyCalculatedStats(this, shouldHeal);
     //update server data on what hands we have items in
     this.visibleEquipment = this.getVisibleEquipment();
+    /* A buff that needs a weapon in hand (a readied backstab) goes once it isn't held: the next
+     * `expireBuffs` takes it off and tells everyone */
+    this.buffs = expireUnfitBuffs(this.buffs, this);
   }
   calculateSpellDamage(
     victim: ServerCharacter,

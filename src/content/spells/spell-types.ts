@@ -88,12 +88,14 @@ interface Dash {
 }
 
 /** A blast where the caster stands that stays put. */
-interface Burst {
+type Burst = {
   readonly type: "burst";
-  readonly shape: "circle" | "box";
-  readonly size: number;
   readonly hitMs: number;
-}
+} & (
+  | { readonly shape: "circle"; readonly size: number }
+  /* `size` is half its width and `height` half its height, both before `scale` */
+  | { readonly shape: "oval"; readonly size: number; readonly height: number }
+);
 
 /** Rides the caster for a moment, touching them and anyone it overlaps (buffs). */
 interface Aura {

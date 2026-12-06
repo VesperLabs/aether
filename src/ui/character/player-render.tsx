@@ -74,8 +74,8 @@ export const drawLayers = (
 ) => {
   const frame = pose ? getWalkFrameName(pose) : "down-stand";
   const atlas = getFrameHands(race, frame);
-  const isLeftShield = assets.some((asset) => asset.slotKey === "handLeft" && asset.isShield);
-  const order = pose ? getLayerOrder(pose.direction, isLeftShield) : undefined;
+  const shields = shieldHands(assets);
+  const order = pose ? getLayerOrder(pose.direction, shields) : undefined;
   /* A layer listed twice is drawn at its last place, the same way Phaser's bringToTop stacks it. */
   const drawOrder = assets
     .map((asset, i) => ({ asset, layer: layers[i] }))
@@ -188,9 +188,9 @@ export const PlayerRender = memo(
 
 /** The weapons in a character's hands among its layers, for their elemental effects. */
 const heldWeapons = (assets: PlayerAsset[], pose?: WalkPose): HeldWeapon[] => {
-  const isLeftShield = assets.some((asset) => asset.slotKey === "handLeft" && asset.isShield);
+  const shields = shieldHands(assets);
   const order: readonly string[] | undefined = pose
-    ? getLayerOrder(pose.direction, isLeftShield)
+    ? getLayerOrder(pose.direction, shields)
     : undefined;
   return assets.flatMap(({ slotKey, item, src, tint }) => {
     if ((slotKey !== "handLeft" && slotKey !== "handRight") || !item) return [];
@@ -318,3 +318,9 @@ export const getPlayerEquipmentAssets = ({
     ...visibleAssets,
   ];
 };
+
+/** Which hands the drawn assets put a shield in. */
+function shieldHands(assets: readonly { slotKey?: string; isShield?: boolean }[]) {
+  const holds = (hand: string) => assets.some((asset) => asset.slotKey === hand && asset.isShield);
+  return { handLeft: holds("handLeft"), handRight: holds("handRight") };
+}

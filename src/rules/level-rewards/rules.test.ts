@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { ITEM_CATALOG, type Dice } from "@/content";
-import { claimLevelReward, rollLevelReward, type RewardInput } from "./rules";
+import { claimLevelReward, GOLD_REWARD_KEY, rollLevelReward, type RewardInput } from "./rules";
 
-/** Seeded dice, so each roll is the same every run. */
+/** The catalog item a choice offers; gold pays into the purse and has none. */
+const itemOf = (key: string) => (key === GOLD_REWARD_KEY ? undefined : ITEM_CATALOG[key]);
+
+/** Seeded dice, so each roll is the same every run. Warmed up: a small seed's first rolls are near 0. */
 const seeded = (seed: number): Dice => {
   let s = seed;
+  for (let i = 0; i < 5; i++) s = (s * 16807) % 2147483647;
   return {
     random: () => {
       s = (s * 16807) % 2147483647;
@@ -29,7 +33,10 @@ describe("rollLevelReward", () => {
         const reward = rollLevelReward(seeded(level), input({ level, charClass }));
         expect(reward.level).toBe(level);
         expect(reward.choices).toHaveLength(3);
-        for (const { key } of reward.choices) expect(ITEM_CATALOG[key]).toBeDefined();
+        for (const { key, amount } of reward.choices) {
+          if (key === GOLD_REWARD_KEY) expect(amount).toBeGreaterThan(0);
+          else expect(ITEM_CATALOG[key]).toBeDefined();
+        }
       }
     }
   });
@@ -58,16 +65,81 @@ describe("rollLevelReward", () => {
     const owned = ["fireball", "quake", "waterball", "genius"].map((key) => ({ key }));
     for (let seed = 1; seed < 30; seed++) {
       const reward = rollLevelReward(seeded(seed), input({ level: 6, owned }));
-      for (const { key } of reward.choices) expect(ITEM_CATALOG[key]!.type).not.toBe("spell");
+      for (const { key } of reward.choices) expect(itemOf(key)?.type).not.toBe("spell");
     }
   });
 
-  it("offers a skill rank the player just reached", () => {
+  it("offers a skill rank the player just reached, when it offers a skill", () => {
     const owned = ["fireball", "quake", "waterball", "genius"].map((key) => ({ key }));
-    const reward = rollLevelReward(seeded(1), input({ level: 9, owned }));
-    const skill = ITEM_CATALOG[reward.choices[0]!.key]!;
-    expect(skill.type).toBe("spell");
-    expect(skill.level).toBe(9);
+    for (let seed = 1; seed < 30; seed++) {
+      const first = itemOf(
+        rollLevelReward(seeded(seed), input({ level: 9, owned })).choices[0]!.key,
+      );
+      if (first?.type === "spell") expect(first.level).toBe(9);
+    }
+  });
+
+  it("offers a skill only now and then, else another card, gear or gold", () => {
+    const firsts = Array.from(
+      { length: 200 },
+      (_, seed) => rollLevelReward(seeded(seed + 1), input()).choices[0]!,
+    );
+    const skills = firsts.filter((c) => itemOf(c.key)?.type === "spell").length;
+    expect(skills).toBeGreaterThan(20);
+    expect(skills).toBeLessThan(120);
+    expect(firsts.some((c) => c.key === GOLD_REWARD_KEY)).toBe(true);
+    expect(firsts.some((c) => itemOf(c.key)?.base === "card")).toBe(true);
+  });
+
+  it("offers more gold the higher the level", () => {
+    const goldAt = (level: number) =>
+      Array.from({ length: 50 }, (_, seed) => rollLevelReward(seeded(seed + 1), input({ level })))
+        .flatMap((r) => r.choices)
+        .find((c) => c.key === GOLD_REWARD_KEY)?.amount ?? 0;
+    expect(goldAt(30)).toBeGreaterThan(goldAt(5));
+  });
+
+  it("now and then offers a little stack of crafting materials at the player's tier", () => {
+    const mats = Array.from(
+      { length: 300 },
+      (_, seed) => rollLevelReward(seeded(seed + 1), input({ level: 20 })).choices[0]!,
+    ).filter((c) => itemOf(c.key)?.line);
+    expect(mats.length).toBeGreaterThan(0);
+    for (const { key, amount } of mats) {
+      expect(itemOf(key)!.level).toBeLessThanOrEqual(20);
+      expect(amount).toBeGreaterThan(0);
+    }
+  });
+
+  it("gives materials raw, as mobs drop them: never an ingot or a bar", () => {
+    for (let seed = 1; seed < 300; seed++) {
+      for (const { key } of rollLevelReward(seeded(seed), input({ level: 30 })).choices) {
+        expect(["ingot", "bar"]).not.toContain(itemOf(key)?.line);
+      }
+    }
+  });
+
+  it("leans materials toward what the class makes its gear of", () => {
+    const linesFor = (charClass: string) =>
+      Array.from(
+        { length: 400 },
+        (_, seed) => rollLevelReward(seeded(seed + 1), input({ level: 20, charClass })).choices[0]!,
+      )
+        .map((c) => itemOf(c.key)?.line)
+        .filter((line) => line && ["ore", "wood", "cloth", "hide"].includes(line));
+    const share = (lines: (string | undefined)[], of: string[]) =>
+      lines.filter((l) => of.includes(l!)).length / Math.max(1, lines.length);
+    expect(share(linesFor("mage"), ["wood", "cloth"])).toBeGreaterThan(0.5);
+    expect(share(linesFor("warrior"), ["ore"])).toBeGreaterThan(0.4);
+  });
+
+  it("never offers the same card twice in one reward", () => {
+    for (let seed = 1; seed < 100; seed++) {
+      const cards = rollLevelReward(seeded(seed), input())
+        .choices.map((c) => c.key)
+        .filter((key) => itemOf(key)?.base === "card");
+      expect(new Set(cards).size).toBe(cards.length);
+    }
   });
 
   it("offers the newest cards more than old ones", () => {
@@ -82,7 +154,7 @@ describe("rollLevelReward", () => {
   it("never offers a unique or set piece", () => {
     for (let seed = 1; seed < 100; seed++) {
       for (const { key } of rollLevelReward(seeded(seed), input({ level: 30 })).choices) {
-        expect(["unique", "set"]).not.toContain(ITEM_CATALOG[key]!.rarity);
+        expect(["unique", "set"]).not.toContain(itemOf(key)?.rarity);
       }
     }
   });

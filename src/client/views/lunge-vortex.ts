@@ -14,6 +14,8 @@ const DOME_DEPTH_SCALE = 0.85;
 /** Vertical slices the fade is drawn in, back to front. */
 const DOME_SLICES = 32;
 const DOME_FADE_MS = 80;
+/** Shown at least this long from the lunge's start, so one that stops on a foe at once still shows. */
+const DOME_MIN_MS = 120;
 
 const domes = new WeakMap<Player, Phaser.GameObjects.Graphics>();
 const fading = new WeakSet<Phaser.GameObjects.Graphics>();
@@ -21,7 +23,8 @@ const fading = new WeakSet<Phaser.GameObjects.Graphics>();
 /** While a lunge lasts: a translucent half sphere in front of the player, faded out after. */
 export function updateVortex(p: Player, isLunging: boolean) {
   let dome = domes.get(p);
-  if (!isLunging) {
+  const isShown = isLunging || Date.now() - (p.state.lungeAt ?? -Infinity) < DOME_MIN_MS;
+  if (!isShown) {
     if (!dome) return;
     /* Keeps following the player while it fades, so it never lingers behind as a second dome */
     if (!fading.has(dome)) fadeOut(p, dome);

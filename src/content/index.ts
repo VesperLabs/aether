@@ -69,7 +69,13 @@ export { coreMaterial, salvageMaterial } from "./items/core-material";
 export { forgeCraftOf, type ForgeCraft } from "./items/forge-craft";
 export { ORE_PER_INGOT, smeltPrice, smeltsInto } from "./items/smelting";
 export { isBar, isGem, jewelFor, jewelPrice, type JewelKind } from "./items/jewelcraft";
-export { MAX_SLOTS, RANGED_TYPES, isRangedType, type GearType } from "./items/gear-types";
+export {
+  MAX_SLOTS,
+  RANGED_TYPES,
+  WEAPON_TYPE_NAMES,
+  isRangedType,
+  type GearType,
+} from "./items/gear-types";
 export {
   canSlotMod,
   itemEffects,

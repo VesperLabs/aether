@@ -2,10 +2,20 @@ import Phaser from "phaser";
 import { resourceTint } from "@/ui/kit/resource-colors";
 import type { Player } from "./player";
 import type { HitEffect } from "./player-hit";
+import { buffIcon } from "@/content";
+
+/*
+ * A backstab's icon sits just left of its number, as tall as the digits: the icon's art fills 24
+ * of its 32px, so it's drawn a third bigger to match them.
+ */
+const BACKSTAB_ICON_FILL = 32 / 24;
+const BACKSTAB_ICON_GAP = -1;
 const { Container, BitmapText } = Phaser.GameObjects;
 
 export class Damage extends Container {
   declare dt: Phaser.GameObjects.BitmapText;
+  /** A landed backstab's icon, riding just left of the number. */
+  declare icon: Phaser.GameObjects.Image | undefined;
   declare duration: number;
   declare victim: Player;
   constructor(scene: Phaser.Scene, victim: Player, hit: HitEffect) {
@@ -74,6 +84,8 @@ export class Damage extends Container {
         this.dt.setTint(0xff6666);
         break;
     }
+    /* A backstab exclaims too, crit or not; a crit's "!" below covers it */
+    if (hit.isBackstab && !hit.isCritical && hit.type !== "exp") text = text + "!";
     if (hit.isCritical) {
       damageSize = 40;
       text = text + "!";
@@ -95,6 +107,13 @@ export class Damage extends Container {
       this.victim.add(this.dt);
     } else {
       this.add(this.dt);
+    }
+
+    /* A backstab shows its icon by the number, on top of whatever a crit does */
+    if (hit.isBackstab && hit.type !== "exp") {
+      this.icon = new Phaser.GameObjects.Image(scene, 0, 0, buffIcon("backstab"));
+      this.add(this.icon);
+      this.placeIcon();
     }
 
     /* Crits punch in big and settle */
@@ -137,6 +156,17 @@ export class Damage extends Container {
 
   update() {
     this.victim.bringToTop(this.dt);
+    this.placeIcon();
+  }
+  /** Keeps the backstab icon as tall as the digits and just left of them as they rise and fade. */
+  placeIcon() {
+    const { icon, dt } = this;
+    if (!icon || !dt.active) return;
+    /* A bitmap text's size already counts its scale (a crit's punch) */
+    const size = dt.height * BACKSTAB_ICON_FILL;
+    icon.setDisplaySize(size, size).setAlpha(dt.alpha);
+    const left = dt.x - dt.width / 2;
+    icon.setPosition(left - BACKSTAB_ICON_GAP - size / (2 * BACKSTAB_ICON_FILL), dt.y);
   }
   destroy() {
     if (this.scene) this.scene.events.off("update", this.update, this);

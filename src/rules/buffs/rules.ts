@@ -1,5 +1,5 @@
 import { buffAtLevel, buffList } from "@/content";
-import { isOutOfCombat } from "@/rules/combat";
+import { hasVisibleWeaponType, isOutOfCombat, type WeaponHolder } from "@/rules/combat";
 
 /** A buff on a character, as stored on it. Only the fields the buff rules read are named. */
 export interface ActiveBuff {
@@ -141,4 +141,18 @@ export function addBuffBonuses(
     }
   }
   return { baseStats: base, percentStats: percent };
+}
+
+/**
+ * Buffs that need a weapon in hand (a readied backstab, a dagger or katar) whose holder no longer
+ * holds one, marked expired, so the next `expireBuffs` takes them off. Unchanged when all fit.
+ */
+export function expireUnfitBuffs(buffs: ActiveBuff[] = [], holder: WeaponHolder): ActiveBuff[] {
+  const definitions = buffList as Record<string, { weaponType?: "dagger" }>;
+  const unfit = (buff: ActiveBuff) => {
+    const weaponType = definitions[buff.name ?? ""]?.weaponType;
+    return !!weaponType && !buff.isExpired && !hasVisibleWeaponType(holder, weaponType);
+  };
+  if (!buffs.some(unfit)) return buffs;
+  return buffs.map((buff) => (unfit(buff) ? { ...buff, isExpired: true } : buff));
 }

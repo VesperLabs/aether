@@ -27,17 +27,19 @@ export const buffList = {
     percentStats: { attackDelay: -15, castDelay: -15 },
     perLevel: { stats: { walkSpeed: 5 }, percentStats: { attackDelay: -3, castDelay: -3 } },
   },
+  /** More of your weapon damage, by percent, so it keeps up with your gear. */
   brute: {
     type: "buff",
     duration: 10000,
-    stats: { minDamage: 1, maxDamage: 1 },
-    perLevel: { stats: { minDamage: 1, maxDamage: 1 } },
+    percentStats: { damage: 15 },
+    perLevel: { percentStats: { damage: 10 } },
   },
+  /** More of your defense, by percent, so it keeps up with your gear. */
   guard: {
     type: "guard",
     duration: 10000,
-    stats: { defense: 15 },
-    perLevel: { stats: { defense: 15 } },
+    percentStats: { defense: 20 },
+    perLevel: { percentStats: { defense: 10 } },
   },
   adrenaline: {
     type: "buff",
@@ -163,6 +165,20 @@ export const buffList = {
     stats: { magicFind: 25 },
     perLevel: { stats: { magicFind: 10 } },
     description: "Increased chance to find loot from slain enemies.",
+  },
+  /**
+   * Ready to strike: the next weapon hit, from behind, hits `backstabBonus` percent harder. Lasts until a
+   * hit spends it, as stealth does: one from the front spends it for nothing.
+   */
+  backstab: {
+    type: "buff",
+    duration: -1,
+    dispelOnWeaponHit: true,
+    weaponType: "dagger",
+    /* A multiplier on the whole hit, so it keeps up with gear; stacked on stealth's sure crit */
+    stats: { backstabBonus: 50 },
+    perLevel: { stats: { backstabBonus: 25 } },
+    description: "Your next weapon hit from behind deals far more damage.",
   },
   stealth: {
     type: "buff",

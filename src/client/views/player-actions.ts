@@ -79,7 +79,9 @@ export function doAttack(
 function holdCastPose(player: Player, ms: number, ability?: Record<string, any>) {
   const action = getCastAction(player, ability?.requirements?.weaponType === "shield");
   const isDash = ability?.spell?.delivery.type === "dash";
-  if (action) player.castPose = { action, until: Date.now() + (isDash ? LUNGE_DURATION : ms) };
+  if (action) {
+    player.castPose = { action, until: Date.now() + (isDash ? LUNGE_DURATION : ms), isDash };
+  }
 }
 
 /** A dash going off carries its caster: the hero moves itself, others just leave the trail. */

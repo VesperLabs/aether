@@ -1,7 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
 import { ItemBuilder, PREVIEW_DICE, itemLinkName, type BuiltItem } from "@/content";
-import type { LevelReward } from "@/rules/level-rewards";
-import { Flex, ItemSlot, KeyboardButton, Modal, OverflowTabs, Text, isMobile } from "@/ui";
+import { GOLD_REWARD_KEY, type LevelReward } from "@/rules/level-rewards";
+import {
+  Flex,
+  ItemSlot,
+  KeyboardButton,
+  Modal,
+  OverflowTabs,
+  RewardBox,
+  Text,
+  isMobile,
+} from "@/ui";
 import { PAD_STOP_ATTR } from "@/client/input/pad-nav";
 import { useAppContext } from "@/client/hud/app/context";
 
@@ -19,6 +28,7 @@ const useChoiceItems = (reward?: LevelReward) =>
 const choiceName = (reward: LevelReward, items: (BuiltItem | null)[], index: number) => {
   const item = items[index];
   const amount = reward.choices[index]?.amount ?? 1;
+  if (reward.choices[index]?.key === GOLD_REWARD_KEY) return `${amount} Gold`;
   return `${item ? itemLinkName(item) : reward.choices[index]?.key}${amount > 1 ? ` x${amount}` : ""}`;
 };
 
@@ -132,11 +142,20 @@ export const ModalLevelRewards = ({ onClose }: { onClose: () => void }) => {
                 onClick={() => setSelected(index)}
                 sx={{ cursor: "pointer" }}
               >
-                <ChoiceSlot
-                  item={items[index]}
-                  id={`${reward.level}-${index}`}
-                  chosen={selected === index}
-                />
+                {reward.choices[index]?.key === GOLD_REWARD_KEY ? (
+                  <RewardBox
+                    icon="./assets/icons/gold.png"
+                    amount={reward.choices[index]?.amount ?? 0}
+                    rarity="unique"
+                    beckons={selected === index}
+                  />
+                ) : (
+                  <ChoiceSlot
+                    item={items[index]}
+                    id={`${reward.level}-${index}`}
+                    chosen={selected === index}
+                  />
+                )}
               </Flex>
             ))}
           </Modal.Body>

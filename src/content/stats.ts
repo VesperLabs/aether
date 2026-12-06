@@ -38,6 +38,7 @@ export type StatName =
   | "minLightDamage"
   | "minWaterDamage"
   | "mpSteal"
+  | "backstabBonus"
   | "poisonDamage"
   | "bleedDamage"
   | "burnDamage"
@@ -57,6 +58,7 @@ export type StatName =
 export type PercentStatName =
   | "attackDelay"
   | "castDelay"
+  | "damage"
   | "defense"
   | "dexterity"
   | "fireDamage"

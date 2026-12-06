@@ -1,6 +1,11 @@
 import { ItemBuilder, getCatalogItem } from "@/content";
 import { isInventoryFull } from "@/rules/inventory";
-import { claimLevelReward, rollLevelReward, type LevelReward } from "@/rules/level-rewards";
+import {
+  claimLevelReward,
+  GOLD_REWARD_KEY,
+  rollLevelReward,
+  type LevelReward,
+} from "@/rules/level-rewards";
 import type { ServerWorld } from "./server-world";
 
 /** The parts of a player a level reward reads and changes. */
@@ -10,6 +15,7 @@ interface RewardedPlayer {
   abilities: Record<string, Item | null | undefined>;
   equipment: Record<string, Item | null | undefined>;
   levelRewards: LevelReward[];
+  gold: number;
   addInventoryItem(item: Item): void;
 }
 
@@ -61,10 +67,16 @@ export function claimReward(
   player: RewardedPlayer,
   level: number,
   index: number,
-): { item?: Item; error?: string } {
+): { item?: Item; gold?: number; error?: string } {
   const claimed = claimLevelReward(player.levelRewards, level, index);
   if (!claimed) return { error: "That reward is gone." };
   const { key, slots, amount } = claimed.choice;
+  /* Gold goes to the purse, never the bags: it always fits */
+  if (key === GOLD_REWARD_KEY) {
+    player.gold += amount ?? 0;
+    player.levelRewards = claimed.rest;
+    return { gold: amount };
+  }
   const item = ItemBuilder.buildItem(world.dice, { key, slots }, amount ?? 1) as Item | null;
   if (!item) return { error: "That reward is gone." };
   if (isInventoryFull(player.inventory, item)) return { error: "Inventory is full." };

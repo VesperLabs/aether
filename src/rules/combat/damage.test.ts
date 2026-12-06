@@ -139,6 +139,19 @@ describe("rollAttack", () => {
     expect(past).toMatchObject({ physicalDamage: 0, eleDamage: 15 });
   });
 
+  it("hits harder by a readied backstab's bonus from behind only, crit or not", () => {
+    const readied = { ...attacker, critChance: 0, backstabBonus: 100 };
+    const behind = rollAttack(readied, victim, undefined, () => 0.5, undefined, true);
+    expect(behind).toMatchObject({ isCritical: false, physicalDamage: 20 });
+    const front = rollAttack(readied, victim, undefined, () => 0.5, undefined, false);
+    expect(front).toMatchObject({ physicalDamage: 10 });
+    const crit = { ...readied, critChance: 100, critMultiplier: 2 };
+    expect(rollAttack(crit, victim, undefined, () => 0.5, undefined, true)).toMatchObject({
+      isCritical: true,
+      physicalDamage: 40,
+    });
+  });
+
   it("cuts converted fire by fire resistance, not defense", () => {
     const armored = { ...victim, defense: 1000, fireResistance: 50 };
     const hit = rollAttack(attacker, armored, { fireConversion: 100 }, () => 0.5);

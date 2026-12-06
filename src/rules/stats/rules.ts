@@ -330,6 +330,10 @@ function calculateHandStats(
     if (key == "maxHp" || key == "maxMp" || key == "defense" || key == "walkSpeed")
       ns[key] += percentIncrease;
   });
+  /* More weapon damage by percent (brute), after fists, weapon and attribute have added up */
+  const damagePercent = (totalPercentStats.damage ?? 0) / 100;
+  ns.minDamage += Math.floor(ns.minDamage * damagePercent);
+  ns.maxDamage += Math.floor(ns.maxDamage * damagePercent);
   /* More fire or water damage from gear: combat scales every such roll by it, weapon or spell */
   ns.fireDamagePercent = totalPercentStats.fireDamage ?? 0;
   ns.waterDamagePercent = totalPercentStats.waterDamage ?? 0;

@@ -5,6 +5,7 @@ import { getBody } from "@/content";
 import { leaveWater, updateWading } from "./wading";
 import { updateFootprints } from "./footprints";
 import { updateNockedArrow } from "./nocked-arrow";
+import { updateReadyGlint } from "./ready-glint";
 import type { FullCharacterWire } from "@/network";
 import type { BuffCharacterWire } from "@/network/sync";
 import { buffHealPerTick } from "@/rules/buffs";
@@ -78,7 +79,8 @@ export class Player extends Character {
   declare layerOrderKey?: string; // the direction, shield and drawn bow the rig was last stacked for
   declare talkMenu: Sprite;
   /** The attack frame a cast holds, and until when. A pose only: it locks nothing, unlike a swing. */
-  declare castPose?: { action: string; until: number };
+  /** The attack pose a cast holds until `until`: a dash's (`isDash`) even while moving. */
+  declare castPose?: { action: string; until: number; isDash?: boolean };
   /** A timed spell to start as soon as the hero has stopped: let go of, or a charged one pressed. */
   declare queuedCastSlot?: AbilitySlot;
   /** When `queuedCastSlot` was set, so a cast that never starts can be dropped. */
@@ -365,6 +367,7 @@ export class Player extends Character {
     updateWading(this);
     updateFootprints(this);
     updateNockedArrow(this);
+    updateReadyGlint(this);
     applyDodge(this);
     checkIsFlash(this);
     this.showHideNameAndBars();

@@ -68,6 +68,8 @@ export type PartyMessage = Party;
 export interface HitMessage {
   type: string;
   isCritical?: boolean;
+  /** Landed from behind with a backstab readied: its icon shows by the number. */
+  isBackstab?: boolean;
   /** Taken from `from` and given to `to` by an attack's steal stats. */
   isDrain?: boolean;
   /** A death that was a catch: the body goes into a ball instead of dissolving. */

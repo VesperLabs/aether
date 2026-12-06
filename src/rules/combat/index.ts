@@ -74,3 +74,4 @@ export {
   stepCast,
 } from "./casting";
 export type { PendingCast } from "./casting";
+export { isBehind } from "./backstab";

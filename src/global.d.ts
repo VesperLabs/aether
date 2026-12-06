@@ -71,6 +71,8 @@ type Elements = "earth" | "fire" | "water" | "light" | "physical" | "holy";
 interface Hit {
   type: string;
   isCritical?: boolean;
+  /** Landed from behind with a backstab readied. */
+  isBackstab?: boolean;
   /** Taken from `from` and given to `to` by an attack's steal stats. */
   isDrain?: boolean;
   /** A death that was a catch: the body goes into a ball instead of dissolving. */
@@ -92,6 +94,7 @@ interface Buff {
   isExpired?: boolean;
   dispelInCombat?: boolean;
   dispelOnHit?: boolean;
+  dispelOnWeaponHit?: boolean;
   dispelBeforeAttack?: boolean;
   dispelAfterAttack?: boolean;
 }

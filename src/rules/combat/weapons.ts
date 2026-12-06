@@ -4,6 +4,8 @@ import { RANGE_MULTIPLIER, UNARMED_RANGE } from "./constants";
 /** What a hand is holding. Only the fields the weapon rules read. */
 interface HeldItem {
   type?: string;
+  /** Its gear family: "dagger", "fist" (a katar), "sword". */
+  base?: string;
   stats?: { range?: number } | null;
 }
 
@@ -130,13 +132,23 @@ export function hasAttackableWeapons(
   return true;
 }
 
-/** Whether a hand holds what a skill needs: a melee weapon, or a shield. Ranged is never checked. */
+/** The weapon families a dagger skill (backstab) takes: daggers, and katars (the `fist` family). */
+const DAGGER_BASES = ["dagger", "fist"];
+
+/**
+ * Whether a hand holds what a skill needs: a melee weapon, a shield, or a dagger or katar. Ranged
+ * is never checked.
+ */
 export function hasVisibleWeaponType(
   character: WeaponHolder,
-  weaponType: "melee" | "shield" | "ranged",
+  weaponType: "melee" | "shield" | "dagger" | "ranged",
   key: EquipmentKey = "visibleEquipment",
 ) {
   if (weaponType === "shield") return hasShield(character, key);
+  if (weaponType === "dagger") {
+    const { handLeft, handRight } = character?.[key] ?? {};
+    return [handLeft, handRight].some((held) => DAGGER_BASES.includes(held?.base as string));
+  }
   return (
     weaponType === "melee" && hasAttackableWeapons(character, key) && hasMeleeWeapon(character, key)
   );
