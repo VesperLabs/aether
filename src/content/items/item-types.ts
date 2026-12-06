@@ -75,8 +75,6 @@ export interface ItemDefinition {
 
 export interface SpellItemDefinition extends ItemDefinition {
   readonly base: SpellName;
-  /** The spell's rank: Fireball 2 is tier 2. */
-  readonly tier: number;
 }
 
 export type ItemRarityTable<D extends ItemDefinition = ItemDefinition> = {
