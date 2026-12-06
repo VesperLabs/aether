@@ -2,6 +2,14 @@
 
 /** HP each point of vitality adds, on top of the starting `maxHp`. */
 export const HP_PER_VITALITY = 7;
+/** Percent more weapon damage per point of the weapon's attribute: strength, or dexterity for ranged. */
+export const WEAPON_DAMAGE_PER_ATTRIBUTE = 1;
+/** Walk speed each point of dexterity adds. */
+export const WALK_SPEED_PER_DEXTERITY = 0.03;
+/** The shortest attack or cast delay (ms), however fast a character gets. */
+export const MIN_DELAY_MS = 200;
+/** MP each point of intelligence adds, on top of the starting `maxMp`. */
+export const MP_PER_INTELLIGENCE = 3;
 /** Spell power each point of intelligence adds. */
 export const SPELL_POWER_PER_INTELLIGENCE = 0.5;
 /**

@@ -12,7 +12,7 @@ const POISON_INTERVAL = DOT_TICK_MS.poisonDamage;
 const BLEED_INTERVAL = DOT_TICK_MS.bleedDamage;
 const BURN_INTERVAL = DOT_TICK_MS.burnDamage;
 /** Resting heals this percent of max HP each tick on top of `regenHp`: full in about a minute. */
-const REST_HEAL_PERCENT = 8;
+export const REST_HEAL_PERCENT = 8;
 
 /** What one tick of a heal-over-time buff heals: `healPercent` of max hp plus flat `healHp`. */
 export function buffHealPerTick(

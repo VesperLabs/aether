@@ -1,5 +1,5 @@
 /** Levels per tier: each tier is one step of the power curve. */
-const LEVELS_PER_POWER = 8;
+export const LEVELS_PER_POWER = 8;
 
 /**
  * How strong things are at a level. Items, mobs, spells and unarmed damage all grow on this one

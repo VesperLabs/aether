@@ -34,7 +34,7 @@ type DropRoll = (typeof DROP_ROLLS)[number]["roll"];
 const BOOSTED = new Set<DropRoll>([3, 4, "unique", "set"]);
 
 /** Magic find with diminishing returns: 250 doubles the odds of rare and better; it never triples them. */
-const MAGIC_FIND_HALF_POINT = 250;
+export const MAGIC_FIND_HALF_POINT = 250;
 
 /**
  * A monster drops items from 1 level above its own down to this many levels below, so low
