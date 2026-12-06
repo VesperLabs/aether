@@ -35,9 +35,9 @@ export const crossbowFamilies = {
         texture: "crossbow-gold",
       },
       {
-        key: "repeater",
-        name: "Repeater",
-        flavor: "A crossbow fed from a magazine on top.",
+        key: "chukonu",
+        name: "Chukonu",
+        flavor: "A repeating crossbow fed from a magazine on top.",
         texture: "crossbow-gold",
       },
       {

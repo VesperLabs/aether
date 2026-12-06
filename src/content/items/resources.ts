@@ -1,3 +1,4 @@
+import { fabricResources } from "./fabric-resources";
 import type { ItemRarityTable } from "./item-types";
 
 /**
@@ -195,66 +196,7 @@ export const resourceItems = {
       texture: "stackable-log",
       recolor: ["#1e3a1e", "#5c9a54", "#d8f8c0"],
     },
-    linenScrap: {
-      line: "cloth",
-      tier: 1,
-      name: "Linen Scrap",
-      flavor: "A scrap of plain linen.",
-      base: "cloth",
-      slot: "stackable",
-      texture: "stackable-cloth",
-      recolor: ["#6a6050", "#d8ccb0", "#fffaf0"],
-    },
-    silkScrap: {
-      line: "cloth",
-      tier: 2,
-      name: "Silk Scrap",
-      flavor: "Smooth silk that catches the light.",
-      base: "cloth",
-      slot: "stackable",
-      texture: "stackable-cloth",
-      recolor: ["#6a3a60", "#e0a8d8", "#fff0fc"],
-    },
-    spellweaveScrap: {
-      line: "cloth",
-      tier: 3,
-      name: "Spellweave Scrap",
-      flavor: "Cloth woven with a spell still humming in it.",
-      base: "cloth",
-      slot: "stackable",
-      texture: "stackable-cloth",
-      recolor: ["#2e2468", "#8070e0", "#e8e0ff"],
-    },
-    rawhide: {
-      line: "hide",
-      tier: 1,
-      name: "Rawhide",
-      flavor: "Untanned hide, stiff and smelly.",
-      base: "hide",
-      slot: "stackable",
-      texture: "stackable-hide",
-      recolor: ["#5a4028", "#c4a078", "#f4e0c0"],
-    },
-    leatherScrap: {
-      line: "hide",
-      tier: 2,
-      name: "Leather Scrap",
-      flavor: "A piece of tanned leather.",
-      base: "hide",
-      slot: "stackable",
-      texture: "stackable-hide",
-      recolor: ["#3a2014", "#8a5a36", "#d0a070"],
-    },
-    ghoulhide: {
-      line: "hide",
-      tier: 3,
-      name: "Ghoulhide",
-      flavor: "Grey hide from something that shouldn't have been walking.",
-      base: "hide",
-      slot: "stackable",
-      texture: "stackable-hide",
-      recolor: ["#2a3228", "#788a72", "#c8d8c0"],
-    },
+    ...fabricResources,
   },
   rare: {
     silverOre: {
