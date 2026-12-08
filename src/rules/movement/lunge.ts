@@ -18,10 +18,35 @@ export const LUNGE_OVERSHOOT = 12;
 /** The furthest an aimed lunge goes, in pixels. */
 export const LUNGE_MAX_DISTANCE = 96;
 /**
- * The hit area rides this far ahead of the caster, along the lunge: it covers what's in front,
- * and makes up for the server seeing a dashing player a few pixels behind where they are.
+ * The hit area rides this far past the front of the caster's feet, along the lunge: it covers
+ * what's in front, and makes up for the server seeing a dashing player a few pixels behind.
  */
-export const LUNGE_HIT_LEAD = 16;
+const LUNGE_HIT_PAST_FEET = 8;
+
+/** The parts of a body its lunge's hit is fitted to. */
+export interface LungeBody {
+  /** Its feet's radius. */
+  bodySize: number;
+  hitBoxSize: { width: number };
+}
+
+/** Where a lunge's hit rides and how big it is. */
+export interface LungeHit {
+  /** How far ahead of the caster's centre, along the lunge. */
+  lead: number;
+  radius: number;
+}
+
+/**
+ * A lunge's hit, fitted to its caster's body: just past the front of its feet, and as wide as its
+ * hit box, so whatever its body runs over is hit. Never narrower than the spell's own `size`.
+ */
+export function getLungeHit(body: LungeBody, size: number): LungeHit {
+  return {
+    lead: body.bodySize + LUNGE_HIT_PAST_FEET,
+    radius: Math.max(size, body.hitBoxSize.width / 2),
+  };
+}
 
 export interface LungeState {
   /** When the last lunge started, in ms. */

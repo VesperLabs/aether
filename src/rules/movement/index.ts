@@ -50,8 +50,8 @@ export {
 export {
   LUNGE_DISTANCE,
   LUNGE_DURATION,
-  LUNGE_HIT_LEAD,
   getLungeDuration,
+  getLungeHit,
   getLungeVelocity,
   endedLungeMs,
   isLunging,

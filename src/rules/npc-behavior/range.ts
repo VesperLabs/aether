@@ -34,12 +34,13 @@ export interface NpcWeaponRanges {
 }
 
 /**
- * How close an NPC must be to attack: its ranged weapon's range, else its melee swing's reach,
- * edge to edge (see `checkInRange`), with a margin so a target on the move is still hit.
+ * How close an NPC must be to attack: its ranged weapon's range, else how far its melee swing
+ * reaches past its own feet, edge to edge (see `checkInRange`). The margin, so a target on the move
+ * is still hit, is taken from that reach alone: a big body swings from as far inside it as a small.
  */
 export function getShouldAttackRange(weapons: NpcWeaponRanges | null | undefined, bodySize = 8) {
   if (weapons?.handLeft) return weapons.handLeft.range;
   if (weapons?.handRight) return weapons.handRight.range;
-  const swing = (weapons?.meleeReach ?? 0) * NPC_SHOT_MARGIN - bodySize;
-  return Math.max(NPC_SHOULD_ATTACK_RANGE, swing);
+  if (!weapons?.meleeReach) return NPC_SHOULD_ATTACK_RANGE;
+  return Math.max(0, weapons.meleeReach - bodySize) * NPC_SHOT_MARGIN;
 }

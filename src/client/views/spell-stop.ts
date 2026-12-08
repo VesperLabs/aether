@@ -8,7 +8,7 @@ import {
   takeHits,
   toSpellVictims,
 } from "@/rules/spells";
-import { LUNGE_HIT_LEAD } from "@/rules/movement";
+import { getLungeHit } from "@/rules/movement";
 import { isBallSpell } from "./ball-sheet";
 import { ballLanding } from "./capture-ball";
 import { parkOn } from "./parked-shot";
@@ -128,19 +128,20 @@ export function hasStoppedOnSomeone(spell: FlyingSpell) {
 
 /**
  * Whether a lunge that doesn't pierce (shield charge) has reached a foe, by the same rules as a
- * shot (`stoppedOn`): its hit rides `LUNGE_HIT_LEAD` ahead of the caster, as on the server.
+ * shot (`stoppedOn`): its hit is fitted to the caster's body (`getLungeHit`), as on the server.
  */
 export function lungeReachesFoe(caster: Player, spellName: string, angle: number) {
   const { delivery } = getSpell(spellName);
+  const { lead, radius } = getLungeHit(caster, delivery.size);
   const at = {
-    x: caster.x + Math.cos(angle) * LUNGE_HIT_LEAD,
-    y: caster.y + caster.bodyCenterY + Math.sin(angle) * LUNGE_HIT_LEAD,
+    x: caster.x + Math.cos(angle) * lead,
+    y: caster.y + caster.bodyCenterY + Math.sin(angle) * lead,
   };
   return !!stoppedOn({
     scene: caster.scene,
     ...at,
     scale: 1,
-    bodySize: delivery.size,
+    bodySize: radius,
     spellName,
     caster,
   });
