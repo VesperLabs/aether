@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.105.1](https://github.com/VesperLabs/aether/compare/v0.105.0...v0.105.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* tapping the game blurs focused fields so mobile play resumes ([#530](https://github.com/VesperLabs/aether/issues/530)) ([4b8b128](https://github.com/VesperLabs/aether/commit/4b8b128bd81da5af05e20dd5562bb88c311e7fb5))
+
 ## [0.105.0](https://github.com/VesperLabs/aether/compare/v0.104.0...v0.105.0) (2026-12-08)
 
 
