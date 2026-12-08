@@ -214,6 +214,29 @@ describe("followers", () => {
     expect(follower.threat[crab.id]).toBeGreaterThan(0);
   });
 
+  it("goes for whatever sets its sights on its owner, before it lands a blow", async () => {
+    const { socket, player } = await server.login();
+    player.stats.hp = player.stats.maxHp = 1_000_000;
+    const follower = await summon(socket, "bear");
+    /* Players from earlier tests stand on this spawn too: out of its sight, so it picks this one */
+    for (const other of Object.values<Anything>(server.world.players)) {
+      if (other !== player) other.x = player.x - 2000;
+    }
+    /* A zombie goes for players on sight of its own accord */
+    await cheat(socket, "/npc spawn zombie");
+    const zombie = Object.values<Anything>(server.world.npcs).find(
+      (npc) => npc.name === "zombie" && npc.state.spawnedBy === socket.id && !npc.state.ownerId,
+    );
+    /* On the owner's far side from the follower, so the owner is the foe it sees first: one as
+       close to the follower goes for it instead, and the follower kills it before it looks round */
+    zombie.x = player.x + (follower.x > player.x ? -30 : 30);
+    zombie.y = player.y;
+    expect(follower.threat[zombie.id]).toBeFalsy();
+    await server.until(socket, () => zombie.state.lockedPlayerId === player.socketId);
+    expect(follower.threat[zombie.id]).toBeGreaterThan(0);
+    await server.until(socket, () => follower.state.lockedPlayerId === zombie.id);
+  });
+
   it("makes its foe resent the owner too, so the foe comes for them once it is dead", async () => {
     const { socket, player } = await server.login();
     const follower = await summon(socket, "bear");

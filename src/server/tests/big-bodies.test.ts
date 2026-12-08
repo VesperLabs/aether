@@ -48,6 +48,9 @@ interface Duel {
 /** A mob fights a player who stands still; counts its attacks and hits. */
 async function duel({ actor, keeps = [], angle, gap, attacks }: Duel) {
   const { socket, world, player } = (hero ??= await server.login("warrior"));
+  /* Tough enough that no mob fells them in one blow */
+  player.baseStats.maxHp = 1_000_000;
+  player.calculateStats(true);
   for (const npc of Object.values<Anything>(world.npcs))
     if (npc.room?.name === player.roomName) npc.state.isDead = true;
   const at = (clearing ??= findClearing(world.rooms[player.roomName].map, player));

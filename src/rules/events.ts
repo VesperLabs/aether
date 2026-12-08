@@ -42,6 +42,15 @@ interface CharacterStruckEvent {
   attackerId: string;
 }
 
+/**
+ * An NPC set its sights on someone new: it locked on to `targetId` (a player's socket id or an
+ * NPC's id). Their helpers (pets, party adventurers) join in before it lands a blow.
+ */
+interface NpcTargetedEvent {
+  npcId: string;
+  targetId: string;
+}
+
 /** A buff ran out on its own (not dispelled, not on death). Its `onExpire` hook runs from this. */
 interface BuffExpiredEvent {
   name: string;
@@ -181,6 +190,7 @@ export interface GameEvents {
   mobKilled: MobKilledEvent;
   characterDamaged: CharacterDamagedEvent;
   characterStruck: CharacterStruckEvent;
+  npcTargeted: NpcTargetedEvent;
   characterAttacked: CharacterAttackedEvent;
   characterCast: CharacterCastEvent;
   characterCastStarted: CharacterCastStartedEvent;

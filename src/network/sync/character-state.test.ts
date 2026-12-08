@@ -57,6 +57,7 @@ describe("getFullCharacterState", () => {
       "kind",
       "aggressive",
       "talks",
+      "boss",
       "habitat",
       "charClass",
       "npcKills",

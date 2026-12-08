@@ -2,6 +2,7 @@ import { buffIcon } from "@/content";
 import { Fragment, type ReactNode } from "react";
 import type { ThemeUIStyleObject } from "theme-ui";
 import type { StatLine, TriggerLine } from "@/rules/inventory";
+import { statLabel } from "@/rules/stats";
 import { Box, Flex, RomanNumeral, Text, treeBranches } from "@/ui/kit";
 
 /** The faint grey of every dotted line: the leaders joining labels to values, and buff branches. */
@@ -176,15 +177,12 @@ export const StatRow = ({
   );
 };
 
-/** "attackDelay" reads "attack Delay" (the tooltip capitalizes each word). */
-const spaced = (label: string) => label.replace(/([a-z])([A-Z])/g, "$1 $2");
-
 /** One "label ····· value" row per stat, for inside a `StatGrid`. */
 export const StatRows = ({ lines, color }: { lines: StatLine[]; color?: string }) =>
   lines.map(({ label, value, note }) => (
     <StatRow
       key={label}
-      label={spaced(label)}
+      label={statLabel(label)}
       value={note ? <Note value={value} note={note} color={color} /> : value}
       color={color}
     />

@@ -1,18 +1,15 @@
-import { DOT_TICK_MS, HEAL_TICK_MS } from "@/content";
+import { DOT_TICK_MS, HEAL_TICK_MS, REST_TICK_MS } from "@/content";
 import { modifyStat } from "@/rules/combat";
+import { BASE_REGEN_HP, BASE_REGEN_MP } from "@/rules/stats";
 import type { ActiveBuff } from "./rules";
 
 /** How often, in ms, each kind of regeneration ticks. */
-/** How often resting heals, in ms. */
-export const REST_TICK_MS = 5000;
 const HP_REGEN_INTERVAL = REST_TICK_MS;
 const HP_BUFF_REGEN_INTERVAL = HEAL_TICK_MS;
 const MP_REGEN_INTERVAL = 1000;
 const POISON_INTERVAL = DOT_TICK_MS.poisonDamage;
 const BLEED_INTERVAL = DOT_TICK_MS.bleedDamage;
 const BURN_INTERVAL = DOT_TICK_MS.burnDamage;
-/** Resting heals this percent of max HP each tick on top of `regenHp`: full in about a minute. */
-export const REST_HEAL_PERCENT = 8;
 
 /** What one tick of a heal-over-time buff heals: `healPercent` of max hp plus flat `healHp`. */
 export function buffHealPerTick(
@@ -24,17 +21,19 @@ export function buffHealPerTick(
   return flat + Math.ceil((Number(stats.maxHp || 0) * percent) / 100);
 }
 
+/** What one mp tick (every second, in or out of combat) brings back: `regenMp` percent of max mp. */
+function mpRegenPerTick(stats: { maxMp?: number; regenMp?: number }): number {
+  const percent = Number(stats.regenMp ?? BASE_REGEN_MP);
+  return Math.ceil((Number(stats.maxMp || 0) * percent) / 100);
+}
+
 /**
- * What one rest tick heals: `regenHp` plus a share of max hp, and more with food
- * (`restHealPercent`). The tooltips show this same number.
+ * What one rest tick heals: `regenHp` percent of max hp. Vitality, gear and food all add
+ * to `regenHp`. The tooltips show this same number.
  */
-export function restHealPerTick(stats: {
-  maxHp?: number;
-  regenHp?: number;
-  restHealPercent?: number;
-}): number {
-  const percent = REST_HEAL_PERCENT + Number(stats.restHealPercent || 0);
-  return Number(stats.regenHp || 0) + Math.ceil((Number(stats.maxHp || 0) * percent) / 100);
+export function restHealPerTick(stats: { maxHp?: number; regenHp?: number }): number {
+  const percent = Number(stats.regenHp ?? BASE_REGEN_HP);
+  return Math.ceil((Number(stats.maxHp || 0) * percent) / 100);
 }
 
 export interface RegenTimers {
@@ -122,7 +121,7 @@ export function runRegen({
   if (isMpRegenReady && work.mp < work.maxMp) {
     flags.doMpRegen = true;
     changedTimers.lastMpRegen = now;
-    change("mp", work.regenMp);
+    change("mp", mpRegenPerTick(work));
   }
 
   if (regenBuff && isHealing) {
@@ -190,6 +189,6 @@ export function catchUpRegen(
   const hpPerTick = restHealPerTick(stats);
   return {
     hp: Math.min(stats.maxHp, stats.hp + hpTicks * hpPerTick),
-    mp: Math.min(stats.maxMp, stats.mp + mpTicks * Number(stats.regenMp || 0)),
+    mp: Math.min(stats.maxMp, stats.mp + mpTicks * mpRegenPerTick(stats)),
   };
 }

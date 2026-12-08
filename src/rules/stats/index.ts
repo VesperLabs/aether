@@ -7,7 +7,11 @@ export {
   CAST_SPEED_PER_INTELLIGENCE,
   CRIT_PER_DEXTERITY,
   DODGE_PER_DEXTERITY,
+  BASE_REGEN_HP,
+  BASE_REGEN_MP,
+  REGEN_MP_PER_INTELLIGENCE,
   HP_PER_VITALITY,
+  REGEN_HP_PER_VITALITY,
   MAX_AVOIDANCE,
   MAX_RESISTANCE,
   MIN_DELAY_MS,
@@ -22,5 +26,12 @@ export { DEFENSE_PER_POWER, defenseReduction } from "./power";
 export { isSwingStat } from "./swing-stats";
 export { expForMobKill, subscribeStats } from "./system";
 export { withExpGain } from "./exp";
-export { convertMsToS, formatStats, msToHours, requirementText, roundStat } from "./format";
+export {
+  convertMsToS,
+  formatStats,
+  msToHours,
+  requirementText,
+  roundStat,
+  statLabel,
+} from "./format";
 export type { FormattedStat } from "./format";

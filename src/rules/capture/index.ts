@@ -1,4 +1,11 @@
-export { isCatchable, isThrowable, rollCatch } from "./rules";
+export {
+  bossBreaksFree,
+  isCatchable,
+  isThrowable,
+  isWithinCatchLevel,
+  rollCatch,
+  tooStrongToCatch,
+} from "./rules";
 export {
   PET_SLOTS,
   emptyPetSlots,

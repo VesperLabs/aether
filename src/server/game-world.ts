@@ -172,13 +172,12 @@ export function createServerWorld({
     world.npcs[victimId]?.addThreat(attackerId, threatOfHit(world, attackerId, amount));
   });
   subscribeOwnedNpcs(world.events, world);
-  subscribeStats(world.events, (characterId, amount) => {
+  subscribeStats(world.events, (characterId, amount, kill) => {
     const player = world.players[characterId];
     if (!player) return;
-    const gained = withExpGain(amount, player.stats.expGain);
-    player.assignExp(gained);
-    /* Its pet out with it grows by the same */
-    growActivePet(world, player, gained);
+    player.assignExp(withExpGain(amount, player.stats.expGain));
+    /* Its pet out with it grows too, by what the kill is worth at the pet's own level */
+    growActivePet(world, player, kill);
   });
   subscribeQuests(world.events, (characterId, mobName) => {
     findCharacter(world, characterId)?.addNpcKill(mobName);

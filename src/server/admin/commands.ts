@@ -3,7 +3,7 @@ import { ITEM_RARITIES, ItemBuilder, randomNumber, type ItemRarity } from "@/con
 import type { CommandContext } from "@/server/net/command-context";
 import { CHAT_COMMANDS } from "@/network";
 import { spawnLoot } from "../loot-adapter";
-import { growActivePet } from "../pet-growth";
+import { givePetExp } from "../pet-growth";
 import { DROP_USAGE, parseDropArgs } from "./drop-args";
 import { isInRoom } from "@/server/player-room";
 import type { Cheat } from "./cheat";
@@ -99,8 +99,8 @@ function execute(ctx: CommandContext, command: string[]) {
         return cmdErr("Usage: /ding <experience> — positive integer XP to grant.");
       }
       const didLevel = player.assignExp(exp);
-      /* Its pet out with it grows by the same, as from a kill */
-      growActivePet(world, player, exp);
+      /* Its pet out with it gets the same */
+      givePetExp(world, player, exp);
       broadcastLeveled(world, player.roomName, [player], didLevel ? [player.id] : []);
       return cmdInfo(`Gained ${exp} experience.`);
     }

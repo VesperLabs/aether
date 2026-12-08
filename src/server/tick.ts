@@ -21,6 +21,7 @@ import { expireSpells } from "./spell-adapter";
 import { countRoomClients, getRoomIndex, indexRooms } from "./room-index";
 import { keepOwnedNear } from "./owned-npcs";
 import { loseDeadPets } from "./pets";
+import { callSummons } from "./npc-summons";
 import { endTickTimer, startTickTimer } from "./tick-health";
 import { announceSeason } from "./season-announce";
 import { announceWeather } from "./weather-announce";
@@ -192,6 +193,7 @@ export const serverSystems: Array<System<ServerWorld>> = [
   moveSpells,
   keepOwnedNear,
   loseDeadPets,
+  callSummons,
   indexRooms,
   separateNpcs,
   keepActorsToTheirTimes,

@@ -16,7 +16,7 @@ export const actors3 = {
     behaviors: { fight: { fleeBelow: 0.25 } },
     flavor:
       "A masked bandit of the grassland. It raids packs and campfires, and it will fight you for your snacks.",
-    baseStats: { level: 3 },
+    baseStats: { level: 4 },
     biome: "forest",
     drops: [
       { item: "grapes", chance: 4 },
@@ -61,7 +61,7 @@ export const actors3 = {
     profile: { race: "bee", userName: "Hornet" },
     flavor:
       "Fat, angry and fast. You'll hear the buzzing long before you see it, and by then it's already too late.",
-    baseStats: { level: 4, walkSpeed: 10 },
+    baseStats: { level: 5, walkSpeed: 10 },
     biome: "forest",
     drops: [{ item: "smallHpPotion", chance: 10 }],
   },
@@ -82,7 +82,7 @@ export const actors3 = {
     flavor:
       "A giant hornet that rules the skies over the peaks. Its wings are prized by hunters, if they survive.",
     behaviors: { fight: { starts: "onSight" } },
-    baseStats: { level: 6, walkSpeed: 20 },
+    baseStats: { level: 7, walkSpeed: 20 },
     biome: "plains",
   },
   spider: {
@@ -91,7 +91,7 @@ export const actors3 = {
     flavor:
       "Eight legs, too many eyes and a taste for the unwary. It waits in the dark corners of the mine for prey.",
     behaviors: { fight: { starts: "onSight" } },
-    baseStats: { level: 5 },
+    baseStats: { level: 10 },
     biome: "cave",
     drops: [
       { item: "spiderMeat", chance: 3 },
@@ -104,7 +104,7 @@ export const actors3 = {
     flavor:
       "It squeaks in the dark, circles once, then comes straight for your neck. Rarely alone in the mine.",
     behaviors: { fight: { starts: "onSight" } },
-    baseStats: { level: 5 },
+    baseStats: { level: 11 },
     biome: "cave",
     drops: [
       { item: "batMeat", chance: 3 },
@@ -116,8 +116,9 @@ export const actors3 = {
     profile: { race: "spider", tint: "0xFF33CC", scale: 2, userName: "Hogan" },
     flavor:
       "A monstrous pink spider. The webs around its lair are thick as rope and full of the last adventurers.",
-    behaviors: { fight: { starts: "onSight" } },
-    baseStats: { level: 7 },
+    boss: true,
+    behaviors: { fight: { starts: "onSight" }, summon: { actor: "spider" } },
+    baseStats: { level: 13 },
     biome: "cave",
     drops: [
       { item: "spiderMeat", chance: 2 },
@@ -130,7 +131,7 @@ export const actors3 = {
     flavor:
       "The graveyard doesn't keep its dead for long. They wander slow and stubborn, and they never sleep.",
     behaviors: { fight: { starts: "onSight" } },
-    baseStats: { level: 6 },
+    baseStats: { level: 14 },
     biome: "graveyard",
     drops: [
       { item: "mediumHpPotion", chance: 10 },
@@ -143,7 +144,7 @@ export const actors3 = {
     flavor:
       "A restless spirit that drifts through walls and steals the warmth from anyone foolish enough to linger.",
     behaviors: { fight: { starts: "onSight" } },
-    baseStats: { level: 7 },
+    baseStats: { level: 16 },
     biome: "graveyard",
     drops: [
       { item: "mediumHpPotion", chance: 10 },
@@ -155,8 +156,9 @@ export const actors3 = {
     profile: { race: "abomination", tint: "0x88FF88", userName: "Chonks" },
     flavor:
       "A lumbering abomination stitched from something better left buried. Slow, but it hits like a cart.",
-    behaviors: { fight: { starts: "onSight" } },
-    baseStats: { level: 10 },
+    boss: true,
+    behaviors: { fight: { starts: "onSight" }, summon: { actor: "zombie" } },
+    baseStats: { level: 20 },
     biome: "graveyard",
     drops: [
       { item: "mediumHpPotion", chance: 10 },
@@ -178,7 +180,7 @@ export const actors3 = {
     flavor:
       "One of the river folk. They turned hostile when the valley fell, and now they guard what's left of it.",
     behaviors: { fight: { starts: "onSight", keepAway: true } },
-    baseStats: { level: 8, waterResistance: 50 },
+    baseStats: { level: 19, waterResistance: 50 },
     biome: "waterway",
     abilities: { "1": "fireball" },
     drops: [{ item: "shell", chance: 3 }],
@@ -188,9 +190,10 @@ export const actors3 = {
     profile: { race: "wyrm", userName: "Wyrm", scale: 1 },
     flavor:
       "The great serpent of the aqueducts. Its scales are worth a fortune, if you can live long enough to take one.",
+    boss: true,
     behaviors: { fight: { starts: "onSight" } },
     /* Its fireballs cost 12 mp: enough for six or so before it has to bite */
-    baseStats: { level: 11, minFireDamage: 1, maxFireDamage: 2, fireResistance: 50, maxMp: 25 },
+    baseStats: { level: 24, minFireDamage: 1, maxFireDamage: 2, fireResistance: 50, maxMp: 25 },
     biome: "waterway",
     materials: [{ line: "hide", chance: 8 }],
     abilities: { "1": "fireball3" },
@@ -211,8 +214,9 @@ export const actors3 = {
     profile: { race: "earthElemental", userName: "Earth Elemental" },
     flavor:
       "Living stone, woken deep in the mine. It moves slowly and hits like a falling ceiling.",
+    boss: true,
     baseStats: {
-      level: 12,
+      level: 16,
       minEarthDamage: 1,
       maxEarthDamage: 2,
       earthResistance: 50,
@@ -231,10 +235,10 @@ export const actors3 = {
     charClass: "rogue",
     profile: { race: "orchid", userName: "Big Momma", scale: 3, tint: "0x8888FF" },
     flavor: "The mother of all killer plants. Every orchid in the valley sprouted from her roots.",
-    behaviors: { fight: { starts: "onSight" } },
+    boss: true,
+    behaviors: { fight: { starts: "onSight" }, summon: { actor: "orchid", max: 2 } },
     baseStats: {
-      level: 13,
-      maxHp: 300,
+      level: 12,
       walkSpeed: 10,
       earthResistance: 50,
       fireResistance: -15,
@@ -251,7 +255,7 @@ export const actors3 = {
     flavor:
       "Grey wolves hunt in packs across the peaks. Where you see one, the rest are already circling.",
     behaviors: { fight: { starts: "onSight" } },
-    baseStats: { level: 10, walkSpeed: 20 },
+    baseStats: { level: 26, walkSpeed: 20 },
     biome: "mountain",
     drops: [{ item: "wolfPelt", chance: 2 }],
   },
@@ -260,8 +264,9 @@ export const actors3 = {
     profile: { race: "wolf", userName: "White Fang", scale: 1.5 },
     flavor:
       "The leader of the peak wolves. Bigger and faster than the rest, and never alone for long.",
-    behaviors: { fight: { starts: "onSight" } },
-    baseStats: { level: 12, maxHp: 300, walkSpeed: 20 },
+    boss: true,
+    behaviors: { fight: { starts: "onSight" }, summon: { actor: "wolf", max: 2 } },
+    baseStats: { level: 34, walkSpeed: 20 },
     biome: "mountain",
     abilities: { "1": "stealth", "2": "tackle" },
     drops: [{ item: "wolfPelt", chance: 2 }],
@@ -271,7 +276,7 @@ export const actors3 = {
     profile: { race: "bear", userName: "Bear", tint: "0xAA7744" },
     flavor: "A huge brown bear that wanders the forest edge. Never get between it and a beehive.",
     behaviors: { fight: { starts: "onSight" } },
-    baseStats: { level: 11, walkSpeed: 10 },
+    baseStats: { level: 28, walkSpeed: 10 },
     biome: "mountain",
     drops: [{ item: "bearSteak", chance: 3 }],
   },
@@ -281,7 +286,7 @@ export const actors3 = {
     flavor:
       "A crab from the frozen shore. Its claws are cold enough to burn, and its shell turns most blades.",
     behaviors: { fight: { keepAway: true } },
-    baseStats: { level: 9, waterResistance: 50 },
+    baseStats: { level: 23, waterResistance: 50 },
     biome: "mountain",
     abilities: { "1": "waterball", "2": "guard" },
     drops: [{ item: "iceCrabShell" }, { item: "iceCrabClaw", chance: 3 }],

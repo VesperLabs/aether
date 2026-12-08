@@ -8,10 +8,14 @@ describe("slow buffs", () => {
     expect(slowsWalking("no-such-buff")).toBe(false);
   });
 
-  it("drops stealth only out of a fight, while it has somewhere to be", () => {
+  it("drops stealth only out of a fight, far behind a player who isn't sneaking", () => {
     const buffs = [{ name: "brute" }, { name: "stealth" }];
     expect(slowBuffToDrop({ buffs, isOnTheMove: true, inFight: false })).toBe("stealth");
     expect(slowBuffToDrop({ buffs, isOnTheMove: false, inFight: false })).toBeUndefined();
     expect(slowBuffToDrop({ buffs, isOnTheMove: true, inFight: true })).toBeUndefined();
+    /* Its player sneaks too: it keeps sneaking after them */
+    expect(
+      slowBuffToDrop({ buffs, isOnTheMove: true, leadSneaking: true, inFight: false }),
+    ).toBeUndefined();
   });
 });

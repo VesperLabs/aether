@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getCatchChance, isCatchable, rollCatch } from "./rules";
+import { getCatchChance, isCatchable, isWithinCatchLevel, rollCatch } from "./rules";
 
 describe("getCatchChance", () => {
   it("is each ball's catch chance: 25% up to a Master Ball that always catches", () => {
@@ -28,5 +28,14 @@ describe("isCatchable", () => {
     expect(isCatchable({ isPlayer: false, ownerId: "p1" })).toBe(false);
     expect(isCatchable({ isPlayer: false, isDead: true })).toBe(false);
     expect(isCatchable({ isPlayer: false, catchable: false })).toBe(false);
+    expect(isCatchable({ isPlayer: false, boss: true })).toBe(false);
+  });
+});
+
+describe("isWithinCatchLevel", () => {
+  it("catches mobs at the thrower's level or below, never above", () => {
+    expect(isWithinCatchLevel(5, 5)).toBe(true);
+    expect(isWithinCatchLevel(3, 5)).toBe(true);
+    expect(isWithinCatchLevel(6, 5)).toBe(false);
   });
 });

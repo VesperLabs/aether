@@ -54,8 +54,8 @@ describe("an NPC's spell choice", () => {
     expect(slot).toBeUndefined();
   });
 
-  it("buffs itself as soon as a fight is on, and not again while the buff lasts", () => {
-    const choose = (buffs: { name: string }[], target: { x: number; y: number } | null) =>
+  it("buffs itself now and then while idle, never mid-fight nor while the buff lasts", () => {
+    const choose = (buffs: { name: string }[], target: { x: number; y: number } | null, roll = 0) =>
       findSuitableAbility(
         {
           self: { x: 0, y: 0 },
@@ -65,15 +65,16 @@ describe("an NPC's spell choice", () => {
           lastCast: {},
           now: 100_000,
         },
-        () => 0.99,
+        () => roll,
       ).abilitySlot;
-    expect(choose([], { x: 60, y: 0 })).toBe("1");
-    expect(choose([{ name: "brute" }], { x: 60, y: 0 })).toBeUndefined();
-    /* Out of a fight only now and then (this roll misses) */
-    expect(choose([], null)).toBeUndefined();
+    expect(choose([], null)).toBe("1");
+    expect(choose([{ name: "brute" }], null)).toBeUndefined();
+    expect(choose([], { x: 60, y: 0 })).toBeUndefined();
+    /* Only now and then (this roll misses) */
+    expect(choose([], null, 0.99)).toBeUndefined();
   });
 
-  it("puts on no stealth out of a fight unless its player sneaks, but may in one", () => {
+  it("puts on no stealth unless its player sneaks, nor in a fight", () => {
     const choose = (isOnTheMove: boolean, target: { x: number; y: number } | null) =>
       findSuitableAbility(
         {
@@ -89,7 +90,7 @@ describe("an NPC's spell choice", () => {
       ).abilitySlot;
     expect(choose(false, null)).toBeUndefined();
     expect(choose(true, null)).toBeUndefined();
-    expect(choose(true, { x: 60, y: 0 })).toBe("1");
+    expect(choose(false, { x: 60, y: 0 })).toBeUndefined();
   });
 
   it("goes into stealth with its sneaking player, not on a whim", () => {

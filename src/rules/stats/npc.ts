@@ -14,14 +14,24 @@ export interface NpcStatsInput {
   charClass?: string;
   /** Takes a new player's stats for its class and level, not a monster's. */
   playerLike?: boolean;
+  /** A boss: `BOSS_HP_MULTIPLIER` times a monster's hp. */
+  boss?: boolean;
 }
+
+/** How many times a plain monster's hp a boss of its level has. */
+const BOSS_HP_MULTIPLIER = 5;
 
 /**
  * An NPC's base stats: the class's stats for its level, tuned for monsters (no starting HP or MP,
  * a little more damage, slower walking, and attributes that grow faster with level), plus the
  * NPC's own overrides added on top.
  */
-export function npcBaseStats({ baseStats = {}, charClass, playerLike }: NpcStatsInput): StatBag {
+export function npcBaseStats({
+  baseStats = {},
+  charClass,
+  playerLike,
+  boss,
+}: NpcStatsInput): StatBag {
   const level = baseStats.level ?? 1;
   const classStats = getBaseStats({ level, charClass });
   if (playerLike) {
@@ -32,7 +42,9 @@ export function npcBaseStats({ baseStats = {}, charClass, playerLike }: NpcStats
   const { level: _level, ...tuned } = {
     ...classStats,
     // vitality still adds HP, so this lands the total on the monster curve
-    maxHp: monsterHealth(level) - classStats.vitality * HP_PER_VITALITY,
+    maxHp:
+      monsterHealth(level) * (boss ? BOSS_HP_MULTIPLIER : 1) -
+      classStats.vitality * HP_PER_VITALITY,
     maxMp: 0,
     // claws and teeth: a natural weapon, harder than a fist, added on top of them
     minDamage:

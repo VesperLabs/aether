@@ -106,6 +106,20 @@ interface TravelOptions {
   readonly stay?: number;
 }
 
+interface SummonOptions {
+  /** The actor it calls in (a boss's brood): they appear beside it and fight with it. */
+  readonly actor: string;
+  /** At most this many of them alive at once. Default: `DEFAULT_SUMMON_MAX`. */
+  readonly max?: number;
+  /** How long between calls, ms. Default: `DEFAULT_SUMMON_EVERY`. */
+  readonly every?: number;
+}
+
+/** How many summons a summoner keeps up unless its `summon` says otherwise. */
+export const DEFAULT_SUMMON_MAX = 3;
+/** How long a summoner waits between calls unless its `summon` says otherwise, ms. */
+export const DEFAULT_SUMMON_EVERY = 8_000;
+
 /** How long a traveller stays in a map unless its `travel` says otherwise, ms. */
 export const DEFAULT_TRAVEL_STAY = 60_000;
 
@@ -146,6 +160,11 @@ export interface BehaviorOptions {
   trade: TradeOptions;
   /** Walks through doors from map to map along its route. */
   travel: TravelOptions;
+  /**
+   * In a fight, calls in helpers of `actor` beside it, up to `max` alive at once. They follow it
+   * and fight its foes, never respawn, and vanish when it dies or gives up the fight.
+   */
+  summon: SummonOptions;
   /** Says what it's doing over its head as it does it, with an icon: `&coin buying` at a shop. */
   narrate: Record<string, never>;
 }

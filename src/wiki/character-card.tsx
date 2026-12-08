@@ -1,7 +1,7 @@
 import { getBody, type ActorDefinition } from "@/content";
 import { Box, Flex, Text } from "@/ui";
 import { CARD_COLORS, CharacterFace, MobFace, keeperCharacter, raceAsset } from "./card-pool";
-import { DropsSection, OptInTags, TemperTag } from "./combat-sections";
+import { BossTag, DropsSection, OptInTags, TemperTag } from "./combat-sections";
 import { AbilitiesSection, StatsSection } from "./stat-sections";
 import { TradeSections } from "./trade-sections";
 import { WalkOnHover } from "./walk-on-hover";
@@ -43,6 +43,7 @@ export const CharacterCard = ({ actor, art }: { actor: ActorDefinition; art: Act
         </Text>
         <Text as="p" sx={{ color: CARD_COLORS.character, fontSize: 1, fontWeight: 600, m: 0 }}>
           Level {actor.baseStats?.level ?? 1} {actor.charClass}
+          <BossTag actor={actor} />
           <TemperTag actor={actor} />
           <OptInTags actor={actor} />
         </Text>

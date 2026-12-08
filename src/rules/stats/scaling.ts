@@ -2,6 +2,14 @@
 
 /** HP each point of vitality adds, on top of the starting `maxHp`. */
 export const HP_PER_VITALITY = 7;
+/** Every rest tick heals `regenHp` percent of max HP; everyone starts with this much. Food adds more. */
+export const BASE_REGEN_HP = 3;
+/** Every second, `regenMp` percent of max MP comes back; everyone starts with this much. */
+export const BASE_REGEN_MP = 1;
+/** Intelligence points for each extra 1% of `regenMp`. */
+export const REGEN_MP_PER_INTELLIGENCE = 20;
+/** Vitality points for each extra 1% of `regenHp`. */
+export const REGEN_HP_PER_VITALITY = 20;
 /** Percent more weapon damage per point of the weapon's attribute: strength, or dexterity for ranged. */
 export const WEAPON_DAMAGE_PER_ATTRIBUTE = 1;
 /** Walk speed each point of dexterity adds. */

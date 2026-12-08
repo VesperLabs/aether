@@ -35,12 +35,22 @@ export const TemperTag = ({ actor }: { actor: ActorDefinition }) => {
   );
 };
 
+/** "· boss" after a boss's level line, in the orange its name has in the game. */
+export const BossTag = ({ actor }: { actor: ActorDefinition }) =>
+  actor.boss ? (
+    <Box as="span" sx={{ color: "#c2410c", fontWeight: 700 }}>
+      {" "}
+      · boss
+    </Box>
+  ) : null;
+
 /** The opt-in behaviors, in the words the level line uses. */
 const OPT_IN_TAGS = [
   ["grow", "grows"],
   ["loot", "loots"],
   ["trade", "trades"],
   ["travel", "travels"],
+  ["summon", "summons"],
 ] as const;
 
 /** "· loots · travels" after the level line, for actors that opt into more than fighting. */

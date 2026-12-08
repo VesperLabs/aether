@@ -1,11 +1,4 @@
-export {
-  buffHealPerTick,
-  catchUpRegen,
-  REST_HEAL_PERCENT,
-  REST_TICK_MS,
-  restHealPerTick,
-  runRegen,
-} from "./regen";
+export { buffHealPerTick, catchUpRegen, restHealPerTick, runRegen } from "./regen";
 export type { RegenTimers } from "./regen";
 export {
   addBuffBonuses,

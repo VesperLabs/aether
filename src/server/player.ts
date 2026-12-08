@@ -1,3 +1,4 @@
+import { activePetExp } from "./pet-growth";
 import { dropDeathGold } from "./death-gold";
 import { broadcastLeveled } from "@/server/net/room-broadcast";
 import type { AbilityDetails, AbilitySlot } from "@/rules/spells";
@@ -172,6 +173,14 @@ export class Player extends ServerCharacter {
       roomName,
       npcKills,
     );
+    /* Each pet's share pops up over it, worked out before it grows from these very kills */
+    for (const member of recipients) {
+      for (const kill of kills) {
+        const pet = activePetExp(world, member, kill);
+        if (pet)
+          hitList.push({ type: "exp", amount: pet.amount, from: kill.mobId, to: pet.npc.id });
+      }
+    }
     /* Stats (experience) reacts to this and awards exp and kill credit to the recipients. */
     for (const kill of kills) world.events.emit("mobKilled", kill);
     recipients.forEach((member, i) => {

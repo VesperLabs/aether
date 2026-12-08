@@ -57,9 +57,9 @@ describe("map areas", () => {
   });
 
   it("takes each area's levels from the mobs that spawn in it", () => {
-    expect(areaAt(areas, 10, 10).levels).toEqual([1, 3]);
-    expect(areaAt(areas, 60, 60).levels).toEqual([13, 13]);
-    expect(areaAt(areas, 400, 10).levels).toEqual([10, 10]);
+    expect(areaAt(areas, 10, 10).levels).toEqual([1, 4]);
+    expect(areaAt(areas, 60, 60).levels).toEqual([12, 12]);
+    expect(areaAt(areas, 400, 10).levels).toEqual([26, 26]);
     expect(areaAt(areas, 210, 210).levels).toBeUndefined();
   });
 

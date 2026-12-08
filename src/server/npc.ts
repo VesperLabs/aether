@@ -118,8 +118,8 @@ export class Npc extends Character {
   public behaviors?: ActorBehaviors;
   public habitat?: Habitat; // unset walks on land
   public actorHabitat?: Habitat; // its actor's, over its body's
-  /** Content name of the NPC it follows, from a `leader` map property. */
-  public leaderName?: string;
+  /** A boss (its actor's `boss`): far tougher, never caught, marked out on screen. */
+  public boss: boolean;
   declare name: string;
   /** Always set: an NPC is always in some room, travellers in whichever they walked into. */
   declare room: RoomData;
@@ -136,6 +136,7 @@ export class Npc extends Character {
     /* Actors without a `drops` part drop nothing of their own. */
     this.drops = args?.drops as Array<Drop>;
     this.playerLike = !!args.playerLike;
+    this.boss = !!(args as { boss?: boolean }).boss;
     this.equipment = buildEquipment(world.dice, equipment);
     this.abilities = buildEquipment(world.dice, abilities);
     this.talkingIds = [];
@@ -144,8 +145,6 @@ export class Npc extends Character {
     this.shopEntries = args.shop;
     this.talks = !!args.dialogues;
     this.rng = createRng(seedFromString(String(this.id ?? this.name)));
-    /* Followers are picked per spawn: a `leader` map property makes this one follow. */
-    this.leaderName = (this.state as { leader?: string }).leader;
     this.behaviors = args.behaviors;
     checkBehaviorNeeds(this.name, this.behaviors);
     /* Shown in the party screen to invite, as a player is */
@@ -169,7 +168,7 @@ export class Npc extends Character {
     const { ownerId } = this.state;
     return ownerId ? this.world.players[ownerId] : undefined;
   }
-  /** Who it follows: its owner, or its pack leader. */
+  /** Who it follows: its owner, party lead or summoner. */
   findLeader(): Point | null {
     return findLeader(this);
   }
@@ -286,6 +285,7 @@ export class Npc extends Character {
     const slowBuff = slowBuffToDrop({
       buffs: this.buffs,
       isOnTheMove: input.isOnTheMove,
+      leadSneaking: input.leadSneaking,
       inFight: !!this.state.lockedPlayerId,
     });
     if (slowBuff) this.expireBuff(slowBuff);
@@ -306,6 +306,7 @@ export class Npc extends Character {
     if (decision.resetAttackTimer) state.lastAttack = this.world.now();
     if (state.lockedPlayerId !== decision.lockedPlayerId) {
       state.lockedPlayerId = decision.lockedPlayerId;
+      this.announceTarget(decision.lockedPlayerId);
     }
 
     const targetPlayer = findCharacter(world, decision.targetPlayerId);
@@ -362,11 +363,17 @@ export class Npc extends Character {
   }
   setLockedPlayerId(id: string | null | undefined) {
     // If they are switching targets
-    if (this.state.lockedPlayerId !== id && id) {
+    const isNewTarget = this.state.lockedPlayerId !== id && !!id;
+    if (isNewTarget) {
       this.state.lastAttack = this.world.now();
       this.state.npcAttackReady = false;
     }
     this.state.lockedPlayerId = id;
+    if (isNewTarget) this.announceTarget(id);
+  }
+  /** Tells the world it set its sights on `targetId`, so their helpers join in. */
+  private announceTarget(targetId: string | null | undefined) {
+    if (targetId) this.world.events.emit("npcTargeted", { npcId: this.id, targetId });
   }
   doHit(...[ids, abilitySlot, hand, ability, shot]: Parameters<ServerCharacter["doHit"]>) {
     applyNpcHits(this, ids, { abilitySlot, hand, ability, shot });

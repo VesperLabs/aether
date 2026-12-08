@@ -120,7 +120,8 @@ export function createSpriteLayers(player: Player) {
 /** Tints and shows or hides the layers to match the character profile and visible equipment. */
 export function applyAppearance(player: Player) {
   const { profile, visibleEquipment } = player || {};
-  const isBoss = profile?.scale > 1;
+  /* A big body leaves a big corpse; size, not rank (a boss is `player.boss`) */
+  const isBig = profile?.scale > 1;
   /* Clears a hit flash, including the solid white fill mode */
   player.doFlashAnimation(0xffffff);
   if (profile?.userName) {
@@ -146,8 +147,8 @@ export function applyAppearance(player: Player) {
     layer.setScale(scale);
   }
   placeShadow(player);
-  player.corpse.setScale(isBoss ? profile?.scale / 2 : 1);
-  player.corpse.setTint(isBoss ? 0xaa88aa : 0xcc9966);
+  player.corpse.setScale(isBig ? profile?.scale / 2 : 1);
+  player.corpse.setTint(isBig ? 0xaa88aa : 0xcc9966);
   player.skin.setTint(toTint(profile?.tint || "0xFFFFFF"));
   player.chest.setTint(toTint(profile?.tint || "0xFFFFFF"));
   player.hair.setTint(toTint(profile?.hair?.tint || "0xFFFFFF"));

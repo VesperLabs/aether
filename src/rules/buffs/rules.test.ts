@@ -48,7 +48,7 @@ describe("createBuff", () => {
       duration: 4000,
       stats: { walkSpeed: -25 },
     });
-    expect(createBuff({ name: "protein", level: 2, now: NOW })?.stats?.restHealPercent).toBe(6);
+    expect(createBuff({ name: "protein", level: 2, now: NOW })?.stats?.regenHp).toBe(6);
     expect(createBuff({ name: "poison", level: 3, now: NOW })?.duration).toBe(6000);
   });
   it("makes regeneration stronger with the caster's spell power", () => {
@@ -172,6 +172,7 @@ describe("runRegen", () => {
   it("regenerates mp on its own", () => {
     const result = run();
     expect(result.flags).toMatchObject({ doMpRegen: true, doHpRegen: false });
+    /* 1% of 3 max mp, rounded up */
     expect(result.stats).toEqual({ mp: 2 });
     expect(result.timers).toEqual({ lastMpRegen: NOW });
   });
@@ -179,16 +180,17 @@ describe("runRegen", () => {
     expect(run({ timers: timers(500) }).flags.doMpRegen).toBe(false);
   });
   it("regenerates hp while resting, and from a regeneration buff", () => {
-    expect(run({ buffs: [{ name: "rest" }] }).stats.hp).toBe(8);
+    expect(run({ buffs: [{ name: "rest" }], stats: { ...stats, maxHp: 100 } }).stats.hp).toBe(7);
     const both = run({
       buffs: [{ name: "rest" }, { name: "regeneration", stats: { healHp: 1 } }],
+      stats: { ...stats, maxHp: 100 },
     });
-    expect(both.stats.hp).toBe(9);
+    expect(both.stats.hp).toBe(8);
     expect(both.flags).toMatchObject({ doHpRegen: true, doHpBuffRegen: true });
   });
-  it("heals more per rest tick with food", () => {
-    const fed = { ...stats, maxHp: 100, hp: 10, restHealPercent: 6 };
-    expect(run({ buffs: [{ name: "rest" }], stats: fed }).stats.hp).toBe(10 + 2 + 14);
+  it("heals regenHp percent of max hp per rest tick, more with food", () => {
+    const fed = { ...stats, maxHp: 100, hp: 10, regenHp: 2 + 6 };
+    expect(run({ buffs: [{ name: "rest" }], stats: fed }).stats.hp).toBe(10 + 8);
   });
   it("regeneration heals in combat, without the rest tick", () => {
     const buff = { name: "regeneration", stats: { healPercent: 1, healHp: 2 } };
