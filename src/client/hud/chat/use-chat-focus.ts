@@ -4,24 +4,19 @@ import { choosePadField } from "@/client/input/pad-keyboard-events";
 
 /** Where the chat box's focus goes while chat is open. `inputBox` holds its input. */
 export function useChatFocus(tabChat: boolean, inputBox: RefObject<HTMLElement | null>) {
-  /* Phaser cancels presses on the canvas, so clicking the game never blurs the input and the
-   * hero ignores keys. Blur it by hand; Enter puts you back in the box while chat stays open. */
+  /* Clicking the game blurs the input (`blurFieldsOnGamePress`); Enter puts you back in the box
+   * while chat stays open. */
   useEffect(() => {
     if (!tabChat) return;
     const input = () => inputBox.current?.querySelector("input");
-    const onPointerDown = (e: PointerEvent) => {
-      if (e.target instanceof HTMLCanvasElement) input()?.blur();
-    };
     const onKeyDown = (e: KeyboardEvent) => {
       const box = input();
       if (e.key !== "Enter" || !box || document.activeElement === box) return;
       e.preventDefault();
       box.focus();
     };
-    window.addEventListener("pointerdown", onPointerDown, true);
     window.addEventListener("keydown", onKeyDown);
     return () => {
-      window.removeEventListener("pointerdown", onPointerDown, true);
       window.removeEventListener("keydown", onKeyDown);
     };
   }, [tabChat, inputBox]);
