@@ -1,6 +1,6 @@
 import { LEADER_IDLE_MS } from "@/rules/npc-behavior";
 import type { Npc } from "./npc";
-import { partyLeadOf } from "./npc-party-members";
+import { followedPlayerOf, partyLeadOf } from "./npc-party-members";
 
 /*
  * Whether the player a party adventurer goes with has stood still a while. Then it may mill about
@@ -15,9 +15,9 @@ const PARTY_ERRAND_RANGE = 320;
 /** Where its player last stood, and since when. */
 const stands = new WeakMap<Npc, { x: number; y: number; since: number }>();
 
-/** Whether the player this party adventurer goes with has stood still for `LEADER_IDLE_MS`. */
+/** Whether the player this party adventurer (or pet) goes with has stood still for `LEADER_IDLE_MS`. */
 export function isPartyLeadIdle(npc: Npc): boolean {
-  const lead = partyLeadOf(npc);
+  const lead = followedPlayerOf(npc);
   if (!lead || lead.roomName !== npc.room?.name) return false;
   const now = npc.world.now();
   const stand = stands.get(npc);

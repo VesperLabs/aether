@@ -30,6 +30,7 @@ import type { Crosshair } from "@/client/input/crosshair";
 import { playPoisonTick } from "./poison-bubbles";
 import { playBleedTick } from "./blood-drops";
 import { playBurnTick } from "./burn-flames";
+import { updateUserName } from "./player-name";
 import { checkIsFlash, drawFrame, hackFrameRates, updateCurrentSpeed } from "./player-animation";
 const BLANK_TEXTURE = "human-blank";
 
@@ -225,12 +226,7 @@ export class Player extends Character {
     createSpriteLayers(this);
   }
   updateUserName() {
-    const { profile, scene, stats } = this || {};
-    const mainScene = scene.scene.manager.getScene("SceneMain") as SceneMain;
-    const level = mainScene?.userSettings?.charLevels ? ` lv. ${stats.level}` : "";
-    this.userName.setText(`${profile?.userName}${level}`);
-    this.userName.setX(-this.userName.width / 2);
-    this.userName.setTint(toTint(profile?.userNameTint));
+    updateUserName(this);
   }
   drawCharacterFromUserData() {
     applyAppearance(this);

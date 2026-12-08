@@ -24,6 +24,14 @@ export function partyLeadOf(npc: Npc): Player | undefined {
 }
 
 /**
+ * The player an NPC keeps pace with: a pet or follower's owner, a party adventurer's lead. It
+ * sneaks when they sneak and mills about when they stand still.
+ */
+export function followedPlayerOf(npc: Npc): Player | undefined {
+  return npc.owner() ?? partyLeadOf(npc);
+}
+
+/**
  * Whether a party adventurer is cut off from the player it goes with: they are in another room, or
  * in this one but somewhere it can't walk to (through a door inside the map, as in the mine). Then
  * it heads after them through doors (`senseDoor`) rather than follow.

@@ -84,9 +84,9 @@ const DEFAULT_KEYBOARD: KeyboardBindings = {
   abilities: ["V", null],
   stats: ["C", null],
   quests: ["Y", null],
-  social: ["P", null],
+  social: ["Z", null],
   profile: ["G", null],
-  pets: ["Z", null],
+  pets: ["P", null],
   minimap: ["M", null],
 };
 

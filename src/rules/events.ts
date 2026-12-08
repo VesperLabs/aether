@@ -33,6 +33,15 @@ interface CharacterDamagedEvent {
   amount: number;
 }
 
+/**
+ * A character went for a foe: a swing, shot or spell reached them, hit or not (missed, blocked,
+ * dodged, or for nothing). A player's and a party member's helpers join in on it.
+ */
+interface CharacterStruckEvent {
+  victimId: string;
+  attackerId: string;
+}
+
 /** A buff ran out on its own (not dispelled, not on death). Its `onExpire` hook runs from this. */
 interface BuffExpiredEvent {
   name: string;
@@ -171,6 +180,7 @@ interface PlayerKnockedBackEvent {
 export interface GameEvents {
   mobKilled: MobKilledEvent;
   characterDamaged: CharacterDamagedEvent;
+  characterStruck: CharacterStruckEvent;
   characterAttacked: CharacterAttackedEvent;
   characterCast: CharacterCastEvent;
   characterCastStarted: CharacterCastStartedEvent;
