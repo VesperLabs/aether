@@ -247,6 +247,19 @@ describe("adventurers in a party", () => {
     socket.disconnect();
   });
 
+  it("killed in a room its party then leaves, it still respawns where it spawned", async () => {
+    const { socket, player, adventurer } = await partyWithAdventurer();
+    goThroughDoor(player);
+    const diedIn = player.roomName;
+    moveCharacterToRoom(adventurer, diedIn, { x: player.x, y: player.y });
+    adventurer.setDead();
+    goThroughDoor(player);
+    await server.respawn(socket, adventurer);
+    expect(adventurer.state.isDead).toBe(false);
+    expect(adventurer.room.name).not.toBe(diedIn);
+    socket.disconnect();
+  });
+
   it("picks no fights of its own, only its party's", async () => {
     const { socket, adventurer } = await partyWithAdventurer();
     expect(adventurer.behaviors.fight.starts).toBe("whenHit");

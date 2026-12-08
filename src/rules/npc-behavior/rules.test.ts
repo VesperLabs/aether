@@ -150,30 +150,23 @@ describe("abilities", () => {
 
   it("casts an attack spell when the target is inside its range band", () => {
     const near = { x: 80, y: 0 };
-    expect(findSuitableAbility({ ...base, target: near }, never).abilitySlot).toBe("1");
+    expect(findSuitableAbility({ ...base, target: near }).abilitySlot).toBe("1");
     // too close (min 50) and too far: a fireball only flies 120, so not from 110 away
-    expect(findSuitableAbility({ ...base, target: { x: 40, y: 0 } }, never).abilitySlot).toBe(
-      undefined,
-    );
-    expect(findSuitableAbility({ ...base, target: { x: 110, y: 0 } }, never).abilitySlot).toBe(
-      undefined,
-    );
+    expect(findSuitableAbility({ ...base, target: { x: 40, y: 0 } }).abilitySlot).toBe(undefined);
+    expect(findSuitableAbility({ ...base, target: { x: 110, y: 0 } }).abilitySlot).toBe(undefined);
   });
 
-  it("buffs itself on a 1% roll, and only without the buff already", () => {
+  it("buffs itself at once, and only without the buff already", () => {
     const aura = { ...base, abilities: { 1: { base: "haste" } } };
-    expect(findSuitableAbility(aura, never).abilitySlot).toBeUndefined();
-    expect(findSuitableAbility(aura, always).abilitySlot).toBe("1");
+    expect(findSuitableAbility(aura).abilitySlot).toBe("1");
     expect(
-      findSuitableAbility({ ...aura, buffs: [{ name: "haste" }] }, always).abilitySlot,
+      findSuitableAbility({ ...aura, buffs: [{ name: "haste" }] }).abilitySlot,
     ).toBeUndefined();
   });
 
   it("skips spells that are on cooldown", () => {
     const cooling = { ...base, lastCast: { global: NOW - 10_000, fireball: NOW - 100 } };
-    expect(findSuitableAbility({ ...cooling, target: { x: 100, y: 0 } }, never).ability).toBe(
-      undefined,
-    );
+    expect(findSuitableAbility({ ...cooling, target: { x: 100, y: 0 } }).ability).toBe(undefined);
   });
 });
 

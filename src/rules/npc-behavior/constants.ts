@@ -12,8 +12,6 @@ export const NPC_TALK_RANGE = 80;
 export const NPC_TALK_LATENCY_TOLERANCE = 40;
 /** Wandering is slower than walking. */
 export const NPC_WANDER_SPEED_DIVISOR = 2.5;
-/** Chance per tick that an idle NPC decides to cast a buff on itself. */
-export const NPC_BUFF_CAST_PROBABILITY = 0.01;
 /** Time without combat after which a locked NPC is considered to have lost aggro. */
 export const NPC_LOSE_AGGRO_MS = 5000;
 /** Share of its threat an NPC forgets each second. */

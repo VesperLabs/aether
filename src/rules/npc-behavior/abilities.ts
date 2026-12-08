@@ -3,7 +3,6 @@ import { hasBuff, type ActiveBuff } from "@/rules/buffs";
 import { canAffordCosts, getAbilityCosts } from "@/rules/combat";
 import { isRollSpell } from "@/rules/movement";
 import { checkCastReady, type LastCast } from "@/rules/spells";
-import { NPC_BUFF_CAST_PROBABILITY } from "./constants";
 import type { Body } from "./range";
 import { getSpellBand, isInBand, type ShotBand, type SpellBodies } from "./reach";
 import { slowsWalking, type FollowPace } from "./slow-buffs";
@@ -84,27 +83,20 @@ function canAfford(input: AbilityChoiceInput, spell: NpcAbility | null | undefin
   return canAffordCosts(input.stats, costs);
 }
 
-/** Attack spells need the target within their range band, auras need no target (and a lucky roll). */
-function isTargetSuitableForSpell(
-  input: AbilityChoiceInput,
-  spell: NpcAbility | null | undefined,
-  rng: () => number,
-) {
+/** Attack spells need the target within their range band, auras need no target. */
+function isTargetSuitableForSpell(input: AbilityChoiceInput, spell: NpcAbility | null | undefined) {
   const spellName = spell?.base;
   /* Strikes with the weapon are swings (`pickWeaponStrike`), never cast */
   if (isWeaponStrike(spellName)) return false;
   const band = getCastingBand(input, spellName);
   if (input.target && band) return isInBand(input.self, input.target, band);
-  // Auras on itself when not already under them: now and then while idle, never mid-fight
+  // Auras on itself when not already under them: at once while idle, so it is under them before
+  // a fight starts, never mid-fight
   if (isSelfBuff(spellName)) {
     if (hasBuff(input.buffs, spellName as string)) return false;
     if (input.target || input.inFight) return false;
-    if (slowsWalking(spellName)) {
-      if (input.pace?.isOnTheMove) return false;
-      /* With a player to keep pace with, it sneaks only when they do, never on a whim */
-      if (input.pace) return !!input.pace.leadSneaking;
-    }
-    return rng() < NPC_BUFF_CAST_PROBABILITY;
+    /* Racing to catch up with its player, it puts on nothing that would slow it */
+    return !(slowsWalking(spellName) && input.pace?.isOnTheMove);
   }
   return false;
 }
@@ -155,12 +147,12 @@ export function pickWeaponStrike(input: AbilityChoiceInput) {
 }
 
 /** The ready ability that fits the situation, the one it cast longest ago first. */
-export function findSuitableAbility(
-  input: AbilityChoiceInput,
-  rng: () => number,
-): { ability?: NpcAbility; abilitySlot?: string } {
+export function findSuitableAbility(input: AbilityChoiceInput): {
+  ability?: NpcAbility;
+  abilitySlot?: string;
+} {
   for (const [slot, spell] of byLeastRecent(input)) {
-    if (isSpellCastable(input, spell) && isTargetSuitableForSpell(input, spell, rng)) {
+    if (isSpellCastable(input, spell) && isTargetSuitableForSpell(input, spell)) {
       return { ability: spell as NpcAbility, abilitySlot: slot };
     }
   }

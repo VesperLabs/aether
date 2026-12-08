@@ -134,27 +134,24 @@ export function planSpellCast(
   const { npc, state, now } = input;
   const castDelay = npc.stats?.castDelay as number | undefined;
   if (!checkCastReady({ lastCast: state.lastCast, castDelay, now })) return undefined;
-  const { ability, abilitySlot } = findSuitableAbility(
-    {
-      self: npc,
-      target: fight.target,
-      inFight: fight.inFight,
-      abilities: npc.abilities,
-      buffs: npc.buffs,
-      lastCast: state.lastCast,
-      castDelay,
-      now,
-      stats: npc.stats,
-      budget: isNpcHunter(npc) ? getSpellBudget(npc.stats, fight.target?.stats) : undefined,
-      pointBlank: isNpcHunter(npc),
-      /* Only one with a player to keep pace with has a pace (`leadSneaking` is set for it) */
-      pace:
-        input.leadSneaking === undefined
-          ? undefined
-          : { isOnTheMove: input.isOnTheMove, leadSneaking: input.leadSneaking },
-    },
-    rng,
-  );
+  const { ability, abilitySlot } = findSuitableAbility({
+    self: npc,
+    target: fight.target,
+    inFight: fight.inFight,
+    abilities: npc.abilities,
+    buffs: npc.buffs,
+    lastCast: state.lastCast,
+    castDelay,
+    now,
+    stats: npc.stats,
+    budget: isNpcHunter(npc) ? getSpellBudget(npc.stats, fight.target?.stats) : undefined,
+    pointBlank: isNpcHunter(npc),
+    /* Only one with a player to keep pace with has a pace (`leadSneaking` is set for it) */
+    pace:
+      input.leadSneaking === undefined
+        ? undefined
+        : { isOnTheMove: input.isOnTheMove, leadSneaking: input.leadSneaking },
+  });
   if (!ability) return undefined;
   const cast = planCast(npc, state.chargeStep, abilitySlot as string, ability);
   const forClose = (getCastingBand({ pointBlank: isNpcHunter(npc) }, ability.base)?.min ?? 1) === 0;

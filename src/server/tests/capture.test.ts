@@ -110,6 +110,16 @@ describe("pokeball", () => {
     await server.until(socket, () => !isCapturing(crab));
   });
 
+  it("starts a fight: the creature it hits turns on the thrower", async () => {
+    const { socket, player, ball, crab } = await setUp(1);
+    crab.threat = {};
+    crab.state.isResetting = false;
+    socket.emit("throwItem", { location: "inventory", item: { id: ball.id }, angle: 0 });
+    await server.until(socket, () => isCapturing(crab));
+    expect(crab.threat[player.socketId]).toBeGreaterThan(0);
+    await server.until(socket, () => !isCapturing(crab));
+  });
+
   it("a creature left struggling where nobody is watching is let go", async () => {
     const { socket, ball, crab } = await setUp(1);
     const random = server.world.dice.random;

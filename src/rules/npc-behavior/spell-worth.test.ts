@@ -20,20 +20,17 @@ function choose(spell: ReturnType<typeof fireball>, mp: number, victim: object =
     mp,
     maxMp: 100,
   };
-  return findSuitableAbility(
-    {
-      self: { x: 0, y: 0 },
-      target: { x: fire.min + 1, y: 0 },
-      abilities: { "1": spell },
-      buffs: [],
-      lastCast: {},
-      now: 100_000,
-      stats,
-      castDelay: stats.castDelay,
-      budget: getSpellBudget(stats, victim),
-    },
-    () => 0.5,
-  ).abilitySlot;
+  return findSuitableAbility({
+    self: { x: 0, y: 0 },
+    target: { x: fire.min + 1, y: 0 },
+    abilities: { "1": spell },
+    buffs: [],
+    lastCast: {},
+    now: 100_000,
+    stats,
+    castDelay: stats.castDelay,
+    budget: getSpellBudget(stats, victim),
+  }).abilitySlot;
 }
 
 describe("a hunter weighing its spells against its attack", () => {
