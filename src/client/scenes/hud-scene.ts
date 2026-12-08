@@ -3,6 +3,7 @@ import Phaser from "phaser";
 import type { ClientGameSocket } from "@/network";
 import { addGlobalEventListeners } from "@/client/input/hero-events";
 import { trackHeldKeys } from "@/client/input/held-keys";
+import { blurFieldsOnGamePress } from "@/client/input/typable-field";
 import { syncModalOpen } from "@/client/input/last-device";
 import { moveDirectHero } from "@/client/input/hero-movement";
 import { addJoystick } from "@/client/input/hud-joystick";
@@ -33,6 +34,7 @@ export class SceneHud extends Phaser.Scene {
   }
   preload() {
     trackHeldKeys();
+    blurFieldsOnGamePress();
     this.input.addPointer();
   }
   create() {
