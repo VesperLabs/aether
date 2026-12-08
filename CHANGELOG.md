@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.105.0](https://github.com/VesperLabs/aether/compare/v0.104.0...v0.105.0) (2026-12-08)
+
+
+### Features
+
+* pets keep pace like adventurers and join fights you start ([#528](https://github.com/VesperLabs/aether/issues/528)) ([727b51e](https://github.com/VesperLabs/aether/commit/727b51e7c6f74d6882d6d1300526f38790f8ca0c))
+
 ## [0.104.0](https://github.com/VesperLabs/aether/compare/v0.103.1...v0.104.0) (2026-12-08)
 
 
