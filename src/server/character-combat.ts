@@ -307,6 +307,12 @@ export function applyDamage(
    * leaves them, or it would spend itself as it lands */
   if (breaksCover(abilityDetails.spell)) {
     attacker.dispelBuffsByProperty("dispelOnHit");
+    if (!isAlly(attacker.world, attacker, victim)) {
+      attacker.world.events.emit("characterStruck", {
+        attackerId: attacker.id,
+        victimId: victim.id,
+      });
+    }
   }
   /* A readied backstab is spent only by the weapon it readied, never a spell (a shuriken) */
   if (isWeaponHit) attacker.dispelBuffsByProperty("dispelOnWeaponHit");

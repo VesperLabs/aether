@@ -101,8 +101,8 @@ function isTargetSuitableForSpell(
     const inFight = !!(input.target || input.inFight);
     if (!inFight && slowsWalking(spellName)) {
       if (input.pace?.isOnTheMove) return false;
-      /* Its player went into stealth: it follows suit, not on a whim */
-      if (input.pace?.leadSneaking) return true;
+      /* With a player to keep pace with, it sneaks only when they do, never on a whim */
+      if (input.pace) return !!input.pace.leadSneaking;
     }
     return inFight || rng() < NPC_BUFF_CAST_PROBABILITY;
   }

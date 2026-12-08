@@ -1,6 +1,7 @@
 // @vitest-environment node
 import type { Socket } from "socket.io-client";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { applyDamage } from "../character-combat";
 import { threatOfHit } from "../owned-npcs";
 import { once, startTestServer, type TestServer } from "./test-server";
 
@@ -198,6 +199,21 @@ describe("followers", () => {
     );
   });
 
+  it("joins in on whatever its owner goes for, even a swing that misses", async () => {
+    const { socket, player } = await server.login();
+    const follower = await summon(socket, "bear");
+    await cheat(socket, "/npc spawn crab");
+    const crab = Object.values<Anything>(server.world.npcs).find(
+      (npc) => npc.name === "crab" && npc.state.spawnedBy === socket.id && !npc.state.ownerId,
+    );
+    Object.assign(crab.stats, { dodgeChance: 100, blockChance: 0 });
+    const hp = crab.stats.hp;
+    const hits = applyDamage(player, crab);
+    expect(hits.every((hit) => hit.amount === 0)).toBe(true);
+    expect(crab.stats.hp).toBe(hp);
+    expect(follower.threat[crab.id]).toBeGreaterThan(0);
+  });
+
   it("makes its foe resent the owner too, so the foe comes for them once it is dead", async () => {
     const { socket, player } = await server.login();
     const follower = await summon(socket, "bear");
@@ -220,10 +236,24 @@ describe("followers", () => {
     expect(crab.threatTargetId()).toBe(player.socketId);
   });
 
-  it("casts its self buffs while following, out of a fight", async () => {
-    const { socket } = await server.login();
+  it("sneaks only when its owner does, out of a fight", async () => {
+    const { socket, player } = await server.login();
     const follower = await summon(socket, "whiteFang");
     expect(follower.abilities["1"]?.base).toBe("stealth");
-    await server.until(socket, () => follower.hasBuff("stealth"), { maxMs: 30000 });
-  });
+    await server.run(socket, 5000);
+    expect(follower.hasBuff("stealth")).toBe(false);
+    player.addBuff({ name: "stealth", level: 1, caster: player });
+    await server.until(socket, () => follower.hasBuff("stealth"), { maxMs: 10000 });
+  }, 30000);
+
+  it("mills about near its owner once they stand still a while", async () => {
+    const { socket } = await server.login();
+    const follower = await summon(socket, "whiteFang");
+    await server.run(socket, 4000);
+    const spots = new Set<string>();
+    await server.until(socket, () => spots.size > 3, {
+      step: () => spots.add(`${Math.round(follower.x)},${Math.round(follower.y)}`),
+      maxMs: 15000,
+    });
+  }, 30000);
 });

@@ -18,6 +18,6 @@ export const DEFAULT_USER_SETTINGS: UserSettings = {
   playSfx: true,
   sfxVolume: 0.5,
   videoChat: false,
-  charLevels: false,
+  charLevels: true,
   screenShake: true,
 };

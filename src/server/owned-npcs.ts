@@ -167,31 +167,54 @@ export const keepOwnedNear: System<ServerWorld> = (world) => {
   }
 };
 
+/** Whoever `ownerId` fights gains `threat` with each of their helpers in `roomName`. */
+function assist(
+  world: ServerWorld,
+  ownerId: string,
+  foeId: string,
+  roomName: string,
+  threat: number,
+) {
+  const partyId = findCharacter(world, ownerId)?.partyId;
+  const helpers = [...ownedBy(world, ownerId), ...partyAdventurers(world, partyId)];
+  for (const pet of helpers) {
+    if (pet.id === ownerId || pet.room.name !== roomName) continue;
+    /* At least enough to act on: a 1-damage hit's threat would fade before the next tick */
+    pet.addThreat(foeId, Math.max(threat, MIN_ASSIST_THREAT));
+  }
+}
+
+/** A player, or an adventurer in a party: someone whose helpers fight alongside them. */
+const hasHelpers = (character: { kind?: string; partyId?: string | null }) =>
+  character.kind === "player" || !!character.partyId;
+
 /**
  * Owned NPCs join their owner's fights, and party adventurers their party's: whoever a player or
- * party member hurts, and whoever hurts them, gains threat with each of their helpers in the room.
+ * party member goes for (hit or not), and whoever hurts them, gains threat with each of their
+ * helpers in the room.
  */
 export function subscribeOwnedNpcs(bus: GameEventBus, world: ServerWorld) {
-  return bus.on("characterDamaged", ({ victimId, attackerId, amount }) => {
+  const offStruck = bus.on("characterStruck", ({ victimId, attackerId }) => {
     const attacker = findCharacter(world, attackerId);
     const victim = findCharacter(world, victimId);
-    if (!attacker || !victim || isAlly(world, attacker, victim)) return;
-    const assist = (ownerId: string, foeId: string) => {
-      const partyId = findCharacter(world, ownerId)?.partyId;
-      const helpers = [...ownedBy(world, ownerId), ...partyAdventurers(world, partyId)];
-      for (const pet of helpers) {
-        if (pet.id === ownerId) continue;
-        if (pet.room.name !== victim.room?.name) continue;
-        /* At least enough to act on: a 1-damage hit's threat would fade before the next tick */
-        pet.addThreat(foeId, Math.max(amount, MIN_ASSIST_THREAT));
-      }
-    };
-    if (attacker.kind === "player" || attacker.partyId) assist(attackerId, victimId);
-    if (victim.kind === "player" || victim.partyId) assist(victimId, attackerId);
+    if (!attacker || !victim?.room || !hasHelpers(attacker)) return;
+    assist(world, attackerId, victimId, victim.room.name, 0);
+  });
+  const offDamaged = bus.on("characterDamaged", ({ victimId, attackerId, amount }) => {
+    const attacker = findCharacter(world, attackerId);
+    const victim = findCharacter(world, victimId);
+    if (!attacker || !victim?.room || isAlly(world, attacker, victim)) return;
+    const roomName = victim.room.name;
+    if (hasHelpers(attacker)) assist(world, attackerId, victimId, roomName, amount);
+    if (hasHelpers(victim)) assist(world, victimId, attackerId, roomName, amount);
     /* A companion fights for its owner: its foe resents the owner too, so killing it isn't the end */
     const ownerId = world.npcs[attackerId]?.state.ownerId;
     if (ownerId && world.npcs[victimId]) {
       world.npcs[victimId].addThreat(ownerId, Math.max(amount, MIN_ASSIST_THREAT));
     }
   });
+  return () => {
+    offStruck();
+    offDamaged();
+  };
 }

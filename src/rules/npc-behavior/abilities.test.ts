@@ -73,7 +73,7 @@ describe("an NPC's spell choice", () => {
     expect(choose([], null)).toBeUndefined();
   });
 
-  it("puts on no stealth out of a fight while it has somewhere to be, but may in one", () => {
+  it("puts on no stealth out of a fight unless its player sneaks, but may in one", () => {
     const choose = (isOnTheMove: boolean, target: { x: number; y: number } | null) =>
       findSuitableAbility(
         {
@@ -87,7 +87,7 @@ describe("an NPC's spell choice", () => {
         },
         () => 0,
       ).abilitySlot;
-    expect(choose(false, null)).toBe("1");
+    expect(choose(false, null)).toBeUndefined();
     expect(choose(true, null)).toBeUndefined();
     expect(choose(true, { x: 60, y: 0 })).toBe("1");
   });
