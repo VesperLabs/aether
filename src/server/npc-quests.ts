@@ -114,11 +114,15 @@ function combine(npc: Npc, active: { questId: string }[]): QuestPlan {
     prey: [...new Set(plans.flatMap((plan) => plan.prey))],
     keep: [...new Set(plans.flatMap((plan) => plan.keep))],
     giver: visit?.giver,
-    headTo: visit ? undefined : plans.find((plan) => plan.headTo)?.headTo,
+    /* It finishes what it can here before going after the rest elsewhere */
+    headTo: visit || plans.some(isWorkHere) ? undefined : plans.find((plan) => plan.headTo)?.headTo,
     /* With quests to finish it never wanders off on its route: it waits for what it needs */
     settled: true,
   };
 }
+
+/** A plan it works on where it is: prey to hunt, with nowhere else to go for it. */
+const isWorkHere = (plan: QuestPlan) => plan.prey.length > 0 && !plan.headTo && !plan.giver;
 
 /** A keeper in its room with another quest it can take, to take that too. */
 function moreFromKeeperHere(npc: Npc) {
@@ -178,8 +182,19 @@ function workOn(npc: Npc, questId: string): QuestPlan {
   return { prey, keep, headTo: room !== npc.room.name ? room : undefined };
 }
 
-/** The nearest room where a live one of these mobs is, its own first. */
+/**
+ * The room to hunt these mobs in: its own if any live there, even dead ones waiting to come back,
+ * else the nearest room where a live one is.
+ */
 function roomWith(npc: Npc, names: readonly string[]) {
+  const here = Object.values(npc.world.npcs).some(
+    (mob) =>
+      mob.room?.name === npc.room.name &&
+      names.includes(mob.name) &&
+      !mob.state.isCheatSpawned &&
+      !mob.state.ownerId,
+  );
+  if (here) return npc.room.name;
   const hops = doorDistances(npc.world.doors, npc.room.name);
   let best: string | undefined;
   for (const mob of live(npc.world)) {

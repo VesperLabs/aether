@@ -91,6 +91,61 @@ describe("questers", () => {
     expect(senseQuest(npc)).toMatchObject({ settled: true });
   });
 
+  const roomsOf = (monster: string) =>
+    new Set(
+      Object.values<Anything>(server.world.npcs)
+        .filter((n) => n.name === monster && !n.state.isCheatSpawned)
+        .map((n) => n.room.name),
+    );
+
+  /** A one-objective quest of `type`, matching `fits`. */
+  const questWhere = (type: string, fits: (objective: Anything) => boolean) => {
+    const quest = Object.values<Anything>(server.world.quests).find(
+      (q) => q.objectives?.length === 1 && q.objectives[0].type === type && fits(q.objectives[0]),
+    );
+    if (!quest) throw new Error(`no ${type} quest to test with`);
+    return { quest, objective: quest.objectives[0] };
+  };
+
+  it("a quester waits for its prey to come back rather than leave the map they live in", async () => {
+    const { quest, objective } = questWhere("bounty", (o) => roomsOf(o.monster).size > 1);
+    const [room] = roomsOf(objective.monster);
+    const { npc } = await optedIn({ hunt: { range: 1 }, quest: {} }, room);
+    npc.quests = [];
+    acceptQuest(npc, quest.id);
+    /* Too low for any other quest a keeper here offers, so taking one doesn't hide where it goes */
+    npc.stats.level = -10;
+    const prey = Object.values<Anything>(server.world.npcs).filter(
+      (n) => n.name === objective.monster && n.room.name === room,
+    );
+    prey.forEach((mob) => (mob.state.isDead = true));
+    expect(npc.quests).toHaveLength(1);
+    try {
+      expect(senseQuest(npc).headTo).toBeUndefined();
+    } finally {
+      prey.forEach((mob) => (mob.state.isDead = false));
+    }
+  });
+
+  it("a quester saves a visit elsewhere for after the hunting it can do where it is", async () => {
+    const hunt = questWhere("bounty", (o) => roomsOf(o.monster).size > 0);
+    const [room] = roomsOf(hunt.objective.monster);
+    const talk = questWhere(
+      "chat",
+      (o) => !roomsOf(o.keeper).has(room) && roomsOf(o.keeper).size > 0,
+    );
+    const { npc } = await optedIn({ hunt: { range: 1 }, quest: {} }, room);
+    npc.quests = [];
+    acceptQuest(npc, talk.quest.id);
+    acceptQuest(npc, hunt.quest.id);
+    npc.stats.level = -10;
+    expect(npc.quests).toHaveLength(2);
+    expect(senseQuest(npc).headTo).toBeUndefined();
+    /* Its hunting done, it goes */
+    npc.quests.find((q: Anything) => q.questId === hunt.quest.id).isCompleted = true;
+    expect(senseQuest(npc).headTo).toBe([...roomsOf(talk.objective.keeper)][0]);
+  });
+
   it("an item quest has it hunt what drops the item, and keep the item", async () => {
     const { npc } = await optedIn({ hunt: {}, quest: {} });
     npc.quests = [];
