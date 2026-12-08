@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.106.0](https://github.com/VesperLabs/aether/compare/v0.105.1...v0.106.0) (2026-12-08)
+
+
+### Features
+
+* bosses summon helpers, regen is a percent of max hp and mp ([#532](https://github.com/VesperLabs/aether/issues/532)) ([04318bc](https://github.com/VesperLabs/aether/commit/04318bcd98fd3a3c260facd4c317dc4a2ed0c99f))
+
 ## [0.105.1](https://github.com/VesperLabs/aether/compare/v0.105.0...v0.105.1) (2026-12-08)
 
 
