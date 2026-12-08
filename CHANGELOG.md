@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.103.1](https://github.com/VesperLabs/aether/compare/v0.103.0...v0.103.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* adventurers keep levels, roam fitting maps, pick level rewards, hold valid weapons ([#523](https://github.com/VesperLabs/aether/issues/523)) ([ac3163b](https://github.com/VesperLabs/aether/commit/ac3163b28c4fc64caeb242f5ffdc0fc3348313e5))
+* questing adventurers hunt prey in their own room before travelling ([#524](https://github.com/VesperLabs/aether/issues/524)) ([e56b58c](https://github.com/VesperLabs/aether/commit/e56b58c3e199873a08b6d2b938f2197918093dc6))
+
 ## [0.103.0](https://github.com/VesperLabs/aether/compare/v0.102.0...v0.103.0) (2026-12-06)
 
 
