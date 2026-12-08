@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.104.0](https://github.com/VesperLabs/aether/compare/v0.103.1...v0.104.0) (2026-12-08)
+
+
+### Features
+
+* pets level up and get their own window; big mobs land tackles and swings ([#526](https://github.com/VesperLabs/aether/issues/526)) ([da32542](https://github.com/VesperLabs/aether/commit/da3254218fac4ffbf5d1b5e95c0a5ed988e7a7ab))
+
 ## [0.103.1](https://github.com/VesperLabs/aether/compare/v0.103.0...v0.103.1) (2026-12-08)
 
 

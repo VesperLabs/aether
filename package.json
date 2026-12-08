@@ -2,7 +2,7 @@
   "name": "aether",
   "type": "module",
   "private": true,
-  "version": "0.103.1",
+  "version": "0.104.0",
   "engines": {
     "node": ">=26.0.0"
   },
