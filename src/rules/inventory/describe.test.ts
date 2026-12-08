@@ -110,14 +110,25 @@ describe("describeItem", () => {
   it("treats requirements as met and sets as active without a player", () => {
     const d = describeItem({ requirements: { strength: 10 }, setName: "chets" });
     expect(d.requirements).toEqual([{ label: "strength", value: "10", met: true }]);
-    expect(d.set).toMatchObject({ name: "Chet's Leisureware", pieces: 3, active: true });
+    expect(d.set).toMatchObject({ name: "Chet's Leisureware", pieces: 3, worn: 3 });
+    expect(d.set?.tiers).toMatchObject([{ pieces: 3, active: true }]);
   });
 
   it("checks requirements and the set against a player", () => {
-    const player = { stats: { strength: 5 }, state: { activeSets: [] } };
+    const player = { stats: { strength: 5 }, state: { setPieces: {} } };
     const d = describeItem({ requirements: { strength: 10 }, setName: "chets" }, player);
     expect(d.requirements[0].met).toBe(false);
-    expect(d.set?.active).toBe(false);
+    expect(d.set).toMatchObject({ worn: 0, tiers: [{ active: false }] });
+  });
+
+  it("lights each set bonus the worn pieces reach", () => {
+    const player = { stats: {}, state: { setPieces: { squires: 4 } } };
+    const d = describeItem({ setName: "squires" }, player);
+    expect(d.set).toMatchObject({ pieces: 5, worn: 4 });
+    expect(d.set?.tiers.map(({ pieces, active }) => ({ pieces, active }))).toEqual([
+      { pieces: 3, active: true },
+      { pieces: 5, active: false },
+    ]);
   });
 
   it("knows the double-click action, spell level and description", () => {

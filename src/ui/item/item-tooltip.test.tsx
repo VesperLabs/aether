@@ -38,7 +38,7 @@ describe("ItemTooltip", () => {
       <Anchored>
         <ItemTooltip
           item={{ name: "Chet's Shirt", base: "food", setName: "chets" }}
-          player={{ stats: {}, state: { activeSets: ["chets"] } }}
+          player={{ stats: {}, state: { setPieces: { chets: 3 } } }}
           tooltipId="t"
           show
         />

@@ -1,9 +1,6 @@
 import {
-  buffAtLevel,
-  buffList,
-  growsWithLevel,
-  mergeTriggers,
   getSetBonus,
+  type SetBonus,
   isRangedType,
   ItemBuilder,
   modGearTypes,
@@ -14,24 +11,26 @@ import {
   findSpell,
   getCatalogItem,
   spellDetails,
-  type BuffDefinition,
-  type BuffName,
   type TriggerDefinition,
 } from "@/content";
-import {
-  getAbilityCosts,
-  getPierceKeep,
-  getProcChance,
-  getProcScale,
-  type CostedAbility,
-} from "@/rules/combat";
+import { getAbilityCosts, type CostedAbility } from "@/rules/combat";
 import { isChargedAbility } from "@/rules/spells";
 import { areaLines } from "./spell-area";
-import { formatStats, isSwingStat, requirementText, type FormattedStat } from "@/rules/stats";
+import { isSwingStat, requirementText } from "@/rules/stats";
 import { CONSUMABLES_BASES } from "./constants";
 import { itemHasRequiredStats } from "./requirements";
+import {
+  buffLines,
+  chanceRange,
+  percentLines,
+  statLines,
+  triggerLines,
+  type StatLine,
+  type StatValue,
+  type TriggerLine,
+} from "./stat-lines";
 
-type StatValue = number | string | readonly (number | string)[];
+export type { StatLine, TriggerLine } from "./stat-lines";
 
 /** An item to describe: one a player owns, or a wiki definition whose stats are `[min, max]` ranges. */
 export interface DescribableItem {
@@ -62,30 +61,10 @@ export interface DescribableItem {
   items?: readonly unknown[];
 }
 
-/** The player an item is compared against: requirements met, set active. */
+/** The player an item is compared against: requirements met, set pieces worn. */
 export type DescribePlayer = Parameters<typeof itemHasRequiredStats>[0]["player"] & {
-  state?: { activeSets?: readonly string[] } | null;
+  state?: { setPieces?: Readonly<Record<string, number>> } | null;
 };
-
-export interface StatLine {
-  label: string;
-  value: string;
-  /** A small aside after the value: how a card's mod grows with tier, "(×tier)" or "(+0.5s/tier)". */
-  note?: string;
-}
-
-export interface TriggerLine {
-  name: string;
-  level: number;
-  chancePercent: number;
-  /** Its chance on a tap and on a full charge (of the hit that sets it off). */
-  chanceRange?: [tap: number, full: number];
-  when: "hit" | "hurt" | "shot";
-  /** A card's mod: the buff's level is the tier of the gear it goes in. */
-  perTier?: boolean;
-  /** What the buff or debuff does at that level: its duration and stats. */
-  stats: StatLine[];
-}
 
 export interface ItemDescription {
   title: string;
@@ -111,12 +90,17 @@ export interface ItemDescription {
     stats: StatLine[];
   }[];
   requirements: (StatLine & { met: boolean })[];
+  /** Its set: how many pieces it has and are worn, and each bonus, fewest pieces first. */
   set?: {
     name: string;
-    pieces?: number;
-    active: boolean;
-    stats: StatLine[];
-    triggers: TriggerLine[];
+    pieces: number;
+    worn: number;
+    tiers: {
+      pieces: number;
+      active: boolean;
+      stats: StatLine[];
+      triggers: TriggerLine[];
+    }[];
   };
   /**
    * What the item's mods add, left out of `stats`: a unique's own mod on its own (`fixed`), then
@@ -132,38 +116,6 @@ export interface ItemDescription {
   description?: string;
   cost: number;
   resourceCosts: { resource: "mp" | "hp"; amount: number }[];
-}
-
-const text = (value: FormattedStat | StatValue): string =>
-  Array.isArray(value) ? value.join(" ↔ ") : String(value);
-
-/** Formatted stat lines; `[min, max]` ranges read "min ↔ max". */
-function statLines(stats: Record<string, StatValue> = {}, suffix = "", note?: string): StatLine[] {
-  return Object.entries(formatStats(stats as Record<string, number>)).map(([label, value]) => ({
-    label,
-    value: Array.isArray(value)
-      ? value.map((v) => `${v}${suffix}`).join(" ↔ ")
-      : text(value) + suffix,
-    ...(note && { note }),
-  }));
-}
-
-/**
- * Percent stats, signed ("+12%"). A lower delay is a faster speed, so those read as one:
- * `attackDelay: -12` is "attack speed +12%".
- */
-const SPEED_OF: Record<string, string> = { attackDelay: "attackSpeed", castDelay: "castSpeed" };
-function percentLines(stats: Record<string, StatValue> = {}, perTier = false): StatLine[] {
-  return Object.entries(stats).map(([stat, value]) => {
-    const flip = stat in SPEED_OF ? -1 : 1;
-    const signed = (v: number) => `${v * flip > 0 ? "+" : ""}${trimZeros(String(v * flip))}%`;
-    return {
-      label: SPEED_OF[stat] ?? stat,
-      value: Array.isArray(value) ? value.map(signed).join(" ↔ ") : signed(Number(value)),
-      /* A card's percent gains half its tier 1 value per tier */
-      ...(perTier && !Array.isArray(value) && { note: `(${signed(Number(value) / 2)}/tier)` }),
-    };
-  });
 }
 
 /** What some mods add, as stat lines and procs. */
@@ -222,76 +174,6 @@ function without(total: Record<string, StatValue> = {}, part: Record<string, num
     if (left !== 0) rest[stat] = left;
   }
   return rest;
-}
-
-/** One line per trigger, copies of the same one merged: their chances added, as they roll. */
-/** A trigger's chance on a tap and on a full charge, to a tenth of a percent. */
-function chanceRange(percent: number): [number, number] {
-  const at = (charge: number) => Math.round(getProcChance(percent, getProcScale(charge)) * 10) / 10;
-  return [at(0), at(1)];
-}
-
-/** Each trigger says how likely it is, from a tap to a full charge. */
-/**
- * What a pierce does at `level`: how much of its damage an arrow loses from one foe to the next.
- * On a card (`perTier`), how much less each tier loses.
- */
-function pierceLines(level: number, perTier: boolean): StatLine[] {
-  const percent = (share: number) => `${Math.round(share * 100)}%`;
-  const step = getPierceKeep(1) - getPierceKeep(0);
-  return [
-    {
-      label: "falloff",
-      value: `-${percent(1 - getPierceKeep(level))}`,
-      ...(perTier && { note: `(-${percent(step)}/tier)` }),
-    },
-  ];
-}
-
-function triggerLines(triggers: readonly TriggerDefinition[] = [], perTier = false): TriggerLine[] {
-  return mergeTriggers(triggers).map((t) => ({
-    /* Only a buff that grows with its level grows with the gear's tier (a pierce always does) */
-    ...(perTier &&
-      (t.type === "pierce" || growsWithLevel(buffList[t.name as BuffName])) && { perTier }),
-    name: t.name,
-    level: t.level,
-    chancePercent: Math.round(t.percent * 10) / 10,
-    chanceRange: chanceRange(t.percent),
-    when: t.event === "onAttackHit" ? "hit" : t.event === "onShoot" ? "shot" : "hurt",
-    stats:
-      t.type === "pierce" ? pierceLines(t.level, perTier) : buffLines(t.name, t.level, perTier),
-  }));
-}
-
-/** "0.50s" reads "0.5s", "1.00s" reads "1s"; whole numbers stay as they are. */
-const trimZeros = (value: string) =>
-  value.replace(/(\.\d*?)0+(?=\D*$)/, "$1").replace(/\.(?=\D*$)/, "");
-
-/**
- * What buff `name` does at `level`: its duration and stats. On a card (`perTier`), each value
- * that grows with level says by how much per tier. A spell's rank is fixed, so it never does.
- */
-function buffLines(name: string, level: number, perTier = false): StatLine[] {
-  const buff = buffList[name as BuffName] as BuffDefinition | undefined;
-  if (!buff) return [];
-  const { duration, stats, percentStats } = buffAtLevel(buff, level);
-  const lines = [...statLines({ duration, ...stats }), ...percentLines(percentStats)];
-  if (!perTier) return lines;
-  const step = buff.perLevel ?? {};
-  const steps = [
-    ...statLines({ ...(step.duration && { duration: step.duration }), ...step.stats }),
-    ...percentLines(step.percentStats),
-  ];
-  const note = new Map(
-    steps.map(({ label, value }) => [
-      `${label}${value.endsWith("%")}`,
-      `(${/^[-+]/.test(value) ? "" : "+"}${trimZeros(value)}/tier)`,
-    ]),
-  );
-  return lines.map((line) => {
-    const lineNote = note.get(`${line.label}${line.value.endsWith("%")}`);
-    return lineNote ? { ...line, note: lineNote } : line;
-  });
 }
 
 /**
@@ -366,13 +248,7 @@ export function describeItem(
       value: requirementText(label, value),
       met: !player || itemHasRequiredStats({ requirements, player, key: label }),
     })),
-    set: set && {
-      name: set.name,
-      pieces: set.pieces,
-      active: !player || !!player.state?.activeSets?.includes(item.setName as string),
-      stats: [...percentLines(set.percentStats), ...statLines(set.stats)],
-      triggers: triggerLines(set.triggers),
-    },
+    set: set && setLines(set, player ? (player.state?.setPieces?.[item.setName!] ?? 0) : null),
     mods: {
       fixed: fixed && hands({ stats: modStatLines(fixed), triggers: triggerLines(fixed.triggers) }),
       added: card
@@ -396,5 +272,20 @@ export function describeItem(
     resourceCosts: Object.entries(getAbilityCosts(item as CostedAbility))
       .filter(([, amount]) => amount > 0)
       .map(([resource, amount]) => ({ resource: resource as "mp" | "hp", amount })),
+  };
+}
+
+/** A set's bonuses, each active once `worn` pieces reach it; all are, with no wearer (`null`). */
+function setLines(set: SetBonus, worn: number | null): NonNullable<ItemDescription["set"]> {
+  return {
+    name: set.name,
+    pieces: set.pieces,
+    worn: worn ?? set.pieces,
+    tiers: set.tiers.map((tier) => ({
+      pieces: tier.pieces,
+      active: worn === null || worn >= tier.pieces,
+      stats: [...percentLines(tier.percentStats), ...statLines(tier.stats)],
+      triggers: triggerLines(tier.triggers),
+    })),
   };
 }

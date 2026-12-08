@@ -200,7 +200,7 @@ export function withCharacterModel<TBase extends Constructor<{ x: number; y: num
         isCharging: false,
         // npcAttackReady: false, /* Used on server for only NPCs */
         isDead: false,
-        activeSets: [],
+        setPieces: {},
         lastAngle: (getAngleFromDirection(this.direction) * Math.PI) / 180,
         isHovering: false,
         ...state,

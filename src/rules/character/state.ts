@@ -96,7 +96,8 @@ export interface CharacterState {
   knockbackAngle?: number;
   /** Radians. */
   lastAngle: number;
-  activeSets: string[];
+  /** How many pieces of each set are worn. */
+  setPieces: Record<string, number>;
   hasBuffChanges?: boolean;
   isAiming?: boolean;
   /** An NPC's windup is a spell, not a swing: it roots, as a casting player does. */

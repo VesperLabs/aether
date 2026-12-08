@@ -1,4 +1,4 @@
-import { getSetBonus, isRangedType, RANGED_TYPES } from "@/content";
+import { reachedSetBonus, isRangedType, RANGED_TYPES } from "@/content";
 import { PLAYER_BASE_EXP } from "./exp";
 import { classAttributes } from "./class-attributes";
 import { finishDamage } from "./damage-stats";
@@ -28,6 +28,7 @@ export type StatBag = Record<string, any>;
 /** The part of an item (equipment piece or ability) that affects stats. */
 interface StatsItem {
   key?: string;
+  base?: string;
   /** "weapon", "bow", "crossbow", "shield", ...: decides how a held item counts (see `calculateStats`). */
   type?: string;
   setName?: string;
@@ -51,6 +52,8 @@ export interface StatsInput {
   buffs?: StatsBuff[];
   /** Slots that are actually in use. Items in other slots are ignored. */
   activeItemSlots?: string[];
+  /** Carried items: a bag anywhere in it counts as worn for its set. */
+  inventory?: (StatsItem | null | undefined)[];
 }
 
 export interface StatsResult {
@@ -58,7 +61,8 @@ export interface StatsResult {
   stats: StatBag;
   /** Dual-wielding only: stats for the left hand's swings. */
   offHandStats?: StatBag;
-  activeSets: string[];
+  /** How many pieces of each set are worn. */
+  setPieces: Record<string, number>;
 }
 
 const PLAYER_BASE_ATTACK_DELAY = 100;
@@ -149,7 +153,7 @@ function heldItem(player: StatsInput, hand: string) {
 
 /**
  * Work out a character's full stats from its base stats, gear, abilities, set bonuses and buffs.
- * Does not change its input: the caller stores `stats`, `offHandStats` and `activeSets`.
+ * Does not change its input: the caller stores `stats`, `offHandStats` and `setPieces`.
  *
  * Each weapon is its own: a dual-wielder's swings use one hand's weapon (its damage, delay,
  * effects, triggers), never both.
@@ -180,7 +184,6 @@ function calculateHandStats(
   const totalPercentStats: StatBag = {};
   const ns: StatBag = JSON.parse(JSON.stringify(player.baseStats));
   const setList: Record<string, number> = {};
-  const activeSets: string[] = [];
 
   const current = Object.keys(player.stats).length ? player.stats : { hp: 0, mp: 0, exp: 0 };
 
@@ -232,38 +235,27 @@ function calculateHandStats(
     }
   });
 
-  /* if more than one set item is equipped, we might have a set bonus */
+  /* A carried bag is worn: it counts towards its set once, like any other piece */
+  const bagKeys = new Set<string | undefined>();
+  for (const bag of player.inventory ?? []) {
+    if (bag?.base !== "bag" || !bag.setName || bagKeys.has(bag.key)) continue;
+    bagKeys.add(bag.key);
+    const worn = allSlots.some((slot) => (abilities[slot] || equipment[slot])?.key === bag.key);
+    if (!worn) setList[bag.setName] = (setList[bag.setName] ?? 0) + 1;
+  }
+
+  /* Each set adds every bonus its worn pieces reach */
   Object.keys(setList).forEach((setName) => {
-    const setInfo = getSetBonus(setName);
-    if (setInfo) {
-      if (setList[setName] >= setInfo.pieces) {
-        activeSets.push(setName);
-        //add percent bonus to totals
-        if (setInfo.percentStats) {
-          Object.keys(setInfo.percentStats).forEach((key) => {
-            if (!totalPercentStats[key]) {
-              totalPercentStats[key] = setInfo.percentStats[key];
-            } else {
-              totalPercentStats[key] += setInfo.percentStats[key];
-            }
-          });
-        }
-        if (setInfo.stats) {
-          Object.keys(setInfo.stats).forEach((key) => {
-            const itemStat = setInfo.stats[key];
-            // Unlike items and buffs, a stat the character doesn't have yet is not created here.
-            if (itemStat) {
-              ns[key] += itemStat;
-            }
-          });
-        }
-        if (setInfo.triggers) {
-          setInfo.triggers.forEach((trigger: unknown) => {
-            ns.triggers.push(trigger);
-          });
-        }
-      }
-    }
+    const bonus = reachedSetBonus(setName, setList[setName]);
+    Object.keys(bonus.percentStats).forEach((key) => {
+      addTo(totalPercentStats, key, bonus.percentStats[key]);
+    });
+    Object.keys(bonus.stats).forEach((key) => {
+      const itemStat = bonus.stats[key];
+      // Unlike items and buffs, a stat the character doesn't have yet is not created here.
+      if (itemStat) ns[key] += itemStat;
+    });
+    bonus.triggers.forEach((trigger) => ns.triggers.push(trigger));
   });
 
   buffs.forEach((buff) => {
@@ -367,5 +359,5 @@ function calculateHandStats(
   else if (current.mp > ns.maxMp) ns.mp = ns.maxMp;
   else ns.mp = current.mp;
 
-  return { stats: ns, activeSets };
+  return { stats: ns, setPieces: setList };
 }

@@ -29,6 +29,16 @@ export const questList = {
     objectives: [{ type: "item", item: "crabClaw", amount: 30 }],
     rewards: { items: ["crabHat"] },
   },
+  "chickpeas-fish": {
+    level: 1,
+    name: "Chickpea's Fish",
+    dialogues: {
+      description:
+        "Chickpea stares at you, then at the sea, then back at you. She wants fish, and not just any fish. {objective} and she might part with her catnip sack.",
+    },
+    objectives: [{ type: "item", item: "fishCard", amount: 3 }],
+    rewards: { items: ["chickpeasCatnipSack"] },
+  },
   "fish-spearing": {
     level: 1,
     name: "Spearing Fish",

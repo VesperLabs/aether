@@ -9,7 +9,7 @@ type StatsHolder = StatsInput & { state?: CharacterState; offHandStats?: StatBag
  * store the result back on the character.
  */
 export function applyCalculatedStats(character: StatsHolder, shouldHeal = false) {
-  const { stats, offHandStats, activeSets } = calculateStats(
+  const { stats, offHandStats, setPieces } = calculateStats(
     {
       baseStats: character.baseStats,
       stats: character.stats,
@@ -17,11 +17,12 @@ export function applyCalculatedStats(character: StatsHolder, shouldHeal = false)
       abilities: character.abilities,
       buffs: character.buffs,
       activeItemSlots: character.activeItemSlots,
+      inventory: character.inventory,
     },
     shouldHeal,
   );
   character.state = character.state ?? ({} as CharacterState);
   character.stats = stats;
   character.offHandStats = offHandStats;
-  character.state.activeSets = activeSets;
+  character.state.setPieces = setPieces;
 }

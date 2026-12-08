@@ -116,6 +116,12 @@ export const assetList1 = [
     previewRect: [0, 100, 50, 50],
   },
   {
+    texture: "blackCat",
+    src: "./assets/atlas/mob/blackCat.png",
+    atlas: "./assets/atlas/50x50.json",
+    previewRect: [0, 100, 50, 50],
+  },
+  {
     texture: "wyrm",
     src: "./assets/atlas/mob/wyrm.png",
     atlas: "./assets/atlas/50x50.json",

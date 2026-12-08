@@ -227,10 +227,9 @@ describe("adventurers in a party", () => {
     moveCharacterToRoom(adventurer, player.roomName, { x: player.x, y: player.y });
     const from = player.roomName;
     const to = goThroughDoor(player);
-    await server.run(socket, 500);
-    /* Never appears on them: it is still walking, its room kept going by it */
+    /* Never appears on them: it sets off walking, its room kept going by it */
+    await server.until(socket, () => !!(adventurer.vx || adventurer.vy), { maxMs: 5000 });
     expect(adventurer.room.name).toBe(from);
-    expect(adventurer.vx || adventurer.vy).toBeTruthy();
     await server.until(socket, () => adventurer.room.name === to, { maxMs: 60000 });
     socket.disconnect();
   });

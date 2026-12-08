@@ -235,14 +235,9 @@ export function applyAttackDamage(
     hits.push({ type: "buff", from: attacker.id, buffName: name, elements, to: to.id });
     to.addBuff({ name, level, caster: attacker });
   }
-  // onHurt triggers if we have them
+  /* The victim's onHurt procs roll as written: the attacker's charge is not theirs */
   const victimTriggers = isKilled ? [] : victim?.stats?.triggers;
-  for (const { name, level } of rollTriggers(
-    victimTriggers,
-    "onHurt",
-    victim.world.rng,
-    procScale,
-  )) {
+  for (const { name, level } of rollTriggers(victimTriggers, "onHurt", victim.world.rng)) {
     hits.push({ type: "buff", from: attacker.id, buffName: name, elements, to: victim.id });
     victim.addBuff({ name, level, caster: attacker });
   }

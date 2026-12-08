@@ -1,4 +1,4 @@
-import { getBody, getSetBonus } from "@/content";
+import { getBody, reachedSetBonus } from "@/content";
 import { addBuffBonuses, type ActiveBuff } from "@/rules/buffs";
 import { hasAttackableWeapons, hasVisibleWeaponType } from "@/rules/combat";
 
@@ -77,12 +77,14 @@ export function getActiveItemSlots(character: ActiveSlotsInput): string[] {
       if (item.percentStats?.[key]) percentStats[key] += item.percentStats[key];
       if (item.setName) {
         setItems.set(item.id, item);
-        const setInfo = getSetBonus(item.setName);
         const pieces = [...setItems.values()].filter((i) => i?.setName === item.setName);
-        if (setInfo && pieces.length >= setInfo.pieces) {
-          if (setInfo.stats[key]) baseStats[key] += setInfo.stats[key];
-          if (setInfo.percentStats[key]) percentStats[key] += setInfo.percentStats[key];
-        }
+        /* Only the bonus this piece just reached: the ones before it were added already */
+        const now = reachedSetBonus(item.setName, pieces.length);
+        const before = reachedSetBonus(item.setName, pieces.length - 1);
+        const stat = (now.stats[key] ?? 0) - (before.stats[key] ?? 0);
+        const percent = (now.percentStats[key] ?? 0) - (before.percentStats[key] ?? 0);
+        if (stat) baseStats[key] += stat;
+        if (percent) percentStats[key] = (percentStats[key] ?? 0) + percent;
       }
     }
   }

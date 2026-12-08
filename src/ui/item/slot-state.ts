@@ -8,13 +8,14 @@ export function shouldReRenderSlot(prevProps: SlotProps, nextProps: SlotProps) {
       get(prevProps, "player.activeItemSlots"),
       get(nextProps, "player.activeItemSlots"),
     );
-    const activeSetsChanged = !isEqual(
-      get(prevProps, "player.state.activeSets"),
-      get(nextProps, "player.state.activeSets"),
+    /* Every piece put on or taken off can reach or lose a set's bonus */
+    const setPiecesChanged = !isEqual(
+      get(prevProps, "player.state.setPieces"),
+      get(nextProps, "player.state.setPieces"),
     );
     const isSetRarityChanged =
       (get(prevProps, "item.rarity") === "set" || get(nextProps, "item.rarity") === "set") &&
-      activeSetsChanged;
+      setPiecesChanged;
     if (isSetRarityChanged || itemSlotsChanged) {
       return false;
     }

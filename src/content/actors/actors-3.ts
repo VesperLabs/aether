@@ -8,7 +8,13 @@ export const actors3 = {
     flavor:
       "A shore crab with a mean pinch and a meaner temper. Trista keeps their numbers down, but there are always more.",
     baseStats: { level: 1 },
-    drops: [{ item: "crabWalkers" }, { item: "crabClaw", chance: 3 }],
+    drops: [
+      { item: "crabWalkers" },
+      { item: "crabCarapace" },
+      { item: "crabPincers" },
+      { item: "crabLegs" },
+      { item: "crabClaw", chance: 3 },
+    ],
   },
   raccoon: {
     charClass: "warrior",

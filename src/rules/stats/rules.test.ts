@@ -104,8 +104,8 @@ describe("getBaseStats", () => {
 
 describe("calculateStats", () => {
   it("derives stats from a fresh level 1 warrior", () => {
-    const { stats, activeSets } = calculateStats(warrior(), true);
-    expect(activeSets).toEqual([]);
+    const { stats, setPieces } = calculateStats(warrior(), true);
+    expect(setPieces).toEqual({});
     expect(stats).toMatchObject({
       level: 1,
       strength: 4,
@@ -228,27 +228,42 @@ describe("calculateStats", () => {
 
   it("activates a set bonus once enough different set pieces are worn", () => {
     const piece = (key: string) => ({ key, setName: "crab" });
-    const equipment = { head: piece("a"), body: piece("b") };
-    const one = calculateStats(
-      warrior({ equipment: { head: piece("a") }, activeItemSlots: ["head"] }),
+    const two = calculateStats(
+      warrior({
+        equipment: { head: piece("a"), body: piece("b") },
+        activeItemSlots: ["head", "body"],
+      }),
     );
-    expect(one.activeSets).toEqual([]);
-    const two = calculateStats(warrior({ equipment, activeItemSlots: ["head", "body"] }));
-    expect(two.activeSets).toEqual(["crab"]);
+    expect(two.setPieces).toEqual({ crab: 2 });
+    const equipment = { head: piece("a"), body: piece("b"), feet: piece("c") };
+    const three = calculateStats(warrior({ equipment, activeItemSlots: ["head", "body", "feet"] }));
+    expect(three.setPieces).toEqual({ crab: 3 });
     // Set stats the character does not have yet become NaN and then 0 (legacy quirk).
-    expect(two.stats.waterResistance).toBe(0);
-    // Crustacean Chic's bonus mods at tier 1: Swift is +5 walk speed
-    expect(two.stats.walkSpeed - one.stats.walkSpeed).toBe(5);
+    expect(three.stats.waterResistance).toBe(0);
+    // Crustacean Chic's 3-piece bonus at twice tier 1: Sturdy is +4 defense
+    expect(three.stats.defense - two.stats.defense).toBe(4);
   });
 
   it("counts two of the same item as one set piece", () => {
     const piece = { key: "a", setName: "crab" };
-    const { activeSets } = calculateStats(
+    const { setPieces } = calculateStats(
       warrior({
         equipment: { ring1: piece, ring2: piece },
         activeItemSlots: ["ring1", "ring2"],
       }),
     );
-    expect(activeSets).toEqual([]);
+    expect(setPieces).toEqual({ crab: 1 });
+  });
+
+  it("counts a carried bag as a worn set piece, once", () => {
+    const bag = { key: "sack", base: "bag", setName: "crab" };
+    const { setPieces } = calculateStats(
+      warrior({
+        equipment: { head: { key: "a", setName: "crab" } },
+        activeItemSlots: ["head"],
+        inventory: [null, bag, bag],
+      }),
+    );
+    expect(setPieces).toEqual({ crab: 2 });
   });
 });
