@@ -47,13 +47,14 @@ export function partyAdventurers(world: ServerWorld, partyId: string | null | un
 }
 
 /**
- * Whether a living party adventurer is in `roomName`: it keeps its room going as the player it
- * stands in for would (see `isRoomWatched`).
+ * Whether a party adventurer is in `roomName`: it keeps its room going as the player it stands in
+ * for would (see `isRoomWatched`). A dead one too, or nothing would tick its respawn once its
+ * party left.
  */
 export function isRoomKeptByParty(world: ServerWorld, roomName: string) {
   for (const npc of members.keys()) {
     if (world.npcs[npc.id] !== npc) members.delete(npc);
-    else if (npc.room?.name === roomName && !npc.state.isDead) return true;
+    else if (npc.room?.name === roomName) return true;
   }
   return false;
 }

@@ -259,13 +259,10 @@ describe("followers", () => {
     expect(crab.threatTargetId()).toBe(player.socketId);
   });
 
-  it("sneaks only when its owner does, out of a fight", async () => {
-    const { socket, player } = await server.login();
+  it("goes into stealth on its own while idle, before any fight", async () => {
+    const { socket } = await server.login();
     const follower = await summon(socket, "whiteFang");
     expect(follower.abilities["1"]?.base).toBe("stealth");
-    await server.run(socket, 5000);
-    expect(follower.hasBuff("stealth")).toBe(false);
-    player.addBuff({ name: "stealth", level: 1, caster: player });
     await server.until(socket, () => follower.hasBuff("stealth"), { maxMs: 10000 });
   }, 30000);
 

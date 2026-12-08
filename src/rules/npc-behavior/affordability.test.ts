@@ -17,12 +17,12 @@ describe("affordability", () => {
   });
 
   it("an NPC with too little mp doesn't cast, and doesn't move to cast either", () => {
-    expect(findSuitableAbility(choice(0), () => 0.99).abilitySlot).toBeUndefined();
+    expect(findSuitableAbility(choice(0)).abilitySlot).toBeUndefined();
     expect(getNextSpellBand(choice(0))).toBeUndefined();
   });
 
   it("casts once its mp is back", () => {
-    expect(findSuitableAbility(choice(4), () => 0.99).abilitySlot).toBe("1");
+    expect(findSuitableAbility(choice(4)).abilitySlot).toBe("1");
     expect(getNextSpellBand(choice(4))).toBeDefined();
   });
 });
