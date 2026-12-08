@@ -17,8 +17,8 @@ export type TriggerDefinition = {
   readonly event: "onAttackHit" | "onHurt" | "onShoot";
   readonly level: number;
   /**
-   * The chance it fires on each event, 0 to 100, on a fully charged hit. Quicker hits, either way,
-   * set it off less (see `getProcScale`).
+   * The chance it fires on each event, 0 to 100. The owner's own quicker hits and shots set it
+   * off less (see `getProcScale`); an `onHurt` one rolls as written on any hit taken.
    */
   readonly percent: number;
 } & (

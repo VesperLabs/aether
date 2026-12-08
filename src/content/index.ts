@@ -63,7 +63,7 @@ export { ITEM_CATALOG, getCatalogItem, type CatalogItem } from "./items/item-cat
 export { MAGIC_FIND_HALF_POINT, randomDropLevels, rollSlots } from "./items/item-drops";
 export { ITEM_KEYS, findItemKey, joinItemWords, type ItemLook } from "./items/item-keys";
 export { readRef, type AnyItemRef, type ItemDrop } from "./items/item-refs";
-export { getSetBonus } from "./items/item-sets";
+export { getSetBonus, reachedSetBonus, type SetBonus } from "./items/item-sets";
 export { gearFamilies } from "./items/gear-data";
 export { coreMaterial, salvageMaterial } from "./items/core-material";
 export { forgeCraftOf, type ForgeCraft } from "./items/forge-craft";

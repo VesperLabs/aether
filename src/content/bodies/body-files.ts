@@ -4,6 +4,7 @@ import bat from "./bat.json";
 import bear from "./bear.json";
 import bee from "./bee.json";
 import bird from "./bird.json";
+import blackCat from "./blackCat.json";
 import butterfly from "./butterfly.json";
 import cat from "./cat.json";
 import crab from "./crab.json";
@@ -28,6 +29,7 @@ export const BODY_FILES = {
   bear,
   bee,
   bird,
+  blackCat,
   butterfly,
   cat,
   crab,

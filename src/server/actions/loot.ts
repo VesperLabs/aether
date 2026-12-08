@@ -59,6 +59,8 @@ export function grab(character: ServerCharacter, lootId: unknown, direction?: st
       character.setBagItem(overflowBag.bagId, overflowBag.slot, item);
     } else {
       character.addInventoryItem(item);
+      /* A carried bag counts towards its set */
+      if (item.base === "bag" && item.setName) character.calculateStats();
     }
     world.events.emit("characterInventoryChanged", { characterId });
   }

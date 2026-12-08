@@ -297,15 +297,21 @@ describe("casting spells", () => {
     mob.behaviors = { fight: false, wander: false };
     player.stats.critChance = 0;
     player.state.lastAngle = 0;
+    /* The bolt's own damage, from its hit: a burn or a rest buff moves the mob's hp on its own */
     const hitFor = async (holdMs: number) => {
-      const before = mob.stats.hp;
+      const seen = events.assignDamage.length;
+      const bolt = () =>
+        events.assignDamage
+          .slice(seen)
+          .flat()
+          .find((hit) => hit.type === "hp" && hit.to === mob.id && hit.from === player.id);
       player.state.lastCast = {};
       player.stats.mp = player.stats.maxMp;
       socket.emit("startCast", { abilitySlot: 1 });
       await server.run(socket, holdMs);
       socket.emit("releaseCast", { castAngle: 0 });
-      await server.until(socket, () => mob.stats.hp < before, { step: place, everyMs: 50 });
-      return before - mob.stats.hp;
+      await server.until(socket, () => !!bolt(), { step: place, everyMs: 50 });
+      return -(bolt()?.amount ?? 0);
     };
     const tap = await hitFor(0);
     const full = await hitFor(400);

@@ -11,6 +11,18 @@ export const actors1 = {
       greet: "Meow. I take it this isn't the first time you've talked to a cat.",
     },
   },
+  chickpea: {
+    flavor:
+      "A black cat who naps on the warm stones near Danny's door. She has opinions about everyone, and keeps most of them.",
+    charClass: "rogue",
+    profile: { userName: "Chickpea", race: "blackCat" },
+    baseStats: { level: 1 },
+    dialogues: {
+      greet: "Mrrp. You smell like adventure, and a little like fish. Mostly fish.",
+      quests: "Mrrp. Bring me what I asked for and you'll have something of mine. Maybe.",
+    },
+    quests: ["chickpeas-fish"],
+  },
   dog: {
     flavor:
       "A loyal hound who greets every traveler at the gate. Its tail has never once stopped wagging.",

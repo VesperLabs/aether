@@ -111,6 +111,10 @@ export function createHeroSyncHandlers({
             gold: player?.gold,
             quests: player?.quests,
             abilities: player?.abilities,
+            /* A carried set bag changes the set bonus */
+            stats: player?.stats,
+            activeItemSlots: player?.activeItemSlots,
+            state: { ...prev?.state, setPieces: player?.state?.setPieces },
           }) as HudCharacter,
       );
     }

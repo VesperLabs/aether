@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import {
   describeItem,
   type DescribableItem,
@@ -176,7 +177,7 @@ interface ItemTooltipProps {
 export const ItemTooltip = ({ item, player, tooltipId, show, note }: ItemTooltipProps) => {
   if (!item) return null;
   const d = describeItem(item, player);
-  const setColor = d.set?.active ? "success" : "gray.500";
+  const tierColor = (active?: boolean) => (active ? "success" : "gray.500");
   const art = itemArt(item, player);
   const verb = d.action
     ? USE_VERBS[d.action]
@@ -231,21 +232,21 @@ export const ItemTooltip = ({ item, player, tooltipId, show, note }: ItemTooltip
             </StatGrid>
           </>
         )}
-        {d.set && (
-          <>
-            <SectionTitle color={setColor}>
-              {d.set.name}
-              {d.set.pieces ? ` (${d.set.pieces})` : ""}
+        {/* A section per set bonus, green once enough pieces are worn, the disabled grey till
+         * then: every row in it, details too */}
+        {d.set?.tiers.map((tier) => (
+          <Fragment key={tier.pieces}>
+            <SectionTitle color={tierColor(tier.active)}>
+              {`${d.set!.name} (${tier.pieces})`}
             </SectionTitle>
-            {/* Green while worn, the disabled grey while not: every row in it, details too */}
-            <Tone color={setColor}>
+            <Tone color={tierColor(tier.active)}>
               <StatGrid>
-                <StatRows lines={d.set.stats} color={setColor} />
-                <TriggerRows triggers={d.set.triggers} color={setColor} />
+                <StatRows lines={tier.stats} color={tierColor(tier.active)} />
+                <TriggerRows triggers={tier.triggers} color={tierColor(tier.active)} />
               </StatGrid>
             </Tone>
-          </>
-        )}
+          </Fragment>
+        ))}
         {d.space && (
           <>
             <SectionTitle>Space</SectionTitle>

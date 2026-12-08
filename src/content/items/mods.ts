@@ -38,9 +38,9 @@ const WEAPONS = ["weapon", "bow", "crossbow"] as const;
 const JEWELLERY = ["ring", "amulet"] as const;
 
 /**
- * Every trigger mod fires on 20% of fully charged hits, less on quicker ones (see
- * `getProcScale`), so five copies (an intrinsic and four slotted) reach 100%. A "when you hit" mod
- * goes on weapons; a "when you're hurt" one on anything but.
+ * Every trigger mod fires 20% of the time, so five copies (an intrinsic and four slotted) reach
+ * 100%. A "when you hit" mod fires less on your quicker hits (see `getProcScale`) and goes on
+ * weapons; a "when you're hurt" one fires on any hit you take and goes on anything but.
  */
 const PERCENT = 20;
 

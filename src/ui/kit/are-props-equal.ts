@@ -1,4 +1,4 @@
-/** Reads a dotted path such as "player.state.activeSets" from nested objects. */
+/** Reads a dotted path such as "player.state.setPieces" from nested objects. */
 export function get(source: unknown, path: string): unknown {
   let node = source;
   for (const key of path.split(".")) {

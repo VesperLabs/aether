@@ -31,8 +31,8 @@ const state = (over: Partial<InventoryState>): InventoryState => ({
 
 describe("forging up a rarity", () => {
   it("adds a blank slot a step: common to magic to rare to pristine, then stops", () => {
-    /* A katar: no unique or set piece at tier 1, so pristine is as far as it goes */
-    const common = build("katar");
+    /* A scimitar: no unique or set piece at tier 1, so pristine is as far as it goes */
+    const common = build("scimitar");
     const magic = upgradedItem(common)!;
     expect(magic).toMatchObject({ id: common.id, rarity: "magic", mods: [null, null] });
     const rare = upgradedItem(magic)!;
@@ -143,7 +143,7 @@ describe("forging up a rarity", () => {
   });
 
   it("offers every unique and set piece of the family and tier, and picks one", () => {
-    const pristine = build("katar", 4);
+    const pristine = build("scimitar", 4);
     const tier2 = build("gladius", 4);
     expect(forgeOutcomes(pristine)).toEqual([]);
     /* A short sword's one: Squire's Oath's blade */

@@ -199,16 +199,16 @@ export const ItemCard = ({ item }: { item: WikiItem }) => {
                 <Triggers triggers={added.triggers} />
               </Section>
             )}
-            {described.set && (
+            {described.set?.tiers.map((tier) => (
               <Section
-                title={described.set.name}
-                note={`${described.set.pieces} pieces`}
+                key={tier.pieces}
+                title={`${described.set!.name} (${tier.pieces})`}
                 color={CARD_COLORS.set}
               >
-                <Lines lines={described.set.stats} color={CARD_COLORS.set} />
-                <Triggers triggers={described.set.triggers} color={CARD_COLORS.set} />
+                <Lines lines={tier.stats} color={CARD_COLORS.set} />
+                <Triggers triggers={tier.triggers} color={CARD_COLORS.set} />
               </Section>
-            )}
+            ))}
           </Column>
         )
       )}

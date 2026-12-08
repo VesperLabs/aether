@@ -836,6 +836,19 @@
                 }, 
                 {
                  "height":0,
+                 "id":42,
+                 "name":"chickpea",
+                 "opacity":1,
+                 "point":true,
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":0,
+                 "x":647.794092803224,
+                 "y":1215.4278937615
+                }, 
+                {
+                 "height":0,
                  "id":23,
                  "name":"adri",
                  "opacity":1,
@@ -1172,7 +1185,7 @@
          "y":0
         }],
  "nextlayerid":13,
- "nextobjectid":42,
+ "nextobjectid":43,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.12.2",

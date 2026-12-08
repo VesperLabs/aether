@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { cloneJson, type Dice } from "../random";
 import { ItemBuilder, rarityForSlots } from "./item-builder";
 import { ITEM_CATALOG } from "./item-catalog";
-import { getSetBonus, itemSetList } from "./item-sets";
+import { getSetBonus, itemSetList, reachedSetBonus } from "./item-sets";
 import { itemEffects, scaleMod } from "./mods";
 import { stackableItems } from "./stackable";
 
@@ -124,13 +124,37 @@ describe("sets", () => {
     }
   });
 
-  it("add their bonus mods at the set's tier", () => {
+  it("add their bonus mods' stats at twice the set's tier, their procs at the tier", () => {
     expect(getSetBonus("cids")).toMatchObject({
       name: "El Cid's Swords",
       pieces: 2,
-      stats: { critChance: 6, blockChance: 6 },
+      tiers: [
+        {
+          pieces: 2,
+          stats: { critChance: 12, blockChance: 12 },
+          triggers: [expect.objectContaining({ name: "bleed", level: 2 })],
+        },
+      ],
     });
     expect(getSetBonus("nope")).toBeUndefined();
+  });
+
+  it("add each bonus their worn pieces reach, on top of the ones before", () => {
+    const [three, five] = getSetBonus("squires")!.tiers;
+    expect([three.pieces, five.pieces]).toEqual([3, 5]);
+    expect(reachedSetBonus("squires", 2).stats).toEqual({});
+    expect(reachedSetBonus("squires", 4).stats).toEqual(three.stats);
+    const all = reachedSetBonus("squires", 5).stats;
+    for (const [stat, value] of Object.entries(five.stats)) {
+      expect(all[stat]).toBe((three.stats[stat] ?? 0) + value);
+    }
+  });
+
+  it("need no more pieces for a bonus than the set has", () => {
+    for (const name of Object.keys(itemSetList)) {
+      const set = getSetBonus(name)!;
+      for (const tier of set.tiers) expect(tier.pieces, name).toBeLessThanOrEqual(set.pieces);
+    }
   });
 });
 

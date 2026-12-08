@@ -170,7 +170,7 @@ export class Player extends Character {
     this.quests = data?.quests;
     this.buffs = data?.buffs;
     // update states individually
-    this.state.activeSets = data?.state?.activeSets;
+    this.state.setPieces = data?.state?.setPieces;
     this.updateVisibleEquipment();
   }
   updateBuffData(data: BuffUpdate) {
@@ -179,7 +179,7 @@ export class Player extends Character {
     this.buffs = data?.buffs;
     this.stats = data?.stats;
     this.offHandStats = data?.offHandStats;
-    this.state.activeSets = data?.state?.activeSets;
+    this.state.setPieces = data?.state?.setPieces;
     // filter out equipment slotNames that are not in activeItemsSlots array
     this.updateVisibleEquipment();
     this.updateExtas();
