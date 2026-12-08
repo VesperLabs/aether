@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { ItemBuilder } from "@/content";
+import { actors, ItemBuilder } from "@/content";
 import { nextDoorToward } from "@/rules/movement";
 import { spawnLoot } from "../loot-adapter";
 import { checkBehaviorNeeds, growFromKills } from "../npc-opt-in";
@@ -118,6 +118,19 @@ describe("opt-in behaviors", () => {
     equipUpgrades(npc);
     expect(npc.equipment.handRight.mods).toEqual(["sharp", "sharp"]);
     expect(npc.inventory[0]?.amount).toBe(1);
+  });
+
+  it("an NPC that equips fills every slot of a pristine weapon it's given, with a stack of cards", async () => {
+    const { npc } = await optedIn({ loot: {}, equip: {} });
+    npc.behaviors = { ...(actors.adventurer as Anything).behaviors, fight: false, wander: false };
+    npc.charClass = "warrior";
+    npc.equipment.handRight = ItemBuilder.buildItem(dice, "hatchet");
+    npc.inventory = [
+      ItemBuilder.buildItem(dice, { key: "hatchet", slots: 4 }),
+      ItemBuilder.buildItem(dice, "hornetCard", 33),
+    ];
+    equipUpgrades(npc);
+    expect(npc.equipment.handRight.mods).toEqual(["sharp", "sharp", "sharp", "sharp"]);
   });
 
   it("an NPC that equips fills a bare slot, empty hands too", async () => {
