@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.107.0](https://github.com/VesperLabs/aether/compare/v0.106.0...v0.107.0) (2026-12-08)
+
+
+### Features
+
+* chickpea's night prowl set, carried set bags count as worn ([#535](https://github.com/VesperLabs/aether/issues/535)) ([879f59b](https://github.com/VesperLabs/aether/commit/879f59bbb4368e470fed715a713a7b964784aa5d))
+
+
+### Bug Fixes
+
+* npcs buff up while idle, balls start fights, party adventurers respawn ([#534](https://github.com/VesperLabs/aether/issues/534)) ([332e065](https://github.com/VesperLabs/aether/commit/332e06541e9787c036b37c9c527c286745dcee90))
+
 ## [0.106.0](https://github.com/VesperLabs/aether/compare/v0.105.1...v0.106.0) (2026-12-08)
 
 
