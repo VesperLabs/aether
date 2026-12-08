@@ -82,6 +82,11 @@ const OWN_MATERIAL_WEIGHT = 4;
 const GEM_CHANCE = 0.2;
 const PRECIOUS_CHANCE = 0.05;
 const MATERIAL_STACK = [3, 5] as const;
+/**
+ * A choice of catching balls: the best one the player has reached (`capturing` balls, given out
+ * on purpose, never dropped). The two lower tiers come 3 to a stack, the better ones 2.
+ */
+const BALL_STACK_BY_TIER: Record<number, number> = { 1: 3, 2: 3, 3: 2, 4: 2 };
 /** Holding this many of a card makes it rarer to be offered again. */
 const ENOUGH_CARDS = 2;
 
@@ -312,6 +317,15 @@ function rollMaterials(dice: Dice, input: RewardInput): RewardChoice | undefined
   return key ? { key, amount } : undefined;
 }
 
+/** A little stack of the best catching ball the player has reached. */
+function rollBalls(input: RewardInput): RewardChoice | undefined {
+  const ball = CATALOG.filter((item) => item.buffs?.capturing && item.level <= input.level).sort(
+    (a, b) => b.level - a.level,
+  )[0];
+  if (!ball) return undefined;
+  return { key: ball.key, amount: BALL_STACK_BY_TIER[ball.tier ?? 1] ?? 2 };
+}
+
 /** A stack of gold that grows with the player's level. */
 const rollGold = (input: RewardInput): RewardChoice => ({
   key: GOLD_REWARD_KEY,
@@ -328,8 +342,8 @@ function countOwned(owned: RewardInput["owned"]): Map<string, number> {
 /**
  * The reward for reaching `input.level`: a first choice, a card from a lower mob, and gear or a
  * stack of potions. The first is now and then a skill of the player's class, new to them;
- * otherwise, or with none new, it's another card, more gear (or potions), crafting materials or a
- * stack of gold. A
+ * otherwise, or with none new, it's another card, more gear (or potions), crafting materials,
+ * catching balls or a stack of gold. A
  * card with nothing to offer becomes gear too, so there are always three.
  */
 export function rollLevelReward(dice: Dice, input: RewardInput): LevelReward {
@@ -342,9 +356,10 @@ export function rollLevelReward(dice: Dice, input: RewardInput): LevelReward {
   const card = rollCard(dice, input, counts);
   const extra = () => {
     const roll = dice.random();
-    if (roll < 1 / 4) return rollCard(dice, input, counts, card?.key) ?? item();
-    if (roll < 2 / 4) return item();
-    if (roll < 3 / 4) return rollMaterials(dice, input) ?? rollGold(input);
+    if (roll < 1 / 5) return rollCard(dice, input, counts, card?.key) ?? item();
+    if (roll < 2 / 5) return item();
+    if (roll < 3 / 5) return rollMaterials(dice, input) ?? rollGold(input);
+    if (roll < 4 / 5) return rollBalls(input) ?? rollGold(input);
     return rollGold(input);
   };
   const choices = [skill ?? extra(), card ?? item(), item()].filter(

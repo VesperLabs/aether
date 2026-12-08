@@ -14,6 +14,20 @@ export const PANE_PILL: ThemeUIStyleObject = {
   pointerEvents: "all",
 };
 
+/** How big an icon file's art is drawn in a disc: about the size of the drawn glyphs beside it. */
+const DISC_ICON_SIZE = 16;
+
+/** An icon file (24px art) in a disc, shrunk to sit with the drawn glyphs in the other discs. */
+export const DiscIcon = ({ src }: { src: string }) => (
+  <img
+    src={src}
+    alt=""
+    width={DISC_ICON_SIZE}
+    height={DISC_ICON_SIZE}
+    style={{ display: "block" }}
+  />
+);
+
 /** The round button inside a pane pill. */
 export const DiscButton = ({
   label,

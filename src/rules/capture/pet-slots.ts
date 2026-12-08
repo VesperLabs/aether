@@ -18,6 +18,10 @@ export interface SavedPet {
   hp?: number;
   /** In the active slot but put away, not out with its owner (a double-click calls it back). */
   isAway?: boolean;
+  /** The level it has grown to; its actor's own until it first gains exp. */
+  level?: number;
+  /** Exp into its level. */
+  exp?: number;
 }
 
 export type PetSlots = Record<PetSlot, SavedPet | null>;
@@ -38,12 +42,14 @@ export function readPetSlots(saved: unknown): PetSlots {
   for (const slot of PET_SLOTS) {
     const pet = (saved as Record<string, unknown>)[slot] as SavedPet | null;
     if (typeof pet?.id === "string" && typeof pet?.name === "string") {
-      const { id, name, hp, tint } = pet;
+      const { id, name, hp, tint, level, exp } = pet;
       slots[slot] = {
         id,
         name,
         ...(typeof tint === "string" && { tint }),
         ...(typeof hp === "number" && hp >= 0 && hp <= 1 && { hp }),
+        ...(Number.isInteger(level) && level! >= 1 && { level }),
+        ...(typeof exp === "number" && exp >= 0 && { exp }),
         /* Only the active one can be put away in place: a stored one is away already */
         ...(slot === "active" && pet.isAway === true && { isAway: true }),
       };

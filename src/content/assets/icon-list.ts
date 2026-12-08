@@ -24,6 +24,8 @@ export const iconList = [
   { name: "icon-pants", src: "./assets/icons/pants.png" },
   { name: "icon-paper", src: "./assets/icons/paper.png" },
   { name: "icon-pen", src: "./assets/icons/pen.png" },
+  { name: "icon-pets", src: "./assets/icons/pets.png" },
+  { name: "icon-settings", src: "./assets/icons/settings.png" },
   { name: "icon-ring1", src: "./assets/icons/ring1.png" },
   { name: "icon-ring2", src: "./assets/icons/ring2.png" },
   { name: "icon-rod", src: "./assets/icons/rod.png" },

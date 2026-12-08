@@ -1,18 +1,25 @@
-import { Box, theme } from "@/ui";
+import { Box } from "@/ui";
 
 /** How far the pip sits in from the slot's left and bottom edges, in px. */
 const INSET = 2;
 /** Its height, black edge to black edge, as a share of the slot's. */
 const HEIGHT_SHARE = 0.4;
-/** Its red fill's width, in px, between 1px of white either side: wide enough to read. */
+/** Its fill's width, in px, between 1px of white either side: wide enough to read. */
 const FILL_WIDTH = 2;
 
 /**
- * A pet's health as a thin upright bar in its slot's lower-left corner, under half the slot tall:
- * edged as the HUD's bars are (black outside, white just inside), on a solid black back, its
- * red fill draining from the top as it's hurt.
+ * A thin upright bar in a slot's lower-left corner, under half the slot tall: a pet's health. Edged as the HUD's bars are (black outside, white just inside), on a
+ * solid black back, its fill rising from the bottom with `share`.
  */
-export const HealthPip = ({ share, slotSize }: { share: number; slotSize: number }) => (
+export const SlotPip = ({
+  share,
+  slotSize,
+  color,
+}: {
+  share: number;
+  slotSize: number;
+  color: string;
+}) => (
   <Box
     sx={{
       position: "absolute",
@@ -41,7 +48,7 @@ export const HealthPip = ({ share, slotSize }: { share: number; slotSize: number
         right: 0,
         bottom: 0,
         height: `${Math.max(0, Math.min(1, share)) * 100}%`,
-        backgroundColor: theme.colors.red[700],
+        bg: color,
       }}
     />
   </Box>

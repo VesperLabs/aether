@@ -133,6 +133,24 @@ describe("rollLevelReward", () => {
     expect(share(linesFor("warrior"), ["ore"])).toBeGreaterThan(0.4);
   });
 
+  it("now and then offers catching balls: the best reached, 3 of the low tiers, 2 of the high", () => {
+    const ballsAt = (level: number) =>
+      Array.from(
+        { length: 300 },
+        (_, seed) => rollLevelReward(seeded(seed + 1), input({ level })).choices,
+      )
+        .flat()
+        .filter((c) => itemOf(c.key)?.buffs?.capturing);
+    expect(ballsAt(5).length).toBeGreaterThan(0);
+    expect(new Set(ballsAt(5).map((c) => `${c.key}x${c.amount}`))).toEqual(new Set(["pokeballx3"]));
+    expect(new Set(ballsAt(12).map((c) => `${c.key}x${c.amount}`))).toEqual(
+      new Set(["greatBallx3"]),
+    );
+    expect(new Set(ballsAt(20).map((c) => `${c.key}x${c.amount}`))).toEqual(
+      new Set(["ultraBallx2"]),
+    );
+  });
+
   it("never offers the same card twice in one reward", () => {
     for (let seed = 1; seed < 100; seed++) {
       const cards = rollLevelReward(seeded(seed), input())

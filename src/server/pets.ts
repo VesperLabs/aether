@@ -21,10 +21,10 @@ import type { Player } from "./player";
 import type { ServerWorld } from "./server-world";
 
 /*
- * Pets: NPCs a player caught with a ball (or `/npc catch`), saved to their account in slots
+ * Pets: NPCs a player caught with a ball (or `/npc spawn ... pet`), saved to their account in slots
  * (`rules/capture`'s pet slots). The one in the active slot is out with them; the stored ones wait.
  * Moved between slots from the Pets & Abilities menu (or `/pet`), released for good, and lost when
- * they die. Followers (`/npc spawn ... follower`, `/npc follow`) are not pets: never saved, never
+ * they die. Followers (`/npc spawn ... follower`) are not pets: never saved, never
  * counted, and they respawn. A pet out in the world carries its saved entry's id as `state.petId`.
  */
 
@@ -50,7 +50,7 @@ const outInWorld = (world: ServerWorld, id: string | undefined) =>
 
 /** Spawns the active pet at its owner's feet and tells the room. */
 function bringOut(world: ServerWorld, owner: Player, saved: SavedPet) {
-  const { id, name, tint } = saved;
+  const { id, name, tint, level } = saved;
   const room = owner.roomName ? world.rooms[owner.roomName] : undefined;
   if (!room || outInWorld(world, id)) return undefined;
   const properties = [
@@ -58,7 +58,7 @@ function bringOut(world: ServerWorld, owner: Player, saved: SavedPet) {
     /* In the color it was caught in, not a fresh roll */
     ...(tint ? [{ name: "tint", value: tint }] : []),
   ];
-  const pet = spawnNpc(world, room, { name, x: owner.x, y: owner.y, properties });
+  const pet = spawnNpc(world, room, { name, x: owner.x, y: owner.y, properties, level });
   if (!pet) return undefined;
   makeOwned(pet, owner);
   /* As hurt as it was put away (never dead: a lost pet leaves its slot) */
@@ -109,6 +109,7 @@ export function keepPet(owner: Player, npc: Npc) {
       name: npc.name,
       ...(npc.profile?.tint && { tint: npc.profile.tint }),
       hp: hpShare(npc),
+      level: npc.baseStats.level,
     },
   });
   return slot === "active";

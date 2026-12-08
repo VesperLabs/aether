@@ -16,3 +16,4 @@ export {
   type PetSlots,
   type SavedPet,
 } from "./pet-slots";
+export { gainPetExp, petExp, petLevel } from "./pet-level";

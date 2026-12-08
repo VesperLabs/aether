@@ -4,7 +4,7 @@ import { subcommands, type Cheat } from "./cheat";
 
 /*
  * Pet cheats: bring out or put away the pets you caught, which stay saved either way.
- * (Followers, from `/npc spawn ... follower` and `/npc follow`, are not pets: not touched here.)
+ * (Followers, from `/npc spawn ... follower`, are not pets: not touched here.)
  */
 
 /** `/pet out`: calls back your active pet if it's put away, else makes your first stored one active. */

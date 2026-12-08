@@ -28,9 +28,7 @@ import { PadKeyboard } from "@/client/hud/pad-keyboard/pad-keyboard";
 import type { Theme } from "theme-ui";
 import { DEFAULT_USER_SETTINGS } from "@/rules/world";
 import { VideoFrame } from "@/client/hud/video/video-frame";
-import { ModalSettings } from "@/client/hud/settings/modal-settings";
-import { ModalProfile } from "@/client/hud/profile/modal-profile";
-import { ModalSocial } from "@/client/hud/social/modal-social";
+import { MenuModals } from "./menu-modals";
 import type Phaser from "phaser";
 import type Peer from "peerjs";
 import type { ChatMessage, ClientGameSocket, PartyMessage } from "@/network";
@@ -96,6 +94,7 @@ export function App({ socket, peer, debug, game, hasTicket }: AppProps) {
   const [tabQuests, setTabQuests] = useState(false);
   const [tabAbilities, setTabAbilities] = useState(false);
   const [tabSettings, setTabSettings] = useState(false);
+  const [tabPets, setTabPets] = useState(false);
   const [showButtonChat, setShowButtonChat] = useState(false);
   const [bottomOffset, setBottomOffset] = useState(0);
   const [zoom, setZoom] = useState(getHudZoom());
@@ -157,6 +156,7 @@ export function App({ socket, peer, debug, game, hasTicket }: AppProps) {
     setLocalVideoChatStream(null);
     setRemoteVideoStreams({});
     setTabSettings(false);
+    setTabPets(false);
     setTabKeeper(false);
     setMessages([]);
     setPlayers([]);
@@ -300,6 +300,7 @@ export function App({ socket, peer, debug, game, hasTicket }: AppProps) {
           setTabAbilities,
           toggleBagState,
           setTabSettings,
+          setTabPets,
           setCooldowns,
           setSign,
           setError,
@@ -324,6 +325,7 @@ export function App({ socket, peer, debug, game, hasTicket }: AppProps) {
           tabInventory,
           tabProfile,
           tabSettings,
+          tabPets,
           tabChat,
           keeper,
           tabKeeper,
@@ -359,9 +361,7 @@ export function App({ socket, peer, debug, game, hasTicket }: AppProps) {
                 hasError={!!error}
               />
               <VideoFrame />
-              {isLoggedIn && tabSettings && <ModalSettings />}
-              {isLoggedIn && tabSocial && <ModalSocial />}
-              {isLoggedIn && tabProfile && <ModalProfile />}
+              <MenuModals />
               {isLoggedIn && (
                 <Box
                   id={HUD_CONTAINER_ID}

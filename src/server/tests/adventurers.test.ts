@@ -110,10 +110,7 @@ describe("adventurers", () => {
 
   it("a follower follows its owner", async () => {
     const { socket, player } = await server.login();
-    const adventurer = await spawn(socket, "adventurer");
-    adventurer.x = player.x;
-    adventurer.y = player.y;
-    expect((await cheat(socket, "/npc follow adventurer")).type).toBe("system");
+    expect((await cheat(socket, "/npc spawn adventurer follower")).type).toBe("system");
     const pet = Object.values<Anything>(server.world.npcs).find(
       (npc) => npc.state.ownerId === socket.id,
     );

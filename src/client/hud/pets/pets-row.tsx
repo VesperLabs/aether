@@ -12,11 +12,11 @@ import {
   useSlotDrag,
 } from "@/ui";
 import { useAppContext } from "@/client/hud/app/context";
-import { actors, isActorId, type ActorDefinition } from "@/content";
-import { npcStats } from "@/rules/stats";
 import { useNpcPlates } from "@/client/hud/menu/use-npc-plates";
-import { HealthPip } from "./health-pip";
-import { PetTooltip, type PetHealth } from "./pet-tooltip";
+import { SlotPip } from "./slot-pip";
+import { PET_GROUND_ATTR } from "./pet-ground";
+import { PetTooltip } from "./pet-tooltip";
+import { petVitals, type PetVitals } from "./pet-vitals";
 import { ModalReleasePet } from "./modal-release-pet";
 import { PAD_DROP_EVENT, PAD_USE_EVENT, type PadDropEvent } from "@/ui/item/pad-slot-events";
 
@@ -56,7 +56,7 @@ export const PetsRow = () => {
   /* Dropped on the ground: asked before it's let go, in a modal over everything */
   const [releasing, setReleasing] = useState<PetSlot | null>(null);
   return (
-    <Flex sx={{ gap: 2, justifyContent: "end", flexWrap: "wrap" }}>
+    <Flex sx={{ gap: 2, justifyContent: "center", flexWrap: "wrap" }}>
       {PET_SLOTS.map((slot) => (
         <PetSlotView
           key={slot}
@@ -75,18 +75,6 @@ export const PetsRow = () => {
   );
 };
 
-/**
- * A pet's HP: live while it's out; stored, its saved share of the max HP it comes out with,
- * rounded as it comes out (never below 1).
- */
-function petHealth(pet: SavedPet, live?: PetHealth): PetHealth | undefined {
-  if (live) return { hp: live.hp, maxHp: live.maxHp };
-  const actor = isActorId(pet.name) ? (actors[pet.name] as ActorDefinition) : undefined;
-  const maxHp = actor ? npcStats(actor).maxHp : 0;
-  if (!maxHp) return undefined;
-  return { hp: Math.max(1, Math.round(maxHp * (pet.hp ?? 1))), maxHp };
-}
-
 const PetSlotView = ({
   slot,
   pet,
@@ -96,7 +84,7 @@ const PetSlotView = ({
   slot: PetSlot;
   pet: SavedPet | null;
   /** The pet's stats out in the world, when it's out. */
-  live?: PetHealth;
+  live?: PetVitals;
   onRelease: (slot: PetSlot) => void;
 }) => {
   const { socket } = useAppContext();
@@ -113,7 +101,7 @@ const PetSlotView = ({
       return;
     }
     /* The ground: let go there, as an item is dropped */
-    if (target.nodeName === "CANVAS") onRelease(slot);
+    if (target.nodeName === "CANVAS" || target.closest(`[${PET_GROUND_ATTR}]`)) onRelease(slot);
   };
   const { dragging, position, imageRef, dragBinds } = useSlotDrag({
     enabled: !!pet,
@@ -159,7 +147,7 @@ const PetSlotView = ({
     : {};
 
   const tooltipId = `pet-${slot}`;
-  const health = pet ? petHealth(pet, live) : undefined;
+  const vitals = pet ? petVitals(pet, live) : undefined;
   const isActive = slot === "active";
   /* The active one put away: it stays in its slot, greyed like a dragged pet's ghost, star too */
   const isAway = !!pet?.isAway;
@@ -188,7 +176,7 @@ const PetSlotView = ({
         }}
       >
         {pet && !dragging && (
-          <PetTooltip tooltipId={tooltipId} slot={slot} pet={pet} health={health} />
+          <PetTooltip tooltipId={tooltipId} slot={slot} pet={pet} vitals={vitals} />
         )}
         {/* While it's dragged, a faded grey copy stays behind in the slot, as an item's does */}
         {pet && dragging && (
@@ -237,7 +225,11 @@ const PetSlotView = ({
         )}
       </Flex>
       {pet && !dragging && (
-        <HealthPip share={health ? health.hp / health.maxHp : 1} slotSize={SLOT_SIZE} />
+        <SlotPip
+          share={vitals ? vitals.hp / vitals.maxHp : 1}
+          slotSize={SLOT_SIZE}
+          color="red.700"
+        />
       )}
       {isActive && pet && (
         <Icon

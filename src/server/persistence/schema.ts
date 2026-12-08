@@ -4,7 +4,12 @@ import { PET_SLOTS } from "@/rules/capture";
 const savedPetSchema = {
   bsonType: ["object", "null"],
   required: ["id", "name"],
-  properties: { id: { bsonType: "string" }, name: { bsonType: "string" } },
+  properties: {
+    id: { bsonType: "string" },
+    name: { bsonType: "string" },
+    level: { bsonType: "number" },
+    exp: { bsonType: "number" },
+  },
 };
 
 const hairSchema = {

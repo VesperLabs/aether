@@ -16,7 +16,6 @@ import { AbilityButtons } from "@/client/hud/abilities/ability-buttons";
 import { AbilityKeyBadge } from "@/client/hud/abilities/ability-key-badge";
 import { ChatButton } from "@/client/hud/chat/chat-button";
 import { MenuKeeper } from "@/client/hud/shop/menu-keeper";
-import { PetsRow } from "@/client/hud/pets/pets-row";
 import { MenuQuests } from "@/client/hud/quests/menu-quests";
 import { countQuestsToTurnIn } from "@/client/hud/quests/quest-badges";
 import { MessageBox } from "@/client/hud/chat/message-box";
@@ -74,7 +73,8 @@ export const MenuBar = () => {
     setTabQuests,
     setTabSocial,
     tabSettings,
-    setTabSettings,
+    tabPets,
+    setTabPets,
     tabSocial,
     partyInvites,
     hero,
@@ -150,6 +150,7 @@ export const MenuBar = () => {
     tabQuests,
     tabAbilities,
     tabSettings,
+    tabPets,
     tabSocial,
     sign,
     error,
@@ -235,8 +236,6 @@ export const MenuBar = () => {
         </Box>
         <Box sx={{ pointerEvents: "all", order: shownOrder("abilities") }}>
           <MenuAbilities
-            /* The pets you caught sit above your spells */
-            top={<PetsRow />}
             slotBadge={abilityBadge}
             player={hero}
             events={HUD_SLOT_EVENTS}
@@ -303,13 +302,6 @@ export const MenuBar = () => {
           {!tabChat && (
             <>
               <MenuButton
-                keyboardKey={keyFor("settings")}
-                springOpen
-                iconName="pen"
-                isActive={tabSettings}
-                onClick={() => setTabSettings((prev) => !prev)}
-              />
-              <MenuButton
                 keyboardKey={keyFor("social")}
                 springOpen
                 iconName="social"
@@ -338,6 +330,13 @@ export const MenuBar = () => {
                 iconName="mirror"
                 isActive={tabProfile}
                 onClick={() => setTabProfile((prev) => !prev)}
+              />
+              <MenuButton
+                keyboardKey={keyFor("pets")}
+                springOpen
+                iconName="pets"
+                isActive={tabPets}
+                onClick={() => setTabPets((prev) => !prev)}
               />
               <MenuButton
                 keyboardKey={keyFor("abilities")}
@@ -371,7 +370,7 @@ export const MenuBar = () => {
             hidden={true}
             onKeyUp={() => {
               /* These modals close themselves on Escape; leave the menus under them alone */
-              if (tabSettings || tabSocial || sign || error) return;
+              if (tabSettings || tabPets || tabSocial || sign || error) return;
               if (tabChat) return setTabChat(false);
               if (dropItem) return setDropItem(null);
               if (homeModal) return setHomeModal(null);
