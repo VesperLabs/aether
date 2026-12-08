@@ -5,6 +5,7 @@ import {
   LUNGE_MAX_DISTANCE,
   LUNGE_OVERSHOOT,
   getLungeDuration,
+  getLungeHit,
   getLungeVelocity,
   isLunging,
 } from "./lunge";
@@ -34,5 +35,17 @@ describe("the lunge", () => {
     const { x, y } = getLungeVelocity(0);
     expect(x * (LUNGE_DURATION / 1000)).toBeCloseTo(LUNGE_DISTANCE);
     expect(y).toBeCloseTo(0);
+  });
+
+  it("fits its hit to the caster's body: past its feet, as wide as its hit box", () => {
+    const small = getLungeHit({ bodySize: 8, hitBoxSize: { width: 18 } }, 16);
+    expect(small).toEqual({ lead: 16, radius: 16 });
+    /* Big Momma: an orchid at three times the size */
+    const big = getLungeHit({ bodySize: 24, hitBoxSize: { width: 78 } }, 16);
+    expect(big).toEqual({ lead: 32, radius: 39 });
+    /* A foe 30px off the line it dashes along: under the big one's body, clear of the small one */
+    const offLine = 30 - 9;
+    expect(offLine).toBeLessThan(big.radius);
+    expect(offLine).toBeGreaterThan(small.radius);
   });
 });

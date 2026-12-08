@@ -4,7 +4,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { threatOfHit } from "../owned-npcs";
 import { once, startTestServer, type TestServer } from "./test-server";
 
-/** Followers from `/npc spawn ... follower` and `/npc follow`, against the real game server. */
+/** Followers from `/npc spawn ... follower`, against the real game server. */
 let server: TestServer;
 
 type Anything = any;
@@ -70,19 +70,13 @@ describe("followers", () => {
   });
 
   it("admin cheats can make anyone a follower, keepers included, who then stop talking", async () => {
-    const { socket, player } = await server.login();
+    const { socket } = await server.login();
     const trista = await summon(socket, "trista");
     expect(trista.talks).toBe(false);
     expect(trista.services).toEqual({});
     await cheat(socket, "/npc clear");
 
-    await cheat(socket, "/npc spawn dog");
-    const dog = Object.values<Anything>(server.world.npcs).find(
-      (npc) => npc.name === "dog" && npc.state.spawnedBy === socket.id,
-    );
-    dog.x = player.x;
-    dog.y = player.y;
-    expect((await cheat(socket, "/npc follow dog")).type).toBe("system");
+    expect((await cheat(socket, "/npc spawn dog follower")).type).toBe("system");
     expect(ownedBy(socket.id as string).map((npc) => npc.name)).toEqual(["dog"]);
   });
 
@@ -102,28 +96,6 @@ describe("followers", () => {
     expect(crab.equipment.handLeft?.key).toBe("dagger");
     expect((await cheat(socket, "/npc spawn crab wild 1 healthPotion")).type).toBe("error");
     expect((await cheat(socket, "/npc spawn crab wild 1 none dagger")).type).toBe("system");
-    await cheat(socket, "/npc clear");
-  });
-
-  it("/npc follow takes a copy: the wild one drops and respawns at its spot", async () => {
-    const { socket, player } = await server.login();
-    await cheat(socket, "/npc spawn crab");
-    const wild = Object.values<Anything>(server.world.npcs).find(
-      (npc) => npc.name === "crab" && npc.state.isCheatSpawned,
-    );
-    wild.x = player.x;
-    wild.y = player.y;
-    expect((await cheat(socket, "/npc follow crab")).type).toBe("system");
-
-    const [follower] = ownedBy(socket.id as string);
-    expect(follower.name).toBe("crab");
-    expect(follower).not.toBe(wild);
-    expect(follower.state.ownerId).toBe(socket.id);
-    expect(wild.state.isDead).toBe(true);
-    expect(wild.state.ownerId).toBeFalsy();
-
-    await server.respawn(socket, wild);
-    expect({ x: wild.x, y: wild.y }).toEqual(wild.startingCoords);
     await cheat(socket, "/npc clear");
   });
 

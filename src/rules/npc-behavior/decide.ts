@@ -368,7 +368,7 @@ export function decideNpcAction(input: NpcBehaviorInput, rng: Rng): NpcDecision 
         ? closerOf(weaponBand, nextSpellBand)
         : (nextSpellBand ??
           weaponBand ??
-          (keepsAway(npc) ? getLongestSpellBand(npc.abilities) : undefined));
+          (keepsAway(npc) ? getLongestSpellBand(npc.abilities, choice) : undefined));
     const ctx: BehaviorContext = {
       input,
       target: targetPlayer,

@@ -12,6 +12,7 @@ import {
   type ModName,
   type ScaledMod,
   findSpell,
+  getCatalogItem,
   spellDetails,
   type BuffDefinition,
   type BuffName,
@@ -127,6 +128,7 @@ export interface ItemDescription {
   space?: { used: number; total: number };
   /** What double-clicking does, if anything. */
   action?: "consume" | "open";
+  /** A spell's description, else its flavor text, by `key` (built items drop it). */
   description?: string;
   cost: number;
   resourceCosts: { resource: "mp" | "hp"; amount: number }[];
@@ -389,7 +391,7 @@ export function describeItem(
     action: CONSUMABLES_BASES.includes(base) ? "consume" : base === "bag" ? "open" : undefined,
     description: isSpell
       ? (spellDetails as Record<string, { description?: string }>)[base]?.description
-      : undefined,
+      : getCatalogItem((item as { key?: string }).key ?? "")?.flavor,
     cost: ItemBuilder.getItemCost(item) * (item.amount || 1),
     resourceCosts: Object.entries(getAbilityCosts(item as CostedAbility))
       .filter(([, amount]) => amount > 0)

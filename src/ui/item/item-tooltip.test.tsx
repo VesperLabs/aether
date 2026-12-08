@@ -45,6 +45,6 @@ describe("ItemTooltip", () => {
       </Anchored>,
     );
     expect(screen.getByText(/Chet's Leisureware/)).toBeInTheDocument();
-    expect(screen.getByText("Double click to consume")).toBeInTheDocument();
+    expect(screen.getByText("Double-click to use")).toBeInTheDocument();
   });
 });

@@ -14,5 +14,14 @@ export { ELEMENT_PAD, ElementalSprite } from "./elemental-sprite";
 export { SELL_DROP_ATTR } from "./sell-drop";
 export { SPRING_OPEN_ATTR, SPRING_OPEN_EVENT } from "./drag-spring-open";
 export { expectModBurst } from "./mod-burst";
-export { ColumnTitle, SectionTitle, StatGrid, StatRow, StatRows, TYPE } from "./item-lines";
+export {
+  BUFF_INDENT,
+  ColumnTitle,
+  SectionTitle,
+  StatGrid,
+  StatRow,
+  StatRows,
+  TYPE,
+} from "./item-lines";
 export { BADGE_GAP, SlotBadge } from "./slot-badge";
+export { SpellSummary } from "./spell-effects";

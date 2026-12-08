@@ -109,9 +109,7 @@ const WEATHER_OPTIONS = [
 const RARITY_OPTIONS = ITEM_RARITIES.map((value) => ({ value, rarity: value }));
 
 const NPC_ACTION_OPTIONS = [
-  { value: "spawn", hint: "add any actor next to you; add follower to have them follow you" },
-  { value: "follow", hint: "the nearest wild NPC follows you, for now" },
-  { value: "catch", hint: "catch the nearest wild NPC as a pet, as a ball would" },
+  { value: "spawn", hint: "add any actor next to you: wild, a follower or a pet" },
   { value: "list", hint: "what you spawned, your pets and followers, and what they're doing" },
   { value: "clear", hint: "remove what you spawned and your followers (never pets)" },
 ];
@@ -134,8 +132,6 @@ const optional = (arg: ChatArg): ChatArg => ({ ...arg, optional: true });
 /** `/npc` actions that take an actor id, and whether it is required. */
 const NPC_ACTOR_ARG: Record<string, ChatArg> = {
   spawn: { name: "actor", kind: "mob" },
-  follow: optional({ name: "actor", kind: "mob" }),
-  catch: optional({ name: "actor", kind: "mob" }),
 };
 
 /** Gear that takes mod slots takes how many, and only stackables take an amount. */
@@ -334,7 +330,7 @@ export const CHAT_COMMANDS: readonly ChatCommand[] = [
       if (!actor) return [NPC_ACTION];
       return args[0] === "spawn" ? [NPC_ACTION, actor, ...NPC_SPAWN_ARGS] : [NPC_ACTION, actor];
     },
-    description: "Spawn NPCs, make them follow you or catch them as pets, list and clear them",
+    description: "Spawn NPCs wild, as followers or as pets, list and clear them",
     cheat: true,
     complete: (index, args) => {
       if (index === 0) return NPC_ACTION_OPTIONS;

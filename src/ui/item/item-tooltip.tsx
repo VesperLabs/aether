@@ -1,4 +1,3 @@
-import { Fragment } from "react";
 import {
   describeItem,
   type DescribableItem,
@@ -6,11 +5,10 @@ import {
   type ItemDescription,
   type ModLines,
 } from "@/rules/inventory";
+import { isThrowable } from "@/rules/capture";
 import { Box, Flex, Text, theme, Tooltip, TooltipContent } from "@/ui/kit";
 import {
   BODY_ICON,
-  BuffDetails,
-  BuffName,
   Level,
   SectionTitle,
   StatGrid,
@@ -26,6 +24,8 @@ import { Tone } from "./tone";
 import { ArtIcon, DEFAULT_ASSET_USER } from "./art-icon";
 import { findSpell, resolveAsset, toRoman, type BuiltItem } from "@/content";
 import { DeliveryBadge } from "./delivery-badge";
+import { SpellEffects } from "./spell-effects";
+import { UseHint } from "./use-hint";
 
 const RESOURCE_ICONS = { mp: "mana", hp: "health" } as const;
 
@@ -37,13 +37,20 @@ const FitsSection = ({ fits }: { fits: NonNullable<ItemDescription["fits"]> }) =
   </>
 );
 
+/** What using an item does, under its flavor text. A ball goes to an ability slot, to aim and throw. */
+const USE_VERBS = { consume: "use", open: "open", throw: "equip" } as const;
+
 const HINT_STYLE = {
   ...TYPE.meta,
+  /* Lines run to the edge; only the last is kept from holding a lone word */
+  textWrap: "pretty",
   fontStyle: "italic",
   color: "gray.400",
   textTransform: "none",
-  textAlign: "center",
-  maxWidth: 200,
+  textAlign: "left",
+  /* Wraps to the tooltip's width, set by everything else, never widening it */
+  width: "100%",
+  contain: "inline-size",
   whiteSpace: "normal",
 } as const;
 
@@ -171,6 +178,11 @@ export const ItemTooltip = ({ item, player, tooltipId, show, note }: ItemTooltip
   const d = describeItem(item, player);
   const setColor = d.set?.active ? "success" : "gray.500";
   const art = itemArt(item, player);
+  const verb = d.action
+    ? USE_VERBS[d.action]
+    : isThrowable(item.base)
+      ? USE_VERBS.throw
+      : undefined;
 
   return (
     <Tooltip id={tooltipId} isOpen={show} {...gilding(d.rarity)}>
@@ -200,40 +212,7 @@ export const ItemTooltip = ({ item, player, tooltipId, show, note }: ItemTooltip
         </Flex>
         <StatSection title="Cast" lines={d.cast} />
         {/* What it does where it lands: a spell's damage, then the buffs it puts on */}
-        {(d.effects.length > 0 || d.buffs.length > 0) && (
-          <>
-            <SectionTitle>Effects</SectionTitle>
-            {d.effects.length > 0 && (
-              <StatGrid>
-                <StatRows lines={d.effects} />
-              </StatGrid>
-            )}
-            {d.buffs.map((buff) =>
-              buff.chancePercent !== undefined ? (
-                /* A spell's: reads like a weapon's proc, "[icon] Burn I ··· (hit) 25%" */
-                <StatGrid key={buff.name}>
-                  <TriggerRows
-                    triggers={[{ ...buff, chancePercent: buff.chancePercent, when: "hit" }]}
-                  />
-                </StatGrid>
-              ) : (
-                <Fragment key={buff.name}>
-                  {/* A self-buff spell (Endurance) already shows its icon and name up top */}
-                  {buff.name !== item.base && (
-                    <BuffName
-                      name={buff.name}
-                      level={buff.level}
-                      sx={{ alignSelf: "flex-start" }}
-                    />
-                  )}
-                  <StatGrid>
-                    <BuffDetails lines={buff.stats} />
-                  </StatGrid>
-                </Fragment>
-              ),
-            )}
-          </>
-        )}
+        <SpellEffects effects={d.effects} buffs={d.buffs} self={item.base} />
         <StatSection title="Stats" lines={d.stats} />
         {/* A card carries one mod, the one it sockets */}
         <ModSection mods={d.mods} title={d.fits ? "Mod" : "Mods"} />
@@ -273,11 +252,19 @@ export const ItemTooltip = ({ item, player, tooltipId, show, note }: ItemTooltip
             <Text sx={TYPE.body}>{`${d.space.used} / ${d.space.total}`}</Text>
           </>
         )}
-        {(d.description || d.action || note) && (
+        {(d.description || verb || note) && (
           /* Set apart from the sections by space alone, no rule */
-          <Flex sx={{ flexDirection: "column", alignItems: "inherit", mt: "10px" }}>
+          <Flex
+            sx={{
+              flexDirection: "column",
+              alignItems: "inherit",
+              mt: "10px",
+              width: "100%",
+              gap: "4px",
+            }}
+          >
             {d.description && <Text sx={HINT_STYLE}>{d.description}</Text>}
-            {d.action && <Text sx={HINT_STYLE}>Double click to {d.action}</Text>}
+            {verb && <UseHint verb={verb} sx={HINT_STYLE} />}
             {note && <Text sx={HINT_STYLE}>{note}</Text>}
           </Flex>
         )}

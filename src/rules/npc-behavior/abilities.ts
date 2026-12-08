@@ -5,7 +5,7 @@ import { isRollSpell } from "@/rules/movement";
 import { checkCastReady, type LastCast } from "@/rules/spells";
 import { NPC_BUFF_CAST_PROBABILITY } from "./constants";
 import type { Body } from "./range";
-import { getSpellBand, isInBand, type ShotBand } from "./reach";
+import { getSpellBand, isInBand, type ShotBand, type SpellBodies } from "./reach";
 import { slowsWalking, type FollowPace } from "./slow-buffs";
 import { spellDamageOn, type SpellBudget } from "./spell-worth";
 
@@ -45,10 +45,10 @@ export interface AbilityChoiceInput {
  * blank. A mob holds back to the band's least range; a player, and a hunter, needn't.
  */
 export function getCastingBand(
-  input: Pick<AbilityChoiceInput, "pointBlank">,
+  input: Pick<AbilityChoiceInput, "pointBlank"> & SpellBodies,
   spellName: string | undefined,
 ): ShotBand | undefined {
-  const band = getSpellBand(spellName);
+  const band = getSpellBand(spellName, input);
   return band && input.pointBlank ? { ...band, min: 0 } : band;
 }
 
@@ -204,10 +204,11 @@ export function getAffordableCastingBand(input: AbilityChoiceInput): ShotBand | 
 /** Where its longest-reaching attack spell can land from, ready or not. */
 export function getLongestSpellBand(
   abilities: Record<string, NpcAbility | null | undefined>,
+  bodies: SpellBodies = {},
 ): ShotBand | undefined {
   let longest: ShotBand | undefined;
   for (const spell of Object.values(abilities)) {
-    const band = getSpellBand(spell?.base);
+    const band = getSpellBand(spell?.base, bodies);
     if (band && (!longest || band.max > longest.max)) longest = band;
   }
   return longest;

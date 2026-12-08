@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Box, Callout, NotificationBadge, Portal } from "@/ui";
 import { useAppContext } from "@/client/hud/app/context";
-import { DiscButton, PANE_PILL } from "@/client/hud/app/pane-disc";
+import { DiscButton, DiscIcon, PANE_PILL } from "@/client/hud/app/pane-disc";
 import { ModalLevelRewards } from "./modal-level-rewards";
 
 /*
@@ -31,7 +31,7 @@ export const LevelRewardsButton = () => {
     <>
       <Box sx={{ ...PANE_PILL, position: "relative" }}>
         <DiscButton label="Level rewards" onClick={open}>
-          <img src="./assets/icons/star.png" alt="" style={{ imageRendering: "pixelated" }} />
+          <DiscIcon src="./assets/icons/star.png" />
         </DiscButton>
         <NotificationBadge count={count} />
         {newest > seenThrough && !isOpen && <Callout>Pick a level reward!</Callout>}

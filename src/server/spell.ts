@@ -3,9 +3,9 @@ import type { ServerWorld } from "./server-world";
 import { distanceTo } from "@/rules/world";
 import { entitiesInRoom } from "@/rules/world";
 import {
-  LUNGE_HIT_LEAD,
   endedLungeMs,
   getLungeDuration,
+  getLungeHit,
   moveBodyFreely,
   moveRicocheting,
   type Shape,
@@ -105,7 +105,8 @@ export class Spell implements EffectSource {
   /** What it carries when not read from its slot: a thrown item, used up before it lands. */
   private ability?: AbilityDetails;
   private action: string;
-  private isLunge = false;
+  /** Set for a lunge: how far ahead of its caster its hit rides (see `getLungeHit`). */
+  private lungeLead?: number;
   /** Banks off walls (`ricochet`), meeting them at its ground point, this far below it. */
   public ricochet?: { depth: number; bounciness?: number };
   public groundOffset = 0;
@@ -220,8 +221,8 @@ export class Spell implements EffectSource {
       ({ oval: this.oval, y: this.y } = { oval: area, y: this.caster.y + 6 });
     if (delivery.type === "aura") this.stickToCaster = true;
     if (delivery.type === "dash") {
-      this.isLunge = true;
-      // The hit rides along with the caster, who dashes along the aim (to just past a target)
+      // The hit, fitted to the caster's body, rides with it along the aim (to just past a target)
+      ({ lead: this.lungeLead, radius: this.bodySize } = getLungeHit(caster, delivery.size));
       this.stickToCaster = true;
       const lungeMs = getLungeDuration(target ? distanceTo(caster, target) : undefined);
       /* A player moves themselves, and their steps reach us late: the hit rides on until the end
@@ -352,7 +353,7 @@ export class Spell implements EffectSource {
     });
     /* A lunge that doesn't pierce stops its caster on the foe, not just its hit */
     if (stops) this.hasLanded = true;
-    if (stops && this.isLunge)
+    if (stops && this.lungeLead !== undefined)
       this.caster.state.lungeMs = endedLungeMs(this.caster.state, world.now());
     if (hits.length === 0) return;
     /* Without an ability slot it is an attack, made with the hand that swung */
@@ -390,10 +391,10 @@ export class Spell implements EffectSource {
       this.x = this.caster.x;
       this.y = this.caster.y + this.caster.bodyCenterY;
     }
-    if (this.isLunge) {
+    if (this.lungeLead !== undefined) {
       const angle = this.caster.state.lungeAngle ?? 0;
-      this.x += Math.cos(angle) * LUNGE_HIT_LEAD;
-      this.y += Math.sin(angle) * LUNGE_HIT_LEAD;
+      this.x += Math.cos(angle) * this.lungeLead;
+      this.y += Math.sin(angle) * this.lungeLead;
     }
   }
 }

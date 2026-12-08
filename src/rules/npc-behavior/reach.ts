@@ -12,22 +12,34 @@ export interface ShotBand {
   max: number;
 }
 
-/** Default body radius on each side, which the old edge-to-edge `npcRange` left out. */
-const BODY_RADII = 16;
+/** A body's feet radius when it isn't known. */
+const DEFAULT_FEET = 8;
+
+/** The caster and its foe, whose feet a spell starting at the caster measures its range from. */
+export interface SpellBodies {
+  self?: Body;
+  target?: Body | null;
+}
 
 /**
  * Where an attack spell can land from: its `npcRange`, capped by how far a projectile flies
  * (with a margin for a target on the move). Undefined for spells that don't target enemies.
  */
-export function getSpellBand(spellName: string | undefined): ShotBand | undefined {
+export function getSpellBand(
+  spellName: string | undefined,
+  bodies: SpellBodies = {},
+): ShotBand | undefined {
   const spell = findSpell(spellName);
   if (!spell?.targets.includes("enemy") || !spell.npcRange) return undefined;
   const [min, max] = spell.npcRange;
   const { delivery } = spell;
   if (delivery.type !== "projectile") {
-    // Spells starting at the caster (quake, tackle): the range is edge to edge. One with no least
-    // range (quake) still lands on a foe pressed right up against it
-    return { min: min ? min + BODY_RADII : 0, max: max + BODY_RADII };
+    // Spells starting at the caster (quake, tackle): the range is edge to edge, from the caster's
+    // feet to its foe's, whatever their size. One with no least range (quake) still lands on a foe
+    // pressed right up against it
+    const feet =
+      (bodies.self?.bodySize ?? DEFAULT_FEET) + (bodies.target?.bodySize ?? DEFAULT_FEET);
+    return { min: min ? min + feet : 0, max: max + feet };
   }
   return { min, max: Math.min(max, (delivery.range ?? Infinity) * NPC_SHOT_MARGIN) };
 }

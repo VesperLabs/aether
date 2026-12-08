@@ -1,10 +1,8 @@
 import { actors, findItemKey, getBody, isActorId } from "@/content";
-import { entitiesInRoom } from "@/rules/world";
 import { EMPTY_HAND, SPAWN_SIDES } from "@/network";
 import { getPublicCharacterState } from "@/network/sync";
-import { catchAsOwned } from "@/server/catching";
-import { canOwn, isFollower, isPet, makeOwned, removeNpc } from "@/server/owned-npcs";
-import { canKeepPet, PETS_FULL } from "@/server/pets";
+import { isFollower, isPet, makeOwned, removeNpc } from "@/server/owned-npcs";
+import { canKeepPet, keepPet, PETS_FULL } from "@/server/pets";
 import { findCharacter } from "@/server/find-character";
 import { spawnNpc } from "@/server/game-world";
 import type { Npc } from "@/server/npc";
@@ -13,18 +11,17 @@ import type { ServerWorld } from "@/server/server-world";
 import { parseInteger, subcommands, type Cheat } from "./cheat";
 
 /*
- * `/npc` cheats: place NPCs and make them yours. A *follower* is temporary (`spawn ... follower`,
- * `follow`): it follows and fights for you, isn't saved, and `clear` removes it. A *pet* is caught
- * (`catch`, as a ball does): it goes in your pet slots and is saved (`server/pets`).
+ * `/npc` cheats: place NPCs, wild or yours. A *follower* (`spawn ... follower`) is temporary: it
+ * follows and fights for you, isn't saved, and `clear` removes it. A *pet* (`spawn ... pet`) is
+ * kept as a ball's catch is: it goes in your pet slots and is saved (`server/pets`).
  */
 
 const MAX_SPAWNS = 20;
 /** How far from the player, in pixels, spawned NPCs appear. */
 const SPAWN_DISTANCE = 48;
-/** How close an NPC must be to take it as a follower or catch it. */
-const REACH = 160;
 
-const SPAWN_USAGE = "Usage: /npc spawn <actor> [wild|follower] [count] [right hand] [left hand]";
+const SPAWN_USAGE =
+  "Usage: /npc spawn <actor> [wild|follower|pet] [count] [right hand] [left hand]";
 /** What a spawn can be handed: anything held. */
 const HELD_TYPES = ["weapon", "bow", "crossbow", "shield"];
 const HANDS = ["handRight", "handLeft"] as const;
@@ -53,8 +50,27 @@ function place(
 }
 
 /**
- * `/npc spawn <actor> [wild|pet] [count] [right hand] [left hand]`: any actor, a crab or a
- * shopkeeper alike. `follower` makes them your followers; the count defaults to 1. Weapons, shields or
+ * A pet for `player`, kept as a ball's catch is: owned before the room hears of it, out at their
+ * feet in the active slot, or straight into a store (the room never sees it).
+ */
+function placePet(
+  world: ServerWorld,
+  player: PlayerInRoom,
+  actor: string,
+  equipment: Record<string, string>,
+) {
+  const npc = spawnNpc(world, player.room, { name: actor, x: player.x, y: player.y, equipment });
+  if (!npc) return;
+  makeOwned(npc, player);
+  if (keepPet(player, npc))
+    world.io.to(player.roomName).emit("npcJoin", getPublicCharacterState(npc));
+  return npc;
+}
+
+/**
+ * `/npc spawn <actor> [wild|follower|pet] [count] [right hand] [left hand]`: any actor, a crab or
+ * a shopkeeper alike. `follower` makes them your followers, `pet` your pets, saved in your slots
+ * (as many as there are free); the count defaults to 1. Weapons, shields or
  * bows go in the hands over the actor's own; `none` leaves a hand as it is. Slots left off take
  * their defaults.
  */
@@ -63,7 +79,8 @@ const spawn: Cheat = (ctx, player, [actor, side = "wild", countArg = "1", ...han
   if (!(SPAWN_SIDES as readonly string[]).includes(side.toLowerCase())) {
     return reply.error(SPAWN_USAGE);
   }
-  const isFollower = side.toLowerCase() === "follower";
+  const kind = side.toLowerCase();
+  const isFollower = kind === "follower";
   const count = parseInteger(countArg);
   if (count === undefined || hands.length > HANDS.length) return reply.error(SPAWN_USAGE);
   const equipment: Record<string, string> = {};
@@ -77,6 +94,15 @@ const spawn: Cheat = (ctx, player, [actor, side = "wild", countArg = "1", ...han
   }
   if (count < 1 || count > MAX_SPAWNS) {
     return reply.error(`Spawn between 1 and ${MAX_SPAWNS} at a time.`);
+  }
+  if (kind === "pet") {
+    let kept = 0;
+    while (kept < count && canKeepPet(player) && placePet(ctx.world, player, actor, equipment))
+      kept++;
+    if (!kept) return reply.error(PETS_FULL);
+    reply.info(`Spawned ${kept} ${actor} as your pet${kept === 1 ? "" : "s"}.`);
+    if (kept < count) reply.info(PETS_FULL);
+    return;
   }
   const spawned: Npc[] = [];
   for (let i = 0; i < count; i++) {
@@ -96,42 +122,6 @@ const spawn: Cheat = (ctx, player, [actor, side = "wild", countArg = "1", ...han
       `${actor} has no ${handless.map((hand) => (hand === "handLeft" ? "left" : "right")).join(" or ")} hand, so it can't use what it holds there. Place it in the Sprites page's body window.`,
     );
   }
-};
-
-/** The nearest wild NPC within reach (of that actor, if named). */
-function nearestWild(world: ServerWorld, player: PlayerInRoom, actor?: string) {
-  const distance = (n: Npc) => Math.hypot(n.x - player.x, n.y - player.y);
-  return entitiesInRoom(world.npcs, player.roomName)
-    .filter((n) => canOwn(n) && (!actor || n.name === actor) && distance(n) <= REACH)
-    .sort((a, b) => distance(a) - distance(b))[0];
-}
-
-/**
- * `/npc follow [actor]`: the nearest wild NPC (of that actor, if named) follows you, for now. You
- * get a copy, which dissolves in at your feet; the wild one drops and respawns at its spot.
- */
-const follow: Cheat = (ctx, player, [actor], reply) => {
-  const nearest = nearestWild(ctx.world, player, actor);
-  if (!nearest) return reply.error(`No wild ${actor ?? "NPC"} close enough.`);
-  const follower = catchAsOwned(ctx.world, player, nearest, [
-    { name: "isCheatSpawned", value: true },
-    { name: "spawnedBy", value: player.socketId },
-  ]);
-  if (!follower) return reply.error(`Could not take ${nearest.name}.`);
-  reply.info(`${follower.profile?.userName ?? follower.name} follows you.`);
-};
-
-/**
- * `/npc catch [actor]`: catches the nearest wild NPC (of that actor, if named) as a pet, exactly as
- * a ball's catch does: into your pet slots, saved.
- */
-const catchPet: Cheat = (ctx, player, [actor], reply) => {
-  if (!canKeepPet(player)) return reply.error(PETS_FULL);
-  const nearest = nearestWild(ctx.world, player, actor);
-  if (!nearest) return reply.error(`No wild ${actor ?? "NPC"} close enough.`);
-  const pet = catchAsOwned(ctx.world, player, nearest, [], { asPet: true });
-  if (!pet) return reply.error(`Could not catch ${nearest.name}.`);
-  reply.info(`Caught ${pet.profile?.userName ?? pet.name}.`);
 };
 
 /** Everything a player spawned or owns, anywhere in the world. */
@@ -173,7 +163,7 @@ const clear: Cheat = (ctx, player, _args, reply) => {
   reply.info(`Removed ${npcs.length} NPC${npcs.length === 1 ? "" : "s"}.`);
 };
 
-/** `/npc <spawn|follow|catch|list|clear> ...`: place NPCs, make them yours, see what they're up to. */
+/** `/npc <spawn|list|clear> ...`: place NPCs, wild or yours, and see what they're up to. */
 export const NPC_CHEATS: Record<string, Cheat> = {
-  npc: subcommands("npc", { spawn, follow, catch: catchPet, list, clear }),
+  npc: subcommands("npc", { spawn, list, clear }),
 };

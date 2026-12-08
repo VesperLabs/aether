@@ -44,7 +44,7 @@ export const ACTION_GROUPS = [
       { id: "quests", label: "Quests" },
       { id: "social", label: "Social" },
       { id: "profile", label: "Profile" },
-      { id: "settings", label: "Settings" },
+      { id: "pets", label: "Pets" },
       { id: "minimap", label: "Minimap" },
     ],
   },
@@ -86,7 +86,7 @@ const DEFAULT_KEYBOARD: KeyboardBindings = {
   quests: ["Y", null],
   social: ["P", null],
   profile: ["G", null],
-  settings: ["Z", null],
+  pets: ["Z", null],
   minimap: ["M", null],
 };
 
@@ -127,7 +127,7 @@ const DEFAULT_GAMEPAD: GamepadBindings = {
   stats: null,
   social: null,
   profile: null,
-  settings: null,
+  pets: null,
   minimap: null,
 };
 

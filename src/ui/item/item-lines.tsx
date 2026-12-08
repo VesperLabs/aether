@@ -28,10 +28,10 @@ export const TYPE = {
 export const BODY_ICON = 14;
 
 /** The space between a buff's icon and its name. */
-const ICON_GAP = 4;
+export const ICON_GAP = 4;
 
 /** A buff's icon and the gap after it: how far it hangs out into the gutter. */
-const BUFF_INDENT = BODY_ICON + ICON_GAP;
+export const BUFF_INDENT = BODY_ICON + ICON_GAP;
 
 /**
  * Hangs a buff's icon out in the tooltip's side padding, so its name lines up with every other

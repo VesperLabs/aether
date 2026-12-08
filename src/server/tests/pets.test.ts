@@ -199,28 +199,19 @@ describe("pets", () => {
     expect(server.world.npcs[back.id]).toBeDefined();
   });
 
-  it("/npc catch catches the nearest wild NPC as a pet, as a ball does", async () => {
+  it("/npc spawn ... pet keeps them as pets, out first, then stored, as many as fit", async () => {
     const { socket, player } = await server.login();
-    await cheat(socket, "/npc spawn crab");
-    const wild = Object.values<Anything>(server.world.npcs).find(
-      (npc) => npc.name === "crab" && npc.state.isCheatSpawned && !npc.state.isDead,
-    );
-    wild.x = player.x;
-    wild.y = player.y;
-    expect((await cheat(socket, "/npc catch crab")).type).toBe("system");
+    expect((await cheat(socket, "/npc spawn crab pet 2")).type).toBe("system");
     expect(player.pets.active).toMatchObject({ name: "crab" });
-    expect(wild.state.isDead).toBe(true);
+    expect(player.pets.stored1).toMatchObject({ name: "crab" });
+    expect(ownedBy(socket.id as string)).toHaveLength(1);
+    expect((await cheat(socket, "/npc spawn crab pet 10")).type).toBe("system");
+    expect((await cheat(socket, "/npc spawn crab pet")).type).toBe("error");
   });
 
-  it("/npc follow is temporary too: not saved in a slot", async () => {
+  it("followers are not pets: never saved in a slot", async () => {
     const { socket, player } = await catchFirstCrab();
-    await cheat(socket, "/npc spawn crab");
-    const wild = Object.values<Anything>(server.world.npcs).find(
-      (npc) => npc.name === "crab" && npc.state.isCheatSpawned && !npc.state.isDead,
-    );
-    wild.x = player.x;
-    wild.y = player.y;
-    expect((await cheat(socket, "/npc follow crab")).type).toBe("system");
+    expect((await cheat(socket, "/npc spawn crab follower")).type).toBe("system");
     expect(ownedBy(socket.id as string)).toHaveLength(2);
     expect(player.pets.stored1).toBeNull();
   });
@@ -256,5 +247,19 @@ describe("pets", () => {
     player.pets = { ...emptyPetSlots(), active: { id: "saved-crab", name: "crab", isAway: true } };
     bringOutPet(server.world, player);
     expect(ownedBy(player.socketId)).toHaveLength(0);
+  });
+});
+
+describe("pet growth", () => {
+  it("the active pet gains the exp its owner does from a kill", async () => {
+    const { socket, player } = await catchFirstCrab();
+    await cheat(socket, "/npc spawn crab");
+    const prey = Object.values<Anything>(server.world.npcs).find(
+      (npc) => npc.name === "crab" && npc.state.isCheatSpawned && !npc.state.ownerId,
+    );
+    const expBefore = player.stats.exp;
+    player.creditKills([prey], []);
+    expect(player.stats.exp).toBeGreaterThan(expBefore);
+    expect(player.pets.active.exp).toBeGreaterThan(0);
   });
 });

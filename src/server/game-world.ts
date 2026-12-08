@@ -25,6 +25,7 @@ import { subscribeGrowthMessages } from "./npc-opt-in";
 import { subscribeKnockbackMessages, subscribePoseForgetting } from "./net/handlers/movement";
 import { subscribeDebugMessages } from "./debug-messages";
 import { Npc } from "./npc";
+import { growActivePet } from "./pet-growth";
 import type { NpcDefinition } from "./npc-build";
 import { subscribeOwnedNpcs, threatOfHit } from "./owned-npcs";
 import { DEFAULT_SERVER_FPS, createNetIds, type GameIo } from "@/network";
@@ -56,6 +57,7 @@ export function spawnNpc(
     y,
     properties = [],
     equipment,
+    level,
   }: {
     name: string;
     x: number;
@@ -63,6 +65,8 @@ export function spawnNpc(
     properties?: { name: string; value: unknown }[];
     /** Gear worn over the actor's own, by slot (`handRight: "axe"`). */
     equipment?: Record<string, string>;
+    /** Its level, over its actor's: a pet that has grown. */
+    level?: number;
   },
 ): Npc | undefined {
   const npc = getActorDefinition(name);
@@ -100,7 +104,11 @@ export function spawnNpc(
       typeof walkRange === "number" ? { wander: { radius: walkRange } } : {},
     ),
     //need to merge these keys together, but add their values
-    baseStats: npcBaseStats({ ...npc, charClass }),
+    baseStats: npcBaseStats({
+      ...npc,
+      charClass,
+      ...(level && { baseStats: { ...npc.baseStats, level } }),
+    }),
     name,
     kind: "npc",
     x,
@@ -166,7 +174,11 @@ export function createServerWorld({
   subscribeOwnedNpcs(world.events, world);
   subscribeStats(world.events, (characterId, amount) => {
     const player = world.players[characterId];
-    player?.assignExp(withExpGain(amount, player.stats.expGain));
+    if (!player) return;
+    const gained = withExpGain(amount, player.stats.expGain);
+    player.assignExp(gained);
+    /* Its pet out with it grows by the same */
+    growActivePet(world, player, gained);
   });
   subscribeQuests(world.events, (characterId, mobName) => {
     findCharacter(world, characterId)?.addNpcKill(mobName);

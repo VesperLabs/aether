@@ -115,6 +115,7 @@ interface AppContextValue {
   setDropItem: SetState<DropItem | null>;
   setTabAbilities: SetState<boolean>;
   setTabSettings: SetState<boolean>;
+  setTabPets: SetState<boolean>;
   toggleBagState: (id: string) => void;
   setCooldowns: SetState<Record<string, Cooldown>>;
   setSign: SetState<Sign | null>;
@@ -148,6 +149,7 @@ interface AppContextValue {
   tabSocial: boolean;
   tabAbilities: boolean;
   tabSettings: boolean;
+  tabPets: boolean;
   keeper: KeeperView | undefined; // data related to NPC you are chatting with
   tabKeeper: boolean;
   /** Which of the NPC's tabs is showing, while talking to one. */

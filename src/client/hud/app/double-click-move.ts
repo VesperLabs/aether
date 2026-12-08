@@ -1,3 +1,4 @@
+import { isThrowable } from "@/rules/capture";
 import type { BuiltItem } from "@/content";
 import {
   ABILITY_SLOTS,
@@ -32,11 +33,11 @@ export function doubleClickMove(
   const from = { bagId, slot: slotKey, location };
   const isOpen = (slots: Slots, slot: string) => !slots?.[slot];
 
-  /* Worn gear and slotted spells come off, and shop items are bought, into the first open inventory slot */
+  /* Worn gear and slotted spells and balls come off, and shop items are bought, into the first open inventory slot */
   if (
     location === "equipment" ||
     location === "shop" ||
-    (location === "abilities" && item?.type === "spell")
+    (location === "abilities" && (item?.type === "spell" || isThrowable(item?.base)))
   ) {
     const inventory = hero?.inventory ?? [];
     const open = Array.from({ length: MAX_INVENTORY_ITEMS }, (_, i) => i).find(
@@ -46,8 +47,8 @@ export function doubleClickMove(
   }
   if (location !== "inventory" && location !== "bag") return null;
 
-  /* Spells go to the first open ability slot */
-  if (item?.type === "spell") {
+  /* Spells, and balls (thrown, aimed, as a spell is), go to the first open ability slot */
+  if (item?.type === "spell" || isThrowable(item?.base)) {
     const open = ABILITY_SLOTS.find((slot) => isOpen(hero?.abilities, slot));
     return open ? { from, to: { location: "abilities", slot: open } } : null;
   }
