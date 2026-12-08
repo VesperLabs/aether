@@ -71,13 +71,13 @@ export const buffList = {
     percentStats: { maxMp: 10 },
     perLevel: { percentStats: { maxMp: 10 } },
   },
-  /** Food for resting: each rest tick heals this much more of max hp. */
+  /** Food for resting: each rest tick heals this much more of max hp (HP regen). */
   protein: {
     type: "buff",
     duration: 30000,
     dispelInCombat: true,
-    stats: { restHealPercent: 3 },
-    perLevel: { stats: { restHealPercent: 3 } },
+    stats: { regenHp: 3 },
+    perLevel: { stats: { regenHp: 3 } },
     description: "Out of combat: you heal more each time you rest.",
   },
   /** A clear head: mana flows back faster, even mid-fight. */

@@ -28,7 +28,8 @@ const STAT_WEIGHTS: Readonly<Record<string, number>> = {
   dodgeChance: 1,
   accuracy: 0.5,
   armorPierce: 0.5,
-  regenHp: 1,
+  /* A percent of max hp every rest tick: each point is worth more than a flat stat */
+  regenHp: 2,
   regenMp: 1,
   hpSteal: 1,
   mpSteal: 1,

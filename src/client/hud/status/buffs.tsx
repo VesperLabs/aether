@@ -1,10 +1,10 @@
 import { memo, useEffect, useState } from "react";
 import { Flex, Icon, RomanNumeral, Text } from "@/ui";
 import { arePropsEqualWithKeys } from "@/ui";
-import { convertMsToS, formatStats } from "@/rules/stats";
-import { buffIcon, buffList } from "@/content";
+import { convertMsToS, formatStats, statLabel } from "@/rules/stats";
+import { buffIcon, buffList, REST_TICK_MS } from "@/content";
 import type { ThemeUIStyleObject } from "theme-ui";
-import { REST_TICK_MS, restHealPerTick, type ActiveBuff } from "@/rules/buffs";
+import { restHealPerTick, type ActiveBuff } from "@/rules/buffs";
 import type { HudCharacter } from "@/client/hud/app/context";
 import { Tooltip } from "@/ui";
 import { Label } from "@/ui";
@@ -53,13 +53,13 @@ const BuffTooltip = ({
         <TextDivider>Time: {displayTime}</TextDivider>
         {Object.keys(combinedStats).map((key) => (
           <Text key={key}>
-            <Label>{key}:</Label>{" "}
+            <Label>{statLabel(key)}:</Label>{" "}
             <span style={{ textTransform: "none" }}>{combinedStats[key]}</span>
           </Text>
         ))}
         {Object.keys(buff?.percentStats || {}).map((key) => (
           <Text key={key}>
-            <Label>{key}:</Label> {buff?.percentStats?.[key]}%
+            <Label>{statLabel(key)}:</Label> {buff?.percentStats?.[key]}%
           </Text>
         ))}
         {!!description && <TextDivider />}

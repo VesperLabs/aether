@@ -46,7 +46,7 @@ export { buffAtLevel, growsWithLevel } from "./buffs/buff-level";
 export { buffIcon } from "./buffs/buff-icon";
 export { bubbleIconKeys, type BubbleIcon } from "./assets/bubble-icons";
 export { DOT_TICK_MS, isDotStat } from "./buffs/damage-over-time";
-export { HEAL_TICK_MS } from "./buffs/heal-over-time";
+export { HEAL_TICK_MS, REST_TICK_MS } from "./buffs/heal-over-time";
 export type { TriggerDefinition } from "./buffs/trigger-types";
 export { mergeTriggers } from "./buffs/trigger-merge";
 export {
@@ -111,6 +111,8 @@ export {
   DEFAULT_HUNT_CROWD,
   DEFAULT_HUNT_REST,
   DEFAULT_LOOT_RANGE,
+  DEFAULT_SUMMON_EVERY,
+  DEFAULT_SUMMON_MAX,
   DEFAULT_TRAVEL_STAY,
   DEFAULT_WANDER_RADIUS,
   type ActorBehaviors,

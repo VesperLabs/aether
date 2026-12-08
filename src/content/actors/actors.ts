@@ -41,3 +41,14 @@ type QuestActorRef =
   | Extract<QuestObjectives, { readonly type: "bounty" }>["monster"];
 /** @public Compile-time check: fails the build if a quest names a missing actor. */
 export const QUEST_ACTORS_EXIST: [QuestActorRef] extends [ActorId] ? true : never = true;
+
+/* Summoners name actors by id. A compile error here means one calls in an actor that does not exist. */
+type SummonedRef = {
+  [K in ActorId]: Defs[K] extends {
+    readonly behaviors: { readonly summon: { readonly actor: infer A } };
+  }
+    ? A
+    : never;
+}[ActorId];
+/** @public Compile-time check: fails the build if a summoner calls in a missing actor. */
+export const SUMMONED_ACTORS_EXIST: [SummonedRef] extends [ActorId] ? true : never = true;

@@ -5,6 +5,7 @@ import { findCharacter } from "./find-character";
 import type { Npc } from "./npc";
 import type { Player } from "./player";
 import type { ServerWorld } from "./server-world";
+import { leaveFights } from "./lose-track";
 import { moveNpc } from "./npc-room";
 import { isPartyMember, partyAdventurers, partyLeadOf, release } from "./npc-party";
 
@@ -121,7 +122,9 @@ export function bringOwned(world: ServerWorld, owner: Player) {
   const room = owner.roomName ? world.rooms[owner.roomName] : undefined;
   if (!room) return;
   for (const npc of ownedBy(world, owner.socketId)) {
-    if (!npc.state.isDead) moveNpc(npc, room, { x: owner.x, y: owner.y });
+    if (npc.state.isDead) continue;
+    leaveFights(npc);
+    moveNpc(npc, room, { x: owner.x, y: owner.y });
   }
 }
 
@@ -190,7 +193,7 @@ const hasHelpers = (character: { kind?: string; partyId?: string | null }) =>
 
 /**
  * Owned NPCs join their owner's fights, and party adventurers their party's: whoever a player or
- * party member goes for (hit or not), and whoever hurts them, gains threat with each of their
+ * party member goes for (hit or not), whoever targets them, and whoever hurts them, gains threat with each of their
  * helpers in the room.
  */
 export function subscribeOwnedNpcs(bus: GameEventBus, world: ServerWorld) {
@@ -213,7 +216,15 @@ export function subscribeOwnedNpcs(bus: GameEventBus, world: ServerWorld) {
       world.npcs[victimId].addThreat(ownerId, Math.max(amount, MIN_ASSIST_THREAT));
     }
   });
+  /* Something set its sights on them: their helpers go for it before it lands a blow */
+  const offTargeted = bus.on("npcTargeted", ({ npcId, targetId }) => {
+    const npc = world.npcs[npcId];
+    const target = findCharacter(world, targetId);
+    if (!npc?.room || !target || !hasHelpers(target) || isAlly(world, npc, target)) return;
+    assist(world, targetId, npcId, npc.room.name, 0);
+  });
   return () => {
+    offTargeted();
     offStruck();
     offDamaged();
   };

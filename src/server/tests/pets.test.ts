@@ -251,7 +251,7 @@ describe("pets", () => {
 });
 
 describe("pet growth", () => {
-  it("the active pet gains the exp its owner does from a kill", async () => {
+  it("the active pet gains exp from its owner's kills", async () => {
     const { socket, player } = await catchFirstCrab();
     await cheat(socket, "/npc spawn crab");
     const prey = Object.values<Anything>(server.world.npcs).find(
@@ -261,5 +261,26 @@ describe("pet growth", () => {
     player.creditKills([prey], []);
     expect(player.stats.exp).toBeGreaterThan(expBefore);
     expect(player.pets.active.exp).toBeGreaterThan(0);
+  });
+
+  it("goes by its own level: it learns from a kill too low for its owner, and pops its exp", async () => {
+    const { socket, player } = await catchFirstCrab();
+    await cheat(socket, "/npc spawn crab");
+    const prey = Object.values<Anything>(server.world.npcs).find(
+      (npc) => npc.name === "crab" && npc.state.isCheatSpawned && !npc.state.ownerId,
+    );
+    const pet = ownedBy(player.socketId)[0];
+    /* Far above the crab: the kill is worth nothing to its owner */
+    const level = player.stats.level;
+    player.stats.level = prey.stats.level + 20;
+    const expBefore = player.stats.exp;
+    const petExpBefore = player.pets.active.exp ?? 0;
+    const hits: Anything[] = [];
+    player.creditKills([prey], hits);
+    player.stats.level = level;
+
+    expect(player.stats.exp).toBe(expBefore);
+    expect(player.pets.active.exp).toBeGreaterThan(petExpBefore);
+    expect(hits).toContainEqual(expect.objectContaining({ type: "exp", to: pet.id }));
   });
 });

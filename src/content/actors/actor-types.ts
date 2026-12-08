@@ -105,6 +105,8 @@ export interface ActorDefinition {
    */
   readonly playerLike?: boolean;
   readonly profile: MobProfile;
+  /** A boss: several times the hp of a plain monster of its level. */
+  readonly boss?: boolean;
   readonly baseStats: { readonly level: number } & { readonly [K in StatName]?: number };
   readonly abilities?: MobAbilities;
   readonly equipment?: MobEquipment;

@@ -9,8 +9,8 @@ describe("catchUpRegen", () => {
   });
 
   it("heals the resting ticks it missed", () => {
-    /* Two 5s ticks of 2 + 8% of 100 */
-    expect(catchUpRegen(hurt, 10_000).hp).toBe(30);
+    /* Two 5s ticks of 2% of 100 */
+    expect(catchUpRegen(hurt, 10_000).hp).toBe(14);
   });
 
   it("never heals past max", () => {

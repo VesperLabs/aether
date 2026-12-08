@@ -79,9 +79,9 @@ describe("questers", () => {
       npc.calculateStats();
       return senseQuest(npc);
     };
-    /* The wildwood's mobs are level 1: a newcomer stays; at 10 it heads for the foothills */
+    /* The wildwood's mobs are level 1: a newcomer stays; at 27 it heads for the foothills */
     expect(at(1)).toMatchObject({ settled: true });
-    expect(at(10)).toMatchObject({ headTo: "foothills" });
+    expect(at(27)).toMatchObject({ headTo: "foothills" });
   });
 
   it("a quester with a quest unfinished stays put rather than wander off its route", async () => {

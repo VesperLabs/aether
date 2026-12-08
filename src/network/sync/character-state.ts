@@ -41,6 +41,8 @@ export interface CharacterSyncInput {
   aggressive?: boolean;
   /** NPCs only: players can talk to it (it has `dialogues`). */
   talks?: boolean;
+  /** NPCs only: a boss, marked out so players know what they take on. */
+  boss?: boolean;
   habitat?: Habitat;
   charClass?: CharClass;
   npcKills?: Opaque;
@@ -82,6 +84,7 @@ export interface FullCharacterWire {
   kind: string;
   aggressive?: boolean;
   talks?: boolean;
+  boss?: boolean;
   habitat?: Habitat;
   charClass: CharClass;
   npcKills: Opaque;
@@ -141,6 +144,7 @@ export function getPublicCharacterState(p: CharacterSyncInput): FullCharacterWir
     kind: p?.kind,
     aggressive: p?.aggressive,
     talks: p?.talks,
+    boss: p?.boss || undefined,
     habitat: p?.habitat,
     charClass: p?.charClass as CharClass,
     npcKills: {},

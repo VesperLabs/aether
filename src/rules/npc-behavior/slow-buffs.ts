@@ -21,12 +21,16 @@ export function slowsWalking(name: string | undefined): boolean {
   return (buff.percentStats?.walkSpeed ?? 0) < 0;
 }
 
-/** The slowing buff it should drop now: one it wears while it has somewhere to be, out of a fight. */
+/**
+ * The slowing buff it should drop now: one it wears once it falls far behind its player, out of a
+ * fight, unless the player sneaks too.
+ */
 export function slowBuffToDrop(input: {
   buffs: ActiveBuff[];
   isOnTheMove?: boolean;
+  leadSneaking?: boolean;
   inFight: boolean;
 }): string | undefined {
-  if (!input.isOnTheMove || input.inFight) return undefined;
+  if (!input.isOnTheMove || input.leadSneaking || input.inFight) return undefined;
   return input.buffs.find((buff) => !buff.isExpired && slowsWalking(buff.name))?.name;
 }

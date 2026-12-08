@@ -5,7 +5,7 @@ export const stackableItems = {
     pokeball: {
       tier: 1,
       name: "Poké Ball",
-      flavor: "Aim and throw it at a wild creature to try to catch it.",
+      flavor: "Catches wild creatures at your level or below, never a boss.",
       base: "pokeball",
       slot: "stackable",
       texture: "stackable-pokeball",
@@ -232,7 +232,8 @@ export const stackableItems = {
     greatBall: {
       tier: 2,
       name: "Great Ball",
-      flavor: "A sturdier ball. Better odds of a catch.",
+      flavor:
+        "A sturdier ball, with better odds of a catch. Catches wild creatures at your level or below, never a boss.",
       base: "greatball",
       slot: "stackable",
       texture: "stackable-greatball",
@@ -258,7 +259,8 @@ export const stackableItems = {
     ultraBall: {
       tier: 3,
       name: "Ultra Ball",
-      flavor: "A finely made ball. Few creatures slip out of it.",
+      flavor:
+        "A finely made ball. Few creatures slip out of it. Catches wild creatures at your level or below, never a boss.",
       base: "ultraball",
       slot: "stackable",
       texture: "stackable-ultraball",
@@ -274,7 +276,8 @@ export const stackableItems = {
     masterBall: {
       tier: 4,
       name: "Master Ball",
-      flavor: "The finest ball there is. Nothing escapes it.",
+      flavor:
+        "The finest ball there is: no creature it can hold slips out. Catches wild creatures at your level or below, never a boss.",
       base: "masterball",
       slot: "stackable",
       texture: "stackable-masterball",

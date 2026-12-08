@@ -8,7 +8,11 @@ import {
   CAST_SPEED_PER_INTELLIGENCE,
   CRIT_PER_DEXTERITY,
   DODGE_PER_DEXTERITY,
+  BASE_REGEN_HP,
+  BASE_REGEN_MP,
+  REGEN_MP_PER_INTELLIGENCE,
   HP_PER_VITALITY,
+  REGEN_HP_PER_VITALITY,
   MIN_DELAY_MS,
   MP_PER_INTELLIGENCE,
   MAX_AVOIDANCE,
@@ -122,8 +126,8 @@ export function getBaseStats({ level = 1, charClass }: { level?: number; charCla
     maxDamage: 0,
     minDamage: 0,
     magicFind: 1,
-    regenHp: 1,
-    regenMp: 1,
+    regenHp: BASE_REGEN_HP,
+    regenMp: BASE_REGEN_MP,
     maxHp: 30,
     maxMp: 10,
     maxExp: PLAYER_BASE_EXP,
@@ -299,8 +303,9 @@ function calculateHandStats(
   );
   ns.attackDelay = ns.attackDelay || 0;
   ns.castDelay = ns.castDelay || 1000;
-  ns.regenHp = (ns.regenHp || 1) + Math.floor(ns.vitality / 20);
-  ns.regenMp = (ns.regenMp || 1) + Math.floor(ns.intelligence / 20);
+  ns.regenHp = (ns.regenHp ?? BASE_REGEN_HP) + Math.floor(ns.vitality / REGEN_HP_PER_VITALITY);
+  ns.regenMp =
+    (ns.regenMp ?? BASE_REGEN_MP) + Math.floor(ns.intelligence / REGEN_MP_PER_INTELLIGENCE);
   ns.chargeSpeed = ns.chargeSpeed || 0;
   ns.armorPierce = ns.armorPierce || 0;
   ns.defense = ns.defense + Math.floor(ns.strength / 2);

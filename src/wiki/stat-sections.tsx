@@ -16,7 +16,7 @@ export const StatsSection = ({ actor }: { actor: ActorDefinition }) => {
         <Stat label="HP" value={Math.round(stats.maxHp)} />
         <Stat label="MP" value={Math.round(stats.maxMp)} />
         {/* Spells cost NPCs mp as they do players: this is how fast it comes back */}
-        <Stat label="MP regen" value={`${stats.regenMp}/s`} />
+        <Stat label="MP regen" value={`${stats.regenMp}%/s`} />
         <Stat
           label="Damage"
           value={`${Math.round(stats.minDamage)}–${Math.round(stats.maxDamage)}`}

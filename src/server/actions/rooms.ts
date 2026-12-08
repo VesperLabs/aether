@@ -3,6 +3,7 @@ import { doorArrival, isWithinDoorRange } from "@/rules/movement";
 import { PLAYER_DEFAULT_SPAWN } from "../auth/character-defaults";
 import type { ServerCharacter } from "../character";
 import type { Npc } from "../npc";
+import { leaveFights } from "../lose-track";
 import { moveNpc } from "../npc-room";
 import { bringOwned } from "../owned-npcs";
 import type { Player } from "../player";
@@ -23,6 +24,7 @@ export function moveCharacterToRoom(
   const room = world.rooms[toRoom];
   if (!character.room || !room) return false;
   const fromRoom = character.room.name;
+  if (!isRespawn) leaveFights(character);
   const id = character.characterId;
   if (character.kind === "player") {
     const player = character as Player;

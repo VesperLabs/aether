@@ -1,18 +1,7 @@
 import { memo, type ReactNode } from "react";
 import { convertMsToS, roundStat } from "@/rules/stats";
-import { REST_TICK_MS, restHealPerTick } from "@/rules/buffs";
 import { ColumnTitle, SectionTitle, StatRow } from "@/ui/item";
-import {
-  arePropsEqualWithKeys,
-  Box,
-  Flex,
-  Icon,
-  Menu,
-  MenuHeader,
-  resourceToken,
-  Text,
-  Tooltip,
-} from "@/ui/kit";
+import { arePropsEqualWithKeys, Box, Flex, Icon, Menu, MenuHeader, Text, Tooltip } from "@/ui/kit";
 import type { CharacterMenuProps } from "./menu-props";
 import { STAT_HINTS, type StatHint } from "./stat-hints";
 
@@ -179,16 +168,8 @@ export const MenuStats = memo(
             {row("Block chance", `${stats.blockChance?.toFixed(1)}%`, "blockChance")}
           </Section>
           <Section title="Regen">
-            {row(
-              "HP · MP",
-              <Text sx={{ ...ROW_TYPE, fontWeight: "bold" }}>
-                <Text sx={{ color: "danger" }}>
-                  +{restHealPerTick(stats)}/{convertMsToS(REST_TICK_MS)}
-                </Text>{" "}
-                <Text sx={{ color: resourceToken("mp") }}>+{roundStat(stats.regenMp)}/s</Text>{" "}
-              </Text>,
-              "regen",
-            )}
+            {row("HP regen", `+${roundStat(stats.regenHp)}%`, "regenHp")}
+            {row("MP regen", `+${roundStat(stats.regenMp)}%`, "regenMp")}
           </Section>
           <Section title="Speed">
             {row("Attack delay", String(convertMsToS(stats.attackDelay)), "attackDelay")}

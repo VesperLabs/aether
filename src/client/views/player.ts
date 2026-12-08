@@ -48,6 +48,8 @@ export class Player extends Character {
   aggressive?: boolean;
   /** NPCs only: players can talk to it. */
   talks?: boolean;
+  /** NPCs only: a boss, its name in `BOSS_NAME_TINT`. */
+  boss?: boolean;
   /** `air`: flies, so water and snow leave it alone. */
   habitat?: Habitat;
   declare skin: Sprite;
@@ -98,6 +100,7 @@ export class Player extends Character {
     super(scene, args);
     this.aggressive = (args as { aggressive?: boolean }).aggressive;
     this.talks = (args as { talks?: boolean }).talks;
+    this.boss = (args as { boss?: boolean }).boss;
     this.habitat = (args as { habitat?: Habitat }).habitat;
 
     if (this.hasBuff("stealth")) {

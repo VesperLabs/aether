@@ -27,6 +27,7 @@ async function setUp(amount: number) {
       !npc.state.ownerId &&
       !npc.state.isDead &&
       npc.state.catchable !== false &&
+      npc.baseStats.level <= player.baseStats.level &&
       /* Not a butterfly or sparrow: the fixed dice rolls make them dodge, and they flutter off */
       !npc.behaviors?.skittish,
   );
@@ -71,6 +72,33 @@ describe("pokeball", () => {
     expect(player.inventory[0].amount).toBe(1);
     expect(ownedBy(socket.id as string)[0].name).toBe(crab.name);
     expect(crab.state.isDead).toBe(true);
+  });
+
+  it("lets a mob above the thrower's level break free, even on a perfect roll, and says why", async () => {
+    const { socket, player, ball, crab } = await setUp(1);
+    const level = crab.baseStats.level;
+    crab.baseStats.level = player.baseStats.level + 1;
+    const errors: Anything[] = [];
+    socket.on("message", (m: Anything) => m.type === "error" && errors.push(m.message));
+    await throwAndSettle(socket, ball.id, crab, 0);
+    crab.baseStats.level = level;
+
+    expect(ownedBy(socket.id as string)).toHaveLength(0);
+    expect(crab.state.isDead).toBeFalsy();
+    expect(errors.some((m) => m.includes("too strong to catch"))).toBe(true);
+  });
+
+  it("never catches a boss, even on a perfect roll, and says why", async () => {
+    const { socket, ball, crab } = await setUp(1);
+    crab.boss = true;
+    const errors: Anything[] = [];
+    socket.on("message", (m: Anything) => m.type === "error" && errors.push(m.message));
+    await throwAndSettle(socket, ball.id, crab, 0);
+    crab.boss = false;
+
+    expect(ownedBy(socket.id as string)).toHaveLength(0);
+    expect(crab.state.isDead).toBeFalsy();
+    expect(errors.some((m) => m.includes("is a boss"))).toBe(true);
   });
 
   it("hurts nothing: a ball only puts its creature in the debuff", async () => {

@@ -38,11 +38,11 @@ describe("materialDrops", () => {
   });
   it("is added to an actor's drops", () => {
     expect(actors.bat.drops).toContainEqual({
-      item: "copperOre",
+      item: "ironOre",
       chance: MATERIAL_DROP_CHANCE,
       amount: [1, 2],
     });
-    expect(actors.bat.drops).toContainEqual({ item: "silverOre", chance: 300, amount: [1, 1] });
+    expect(actors.bat.drops).toContainEqual({ item: "goldOre", chance: 450, amount: [1, 1] });
   });
 });
 

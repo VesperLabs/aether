@@ -95,16 +95,16 @@ function isTargetSuitableForSpell(
   if (isWeaponStrike(spellName)) return false;
   const band = getCastingBand(input, spellName);
   if (input.target && band) return isInBand(input.self, input.target, band);
-  // Auras on itself when not already under them: as soon as a fight is on, now and then out of one
+  // Auras on itself when not already under them: now and then while idle, never mid-fight
   if (isSelfBuff(spellName)) {
     if (hasBuff(input.buffs, spellName as string)) return false;
-    const inFight = !!(input.target || input.inFight);
-    if (!inFight && slowsWalking(spellName)) {
+    if (input.target || input.inFight) return false;
+    if (slowsWalking(spellName)) {
       if (input.pace?.isOnTheMove) return false;
       /* With a player to keep pace with, it sneaks only when they do, never on a whim */
       if (input.pace) return !!input.pace.leadSneaking;
     }
-    return inFight || rng() < NPC_BUFF_CAST_PROBABILITY;
+    return rng() < NPC_BUFF_CAST_PROBABILITY;
   }
   return false;
 }

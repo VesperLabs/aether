@@ -17,11 +17,27 @@ interface CatchTarget {
   isDead?: boolean;
   /** False on actors the game needs, like keepers. */
   catchable?: boolean;
+  /** Bosses are too much to have on your side: never caught. */
+  boss?: boolean;
 }
 
-/** Can a ball catch it? Only a living, wild NPC not marked `catchable: false`. The rest still struggle, then break free. */
-export const isCatchable = ({ isPlayer, ownerId, isDead, catchable }: CatchTarget) =>
-  !isPlayer && !ownerId && !isDead && catchable !== false;
+/**
+ * Can a ball catch it? Only a living, wild NPC that is no boss and not marked `catchable: false`.
+ * The rest still struggle, then break free.
+ */
+export const isCatchable = ({ isPlayer, ownerId, isDead, catchable, boss }: CatchTarget) =>
+  !isPlayer && !ownerId && !isDead && catchable !== false && !boss;
+
+/** Can a thrower of `throwerLevel` catch something of `targetLevel`? Only at their level or below. */
+export const isWithinCatchLevel = (targetLevel: number, throwerLevel: number) =>
+  targetLevel <= throwerLevel;
+
+/** Why a ball let something of `level` go that was above its thrower's. */
+export const tooStrongToCatch = (name: string, level: number) =>
+  `${name} is too strong to catch: it is level ${level}. Catch mobs at your level or below.`;
+
+/** Why a ball let a boss go. */
+export const bossBreaksFree = (name: string) => `${name} is a boss: no ball can hold it.`;
 
 /**
  * The chance a ball catches what it hit, 0 to 1, by the level of `capturing` it put on it: Poké,

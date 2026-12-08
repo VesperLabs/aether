@@ -15,6 +15,16 @@ const COOLDOWN_DIGITS = 1;
 const SWORD_RANGE = getMeleeRange("weapon-sword");
 
 type StatValue = number | string;
+
+/** Stats whose key doesn't read well spaced out: `regenHp` is "hp regen", as everywhere else. */
+const STAT_LABELS: Readonly<Record<string, string>> = {
+  regenHp: "hp regen",
+  regenMp: "mp regen",
+};
+
+/** A stat key in words: "attackDelay" reads "attack Delay" (tooltips capitalize each word). */
+export const statLabel = (key: string) =>
+  STAT_LABELS[key] ?? key.replace(/([a-z])([A-Z])/g, "$1 $2");
 export type FormattedStat = StatValue | StatValue[];
 
 /** Stats that read as one line when an item gives all of them equally. */
@@ -81,7 +91,7 @@ const formatStat = (key: string, raw: FormattedStat): FormattedStat => {
     return `+${value} / ${convertMsToS(HEAL_TICK_MS)}`;
   if (key === "healPercent" && typeof value === "number")
     return `+${value}% max hp / ${convertMsToS(HEAL_TICK_MS)}`;
-  if (key === "restHealPercent" && typeof value === "number") return `+${value}% max hp`;
+  if ((key === "regenHp" || key === "regenMp") && typeof value === "number") return `+${value}%`;
   /* A buff that lasts until something breaks it (stealth) has a duration of -1 */
   if (key === "duration" && typeof value === "number" && value < 0) return "∞";
   if (key === "range" && typeof value === "number") return `${roundTo(value / SWORD_RANGE, 1)}×`;

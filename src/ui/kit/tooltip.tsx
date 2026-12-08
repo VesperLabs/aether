@@ -76,8 +76,11 @@ export const Tooltip = ({ children, id, style, isOpen, border }: TooltipProps) =
     floatingStyles,
     middlewareData,
     placement: side,
+    isPositioned,
   } = useFloating({
     elements: { reference: anchor, floating: floatingEl },
+    /* So `isPositioned` starts over each time it opens */
+    open: !!anchor,
     placement: (anchor?.getAttribute("data-tooltip-place") as Placement | null) ?? "top",
     strategy: "fixed",
     middleware: placement(arrowEl),
@@ -91,6 +94,8 @@ export const Tooltip = ({ children, id, style, isOpen, border }: TooltipProps) =
   if (content == null || content === "") return null;
   /* An anchor that's gone (its menu closed) measures as a zero box at the corner: don't flash there */
   const gone = middlewareData.hide?.referenceHidden || isCollapsed(anchor);
+  /* Nor at the corner for the frame before it's placed, where it shows behind whatever is there */
+  const hidden = gone || !isPositioned;
   return (
     <Portal container={document.body}>
       <div
@@ -102,7 +107,7 @@ export const Tooltip = ({ children, id, style, isOpen, border }: TooltipProps) =
           ...(border ? { border } : {}),
           ...floatingStyles,
           ...style,
-          visibility: gone ? "hidden" : "visible",
+          visibility: hidden ? "hidden" : "visible",
         }}
       >
         <div style={CONTENT_STYLE}>{content}</div>

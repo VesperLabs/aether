@@ -46,7 +46,6 @@ export type StatName =
   | "healHp"
   | "healPercent"
   | "regenHp"
-  | "restHealPercent"
   | "regenMp"
   | "spellPower"
   | "strength"

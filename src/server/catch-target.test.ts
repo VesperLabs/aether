@@ -8,4 +8,9 @@ describe("catchTargetOf", () => {
     expect(isCatchable(catchTargetOf(wild))).toBe(true);
     expect(isCatchable(catchTargetOf({ ...wild, behaviors: { party: {} } }))).toBe(false);
   });
+
+  it("never lets a ball catch a boss", () => {
+    expect(isCatchable(catchTargetOf({ kind: "npc", state: {} }))).toBe(true);
+    expect(isCatchable(catchTargetOf({ kind: "npc", boss: true, state: {} }))).toBe(false);
+  });
 });
