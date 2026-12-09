@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.108.0](https://github.com/VesperLabs/aether/compare/v0.107.0...v0.108.0) (2026-12-09)
+
+
+### Features
+
+* shield block, fuse bombs, struck spells and new skill icons ([#537](https://github.com/VesperLabs/aether/issues/537)) ([1875c99](https://github.com/VesperLabs/aether/commit/1875c992f728fef91d944282247999faba6ee567))
+
 ## [0.107.0](https://github.com/VesperLabs/aether/compare/v0.106.0...v0.107.0) (2026-12-08)
 
 
