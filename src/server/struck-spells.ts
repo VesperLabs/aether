@@ -56,7 +56,7 @@ export function strikeIfSwung(spell: Spell): boolean {
     if (swinger !== spell.caster) continue;
     const shape = swing.getShape();
     if (!shape || !shapesOverlap(shape, body)) continue;
-    const charge = swing.ability?.charge;
+    const charge = swing.ability?.charge ?? swinger.state.swingCharge;
     const velocity = getStrikeVelocity(strikable, swing.castAngle, charge);
     spell.velocityX = velocity.x;
     spell.velocityY = velocity.y;
