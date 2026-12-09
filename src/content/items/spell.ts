@@ -191,7 +191,7 @@ const rankOne = {
     base: "fire-bomb",
     slot: "spell",
     texture: "scroll-red",
-    effects: { minFireDamage: 4, maxFireDamage: 10 },
+    effects: { minFireDamage: 2, maxFireDamage: 5 },
     /* Stun lands with a shove, away from the blast */
     buffs: { burn: 1, stun: 1 },
     /* Instant, as every bomb is */
