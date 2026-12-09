@@ -41,7 +41,7 @@ const isStruck = (spell: Spell) => flights.has(spell);
 
 /**
  * Strikes a strikable spell lying in the world if its caster's swing is going through it
- * now: it flies along the swing's aim, faster and further the fuller the swing's charge, and
+ * now (or its arrow or bolt): it flies along the swing's aim or the shot's flight, faster and further the fuller the swing's charge, and
  * the room is told. Whether it was struck.
  */
 export function strikeIfSwung(spell: Spell): boolean {
@@ -50,14 +50,18 @@ export function strikeIfSwung(spell: Spell): boolean {
   const body = getStrikableBody(strikable, spell);
   for (const swing of Object.values(spell.world.spells)) {
     if (swing === spell || swing.room !== spell.room || swing.state.isExpired) continue;
-    if (getSpell(swing.spellName).delivery.type !== "swing") continue;
+    const isArrow = swing.spellName === "attack-ranged";
+    if (!isArrow && getSpell(swing.spellName).delivery.type !== "swing") continue;
     /* Only its own caster can strike it */
     const swinger = swing.caster;
     if (swinger !== spell.caster) continue;
     const shape = swing.getShape();
     if (!shape || !shapesOverlap(shape, body)) continue;
     const charge = swing.ability?.charge ?? swinger.state.swingCharge;
-    const velocity = getStrikeVelocity(strikable, swing.castAngle, charge);
+    /* An arrow or bolt sends it on the way it was flying, away from where it came from */
+    const angle = isArrow ? Math.atan2(swing.velocityY, swing.velocityX) : swing.castAngle;
+    const velocity = getStrikeVelocity(strikable, angle, charge);
+    if (isArrow) swing.land();
     spell.velocityX = velocity.x;
     spell.velocityY = velocity.y;
     const range = getStrikeRange(strikable, charge);

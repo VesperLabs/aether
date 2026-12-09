@@ -252,6 +252,10 @@ export class Spell implements EffectSource {
       spawnPoint: this.spawnPoint,
     };
   }
+  /** Stops it where it is, as hitting someone does (an arrow that struck a bomb). */
+  land() {
+    this.hasLanded = true;
+  }
   /** Whether it flies on its own (an arrow, a fireball), so clients follow it by its id. */
   get isShot() {
     return !this.stickToCaster && !this.isMeleeAttack;
