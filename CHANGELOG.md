@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.109.0](https://github.com/VesperLabs/aether/compare/v0.108.0...v0.109.0) (2026-12-09)
+
+
+### Features
+
+* arrows knock bombs flying, bombs fly shorter, fire bomb hits softer ([#539](https://github.com/VesperLabs/aether/issues/539)) ([30e4651](https://github.com/VesperLabs/aether/commit/30e4651461089ab5e9ede0eb8c8b45b13d44d746))
+
 ## [0.108.0](https://github.com/VesperLabs/aether/compare/v0.107.0...v0.108.0) (2026-12-09)
 
 
