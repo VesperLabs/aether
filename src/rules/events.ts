@@ -199,6 +199,8 @@ interface SpellStruckEvent {
   vy: number;
   /** How far it flies before it stops and lies there again, px. */
   range: number;
+  /** The arrow or bolt that struck it and stuck in it (it didn't pierce): its shot id. */
+  stuckShotId?: string;
 }
 
 /** A dropped bomb went off at `x`, `y`: its fuse ran out, or it flew into a foe. */

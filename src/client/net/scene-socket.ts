@@ -16,7 +16,7 @@ import type { ServerToClientEvents } from "@/network";
 import { onRoomObserved, stopObserverTour } from "@/client/scenes/observer-tour";
 import { netInterp } from "@/client/net/scene-interpolation";
 import { getOneWayLatency } from "@/client/net/latency";
-import { nameShot, playShotImpacts } from "@/client/views/shot-impact";
+import { nameShot, playShotImpacts, stickShotIn } from "@/client/views/shot-impact";
 import { burstFuseBomb } from "@/client/views/fuse-bomb";
 import { nameLyingSpell, placeLyingSpell, strikeLyingSpell } from "@/client/views/struck-spells";
 import { getWindupSeenMs } from "@/rules/movement";
@@ -299,7 +299,11 @@ export function bindSceneSocket(scene: SceneMain) {
   socket.on("effectStarted", (effect) => startEffect(scene, effect));
 
   socket.on("spellPlaced", (placed) => placeLyingSpell(scene, placed));
-  socket.on("spellStruck", (struck) => strikeLyingSpell(scene, struck));
+  socket.on("spellStruck", (struck) => {
+    strikeLyingSpell(scene, struck);
+    /* An arrow that struck it without piercing sticks in it */
+    if (struck.stuckShotId) stickShotIn(struck.stuckShotId, struck.spellId);
+  });
   socket.on("fuseBombBurst", (burst) => burstFuseBomb(scene, burst));
   socket.on("spellHitShapes", ({ spell, victim }) => {
     /* Only with this client's own debug view on: the server's DEBUG setting can differ */

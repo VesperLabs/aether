@@ -194,6 +194,8 @@ export interface ServerToClientEvents {
     vy: number;
     /** How far it flies before it stops and lies there again, px. */
     range: number;
+    /** The arrow or bolt that struck it and stuck in it (it didn't pierce): its shot id. */
+    stuckShotId?: string;
   }) => void;
   /** A dropped bomb went off at `x`, `y`. */
   fuseBombBurst: (payload: { spellId: string; x: number; y: number }) => void;
