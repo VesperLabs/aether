@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { watchFrameWork } from "./scenes/frame-work";
+import { stepWhileHidden } from "./scenes/background-step";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { App } from "@/client/hud/app/app";
@@ -93,6 +94,7 @@ async function startApp() {
     scene: [new SceneBoot(socket), new SceneMain(socket, ticket), new SceneHud(socket)],
   });
   watchFrameWork(game);
+  stepWhileHidden(game);
 
   root.render(
     <React.StrictMode>

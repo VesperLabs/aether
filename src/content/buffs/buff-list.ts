@@ -169,7 +169,7 @@ export const buffList = {
   },
   poison: {
     type: "debuff",
-    duration: 6000,
+    duration: 10000,
     stats: { poisonDamage: 1 },
     perLevel: { stats: { poisonDamage: 1 } },
   },

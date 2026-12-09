@@ -49,7 +49,7 @@ describe("createBuff", () => {
       stats: { walkSpeed: -25 },
     });
     expect(createBuff({ name: "protein", level: 2, now: NOW })?.stats?.regenHp).toBe(6);
-    expect(createBuff({ name: "poison", level: 3, now: NOW })?.duration).toBe(6000);
+    expect(createBuff({ name: "poison", level: 3, now: NOW })?.duration).toBe(10000);
   });
   it("makes regeneration stronger with the caster's spell power", () => {
     expect(
