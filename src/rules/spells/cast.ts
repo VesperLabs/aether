@@ -84,6 +84,14 @@ export function isChargedAbility(ability: Record<string, any> | undefined) {
 }
 
 /**
+ * Whether an ability is channelled: it works while cast (a bandage heals all along), so letting go
+ * ends it early, as letting go fires a charged one.
+ */
+export function isChannelledAbility(ability: { spell?: { channel?: string } } | undefined) {
+  return !!ability?.spell?.channel;
+}
+
+/**
  * Ms a timed ability takes: to fully charge, for a charged one. A spell that strikes with the weapon
  * (flame slash) is a swing, so it charges at the weapon's pace (`getChargeTime`), `chargeSpeed` and
  * all; any other uses its own `castTime`.
@@ -171,8 +179,15 @@ export interface AbilityDetailsInput {
   hasRangedWeapon: boolean;
 }
 
-/** An ability's item data, with the spell it casts. */
-export type AbilityDetails = Record<string, any> & { spellName: string; spell: SpellDefinition };
+/**
+ * An ability's item data, with the spell it casts. `origin` is where its hit comes from when not
+ * its caster (a bomb's blast): what it knocks back goes away from there.
+ */
+export type AbilityDetails = Record<string, any> & {
+  spellName: string;
+  spell: SpellDefinition;
+  origin?: { x: number; y: number };
+};
 
 /** The item in an ability slot and the spell it casts; no slot is the plain attack. */
 export function getAbilityDetails(

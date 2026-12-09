@@ -28,6 +28,29 @@ function thrown(
   } as const;
 }
 
+/**
+ * A bomb dropped in front of the caster, not aimed: it lies there through its fuse, then bursts
+ * into a cloud that touches every foe in it, wider each rank. Struck by its caster's weapon first,
+ * it flies off and goes off on the first foe or wall it meets.
+ */
+function droppedBomb(
+  dropped: { icon: string; cloudTint: string; explodes?: boolean },
+  description: string,
+) {
+  /* A cloud lingers, touching whoever walks in; a blast is over in a moment */
+  const [hitMs, visibleMs] = dropped.explodes ? [150, 3300] : [1500, 5000];
+  return {
+    delivery: { type: "burst", shape: "circle", size: 32, hitMs, fuseMs: 2500, ahead: 16 },
+    scale: { base: 1, perRank: 0.1 },
+    targets: ["enemy"],
+    cooldown: 8000,
+    npcRange: [0, 30],
+    strikable: { speed: [180, 380], range: [70, 220], radius: 7, height: 6 },
+    look: { visibleMs, layer: "ground", dropped },
+    description,
+  } as const;
+}
+
 /** A thrown ball, playing its own row of the `pokeball-roll` sheet as it flies. */
 function thrownBall(animation: string) {
   return {
@@ -100,6 +123,25 @@ export const spellDetails = {
     description:
       "Hold to build up, then charge behind your shield, hitting and knocking down whoever you run through. Its damage grows with your strength.",
   },
+  /* The warrior's answer to the dodge: stand and catch the hit instead of stepping away */
+  "shield-block": {
+    ...aura("0xC8D8F0"),
+    targets: ["self"],
+    cooldown: 4000,
+    standalone: true,
+    description:
+      "Raise your shield for a moment. The next hit you catch heals you for all it would have dealt plus a percent of it on top, more each level.",
+  },
+  /* Kneel and wind a bandage: heals as it's cast, only out of combat */
+  bandage: {
+    delivery: { type: "channel", size: 16, hitMs: 100 },
+    targets: ["self"],
+    cooldown: 15000,
+    channel: "bandaged",
+    look: { visibleMs: 0, layer: "below" },
+    description:
+      "Stand still and bandage your wounds: you heal every second while you hold the cast.",
+  },
   dodge: {
     /* A shuffle of the feet: 8px back over 160ms */
     delivery: { type: "dash", size: 0, speed: 50, hitMs: 160, direction: "back" },
@@ -121,6 +163,18 @@ export const spellDetails = {
     description:
       "Deals physical damage to the first enemy it hits, and may make them bleed. Its damage grows with your dexterity.",
   },
+  "smoke-bomb": droppedBomb(
+    { icon: "smoke-bomb", cloudTint: "0x8f8b99" },
+    "Drop a bomb in front of you. Soon it bursts into smoke, blinding every enemy in it so their weapon attacks often miss. Hit it with your weapon to knock it flying: it goes off on the first enemy it meets.",
+  ),
+  "fire-bomb": droppedBomb(
+    { icon: "fire-bomb", cloudTint: "0x4a403c", explodes: true },
+    "Drop a bomb in front of you. Soon it explodes, burning every enemy in the blast and throwing them back. Hit it with your weapon to knock it flying: it goes off on the first enemy it meets.",
+  ),
+  "poison-bomb": droppedBomb(
+    { icon: "poison-bomb", cloudTint: "0x8eaa86" },
+    "Drop a bomb in front of you. Soon it bursts into a toxic cloud, poisoning every enemy in it. Hit it with your weapon to knock it flying: it goes off on the first enemy it meets.",
+  ),
   /* Heavier than a shuriken: slower, shorter, and tumbling end over end */
   "throwing-axe": {
     ...thrown(

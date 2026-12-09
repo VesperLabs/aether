@@ -8,7 +8,7 @@ import { updateNockedArrow } from "./nocked-arrow";
 import { updateReadyGlint } from "./ready-glint";
 import type { FullCharacterWire } from "@/network";
 import type { BuffCharacterWire } from "@/network/sync";
-import { buffHealPerTick } from "@/rules/buffs";
+import { findHealOverTimeBuff } from "@/rules/buffs";
 import type { SceneMain } from "@/client/scenes/main-scene";
 import { Character, type CharacterArgs } from "./character";
 import type { AbilitySlot } from "@/rules/spells";
@@ -144,6 +144,7 @@ export class Player extends Character {
       if (state[key] === true && this.state[key] !== true) this.risenRegenFlags.add(key);
       patch(key);
     }
+    patch("buffHealed");
     patch("lastCombat");
     patch("hurtBy");
 
@@ -216,12 +217,13 @@ export class Player extends Character {
       }
     }
     if (this.risenRegenFlags.has("doHpBuffRegen")) {
-      const regenBuff = this.getBuff("regeneration");
-      if (regenBuff)
+      /* What the server healed (maybe 0, its fraction carried); holy light only for holy magic */
+      const [regenBuff, amount] = [findHealOverTimeBuff(this.buffs), Number(this.state.buffHealed)];
+      if (regenBuff && amount > 0)
         this.takeHit({
           type: "hp",
-          amount: buffHealPerTick(regenBuff, this.stats),
-          elements: ["holy"],
+          amount,
+          elements: regenBuff.name === "regeneration" ? ["holy"] : undefined,
         });
     }
   }

@@ -205,6 +205,7 @@ export function describeItem(
    * How long before a spell can be cast again: its own cooldown, plus the caster's cast delay when
    * we know who's looking (the wiki doesn't, so shows the spell's own)
    */
+  const channel = isSpell ? findSpell(base)?.channel : undefined;
   const ownCooldown = (spellDetails as Record<string, { cooldown?: number }>)[base]?.cooldown ?? 0;
   const cooldown = isSpell ? ownCooldown + (player?.stats?.castDelay ?? 0) : 0;
 
@@ -231,6 +232,8 @@ export function describeItem(
     effects: [
       ...statLines(item.effects),
       ...ownBuffs.flatMap(([name, level]) => buffLines(name, level)),
+      /* A channelled spell (Bandage) does what its channel buff does while it's held */
+      ...(channel ? buffLines(channel, item.rank ?? 1) : []),
     ],
     buffs: castBuffs.map(([name, level]) => ({
       name,

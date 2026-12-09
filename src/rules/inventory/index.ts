@@ -36,7 +36,7 @@ export {
 export type { FoundSlot } from "./lookup";
 export { moveItem } from "./move";
 export { nextSpellTier } from "./merge-spells";
-export { countByKey } from "./take-by-key";
+export { countByKey, takeByKey } from "./take-by-key";
 export { planSmelt } from "./smelt";
 export { planJewel } from "./jewelcraft";
 export { breakChance, forgeMaterial, forgeOutcomes, upgradeCost } from "./upgrade-rarity";

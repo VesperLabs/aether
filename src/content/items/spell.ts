@@ -174,6 +174,41 @@ const rankOne = {
     cast: { mpCost: 3, castTime: 300 },
     requirements: { charClass: "rogue" },
   },
+  smokeBomb: {
+    name: "Smoke Bomb",
+    flavor: "A glass bulb of soot and ash. Whoever it bursts on swings at shadows.",
+    base: "smoke-bomb",
+    slot: "spell",
+    texture: "scroll-gray",
+    buffs: { blind: 1 },
+    /* Instant, as dropping an item: a timed cast turns the caster to the aim, off where they face */
+    cast: { mpCost: 4 },
+    requirements: { charClass: "rogue" },
+  },
+  fireBomb: {
+    name: "Fire Bomb",
+    flavor: "Black powder packed in red glass. Stand well back, or don't stand at all.",
+    base: "fire-bomb",
+    slot: "spell",
+    texture: "scroll-red",
+    effects: { minFireDamage: 4, maxFireDamage: 10 },
+    /* Stun lands with a shove, away from the blast */
+    buffs: { burn: 1, stun: 1 },
+    /* Instant, as every bomb is */
+    cast: { mpCost: 6 },
+    requirements: { charClass: "rogue" },
+  },
+  poisonBomb: {
+    name: "Poison Bomb",
+    flavor: "A green glass bulb, sloshing. Nobody near it when it breaks breathes easy for long.",
+    base: "poison-bomb",
+    slot: "spell",
+    texture: "scroll-green",
+    buffs: { poison: 1 },
+    /* Instant, as the smoke bomb is */
+    cast: { mpCost: 5 },
+    requirements: { charClass: "rogue" },
+  },
   backstab: {
     name: "Backstab",
     flavor: "A blade between the shoulders. Best delivered to someone who never saw you.",
@@ -219,6 +254,27 @@ const rankOne = {
     cast: { mpCost: 6, castTime: 600 },
     buffs: { stun: 1 },
     requirements: { charClass: "warrior", weaponType: "shield" },
+  },
+  shieldBlock: {
+    name: "Shield Block",
+    flavor: "Time it right and the blow that should have hurt you steadies you instead.",
+    base: "shield-block",
+    slot: "spell",
+    texture: "scroll-red",
+    /* Raises the block window (see the buff) */
+    buffs: { shieldBlock: 1 },
+    cast: { mpCost: 4 },
+    requirements: { charClass: "warrior", weaponType: "shield" },
+  },
+  bandage: {
+    name: "Bandage",
+    flavor: "Clean linen and a firm knot. Not glamorous, but it keeps you standing.",
+    base: "bandage",
+    slot: "spell",
+    texture: "scroll-red",
+    /* The whole cast is the channel: it heals all the while (see the `bandaged` buff) */
+    cast: { mpCost: 5, castTime: 5000 },
+    requirements: { charClass: "warrior" },
   },
   flameSlash: {
     name: "Flame Slash",

@@ -136,6 +136,14 @@ export function isSolidTile(grid: TileGrid, tileX: number, tileY: number): boole
   return grid.solid[tileY]?.[tileX] === true;
 }
 
+/** Whether a body at world point (x, y) has run into a solid tile, or off the map's edge. */
+export function isSolidAt(grid: TileGrid, x: number, y: number): boolean {
+  const tileX = worldToTileX(grid, x);
+  const tileY = worldToTileY(grid, y);
+  if (tileX < 0 || tileY < 0 || tileX >= grid.width || tileY >= grid.height) return true;
+  return isSolidTile(grid, tileX, tileY);
+}
+
 /** True when the tile at this tile position is water. */
 function isWaterTile(grid: TileGrid, tileX: number, tileY: number): boolean {
   return grid.water[tileY]?.[tileX] === true;

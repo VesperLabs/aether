@@ -113,11 +113,41 @@ export const buffList = {
     perLevel: { stats: { healPercent: 0.5 } },
     description: "Heals you every few seconds, even in combat.",
   },
+  /** Bandaging up: heals each tick while the bandage spell is cast (its `channel`). */
+  bandaged: {
+    type: "buff",
+    icon: "bandage",
+    duration: 5000,
+    stats: { healPercent: 8 },
+    perLevel: { stats: { healPercent: 2 } },
+    description: "Bandaging your wounds: you heal every second while you keep at it.",
+  },
   rest: {
     type: "buff",
     duration: -1,
     dispelInCombat: true,
     description: "Healing while you are out of combat. Food makes it heal more.",
+  },
+  /**
+   * A raised shield: the next enemy hit in this window is caught and heals instead (see
+   * `rules/combat/shield-block.ts`). The first hit spends it.
+   */
+  shieldBlock: {
+    type: "buff",
+    icon: "shield-block",
+    duration: 1000,
+    /* Heals the caught hit plus this percent of it on top */
+    stats: { blockHealBonus: 100 },
+    perLevel: { stats: { blockHealBonus: 25 } },
+    description: "Your raised shield turns the next hit into healing, and more on top.",
+  },
+  /** Smoke in the eyes: weapon hits often miss. Spells still land. */
+  blind: {
+    type: "debuff",
+    duration: 15000,
+    stats: { missChance: 30 },
+    perLevel: { stats: { missChance: 10 } },
+    description: "Can't see: your attacks often miss.",
   },
   stun: { type: "debuff", duration: 500, knockback: true, perLevel: { duration: 100 } },
   /**

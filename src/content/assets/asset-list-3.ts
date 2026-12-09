@@ -287,4 +287,10 @@ export const assetList3 = [
     atlas: "./assets/atlas/32x32-stackable.json",
     previewRect: [0, 0, 32, 32],
   },
+  {
+    texture: "stackable-dice",
+    src: "./assets/atlas/stackable/stackable-dice.png",
+    atlas: "./assets/atlas/32x32-stackable.json",
+    previewRect: [0, 0, 32, 32],
+  },
 ] as const satisfies readonly AssetDefinition[];

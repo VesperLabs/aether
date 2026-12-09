@@ -25,6 +25,8 @@ export interface BuffRequest {
     y?: number;
   };
   shouldCalculateStats?: boolean;
+  /** Where a shove (`knockback`) comes from, when not the caster: a bomb's blast. */
+  from?: { x: number; y: number };
 }
 
 /** The fields of a server character the buff rules read and write. */
@@ -50,7 +52,7 @@ interface BuffHolder {
 
 export function applyAddBuff(
   character: BuffHolder,
-  { name, level, caster, shouldCalculateStats = true }: BuffRequest,
+  { name, level, caster, from, shouldCalculateStats = true }: BuffRequest,
 ) {
   const buff = createBuff({
     name,
@@ -76,10 +78,11 @@ export function applyAddBuff(
 
   character.state.hasBuffChanges = true;
 
-  /* Some buffs (stun) land with a shove, away from whoever applied them */
+  /* Some buffs (stun) land with a shove, away from whoever applied them, or from a blast */
   const isFromOther = caster && caster !== (character as unknown) && caster.x !== undefined;
-  if ((buffList as Record<string, BuffDefinition>)[name]?.knockback && isFromOther) {
-    character.knockBack(Math.atan2(character.y - (caster.y ?? 0), character.x - (caster.x ?? 0)));
+  const source = from ?? (isFromOther ? caster : undefined);
+  if ((buffList as Record<string, BuffDefinition>)[name]?.knockback && source) {
+    character.knockBack(Math.atan2(character.y - (source.y ?? 0), character.x - (source.x ?? 0)));
   }
 }
 
@@ -118,7 +121,7 @@ export function applyExpireBuffs(character: BuffHolder, forceExpire = false) {
 /** One regeneration tick: stores which ticks happened and the resulting hp and mp. */
 export function applyRegen(character: BuffHolder, isHealing = true) {
   const now = character.world.now();
-  const { flags, stats, timers, enteredCombat } = runRegen({
+  const { flags, stats, timers, enteredCombat, buffHealed } = runRegen({
     isDead: character.state.isDead,
     buffs: character.buffs,
     stats: character.stats,
@@ -127,6 +130,7 @@ export function applyRegen(character: BuffHolder, isHealing = true) {
     isHealing,
   });
   Object.assign(character.state, flags, timers);
+  if (buffHealed !== undefined) character.state.buffHealed = buffHealed;
   if (enteredCombat) {
     character.state.lastCombat = now;
     character.dispelBuffsByProperty("dispelInCombat");

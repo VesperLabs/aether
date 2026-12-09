@@ -179,6 +179,36 @@ interface SpellHitShapesEvent {
   victim: Box;
 }
 
+/** A spell that lies in the world (a smoke bomb) was put down at `x`, `y`: where it really is. */
+interface SpellPlacedEvent {
+  roomName: string;
+  /** The spell's own id, as its cast named it to every client. */
+  spellId: string;
+  x: number;
+  y: number;
+}
+
+/** A strikable spell (a smoke bomb) was struck by a swing and flies off at `vx`, `vy` px/s. */
+interface SpellStruckEvent {
+  roomName: string;
+  /** The spell's own id, as its cast named it to every client. */
+  spellId: string;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  /** How far it flies before it stops and lies there again, px. */
+  range: number;
+}
+
+/** A dropped bomb went off at `x`, `y`: its fuse ran out, or it flew into a foe. */
+interface FuseBombBurstEvent {
+  roomName: string;
+  spellId: string;
+  x: number;
+  y: number;
+}
+
 /** A player was shoved by a hit: their own client plays the shove (see `rules/movement/knockback.ts`). */
 interface PlayerKnockedBackEvent {
   socketId: string;
@@ -215,6 +245,9 @@ export interface GameEvents {
   /** An owned NPC left far behind appeared beside its owner, in the same room. */
   npcWarped: NpcRespawnedEvent;
   spellHitShapes: SpellHitShapesEvent;
+  spellPlaced: SpellPlacedEvent;
+  spellStruck: SpellStruckEvent;
+  fuseBombBurst: FuseBombBurstEvent;
   buffExpired: BuffExpiredEvent;
   playerKnockedBack: PlayerKnockedBackEvent;
 }

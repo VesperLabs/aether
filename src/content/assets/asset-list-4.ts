@@ -230,6 +230,43 @@ export const assetList4 = [
     previewRect: [0, 0, 32, 32],
   },
   {
+    texture: "spell-bandage",
+    src: "./assets/atlas/spell/spell-bandage.png",
+    atlas: "./assets/atlas/32x32-stackable.json",
+    previewRect: [0, 0, 32, 32],
+  },
+  {
+    texture: "spell-smoke-bomb",
+    src: "./assets/atlas/spell/spell-smoke-bomb.png",
+    atlas: "./assets/atlas/32x32-stackable.json",
+    previewRect: [0, 0, 32, 32],
+  },
+  {
+    texture: "spell-poison-bomb",
+    src: "./assets/atlas/spell/spell-poison-bomb.png",
+    atlas: "./assets/atlas/32x32-stackable.json",
+    previewRect: [0, 0, 32, 32],
+  },
+  {
+    texture: "spell-fire-bomb",
+    src: "./assets/atlas/spell/spell-fire-bomb.png",
+    atlas: "./assets/atlas/32x32-stackable.json",
+    previewRect: [0, 0, 32, 32],
+  },
+  {
+    texture: "spell-blind",
+    src: "./assets/atlas/spell/spell-blind.png",
+    atlas: "./assets/atlas/32x32-stackable.json",
+    previewRect: [0, 0, 32, 32],
+  },
+  /* Shield charge's art turned teal */
+  {
+    texture: "spell-shield-block",
+    src: "./assets/atlas/spell/spell-shield-block.png",
+    atlas: "./assets/atlas/32x32-stackable.json",
+    previewRect: [0, 0, 32, 32],
+  },
+  {
     texture: "spell-backstab",
     src: "./assets/atlas/spell/spell-backstab.png",
     atlas: "./assets/atlas/32x32-stackable.json",

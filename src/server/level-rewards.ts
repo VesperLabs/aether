@@ -1,8 +1,9 @@
 import { ItemBuilder, getCatalogItem } from "@/content";
-import { isInventoryFull } from "@/rules/inventory";
+import { isInventoryFull, takeByKey } from "@/rules/inventory";
 import {
   claimLevelReward,
   GOLD_REWARD_KEY,
+  REROLL_ITEM_KEY,
   rollLevelReward,
   type LevelReward,
 } from "@/rules/level-rewards";
@@ -43,19 +44,38 @@ export function grantLevelRewards(
   to: number,
 ) {
   for (let level = from + 1; level <= to; level++) {
-    const equipped = Object.values(player.equipment)
-      .map((item) => item && getCatalogItem(item.key))
-      .filter((item) => !!item)
-      .map((item) => ({ type: item.type, level: item.level }));
-    player.levelRewards.push(
-      rollLevelReward(world.dice, {
-        level,
-        charClass: player.charClass,
-        owned: heldItems(player),
-        equipped,
-      }),
-    );
+    player.levelRewards.push(rollLevelReward(world.dice, rewardInput(player, level)));
   }
+}
+
+/** What a reward roll for `level` reads about the player. */
+function rewardInput(player: RewardedPlayer, level: number) {
+  const equipped = Object.values(player.equipment)
+    .map((item) => item && getCatalogItem(item.key))
+    .filter((item) => !!item)
+    .map((item) => ({ type: item.type, level: item.level }));
+  return { level, charClass: player.charClass, owned: heldItems(player), equipped };
+}
+
+/**
+ * Spends one reroll dice to roll the reward for `level` again, in its place. An error when there
+ * is no such reward or no dice; nothing changes then.
+ */
+export function rerollReward(
+  world: ServerWorld,
+  player: RewardedPlayer,
+  level: number,
+): { error?: string } {
+  const index = player.levelRewards.findIndex((r) => r.level === level);
+  if (index < 0) return { error: "That reward is gone." };
+  const left = takeByKey(player, REROLL_ITEM_KEY, 1);
+  if (!left) return { error: "You have no reroll dice." };
+  player.inventory = left.inventory.map((item) => item ?? null);
+  player.abilities = left.abilities;
+  const rewards = [...player.levelRewards];
+  rewards[index] = rollLevelReward(world.dice, rewardInput(player, level));
+  player.levelRewards = rewards;
+  return {};
 }
 
 /**

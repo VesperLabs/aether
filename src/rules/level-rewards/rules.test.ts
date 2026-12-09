@@ -27,12 +27,12 @@ const input = (over: Partial<RewardInput> = {}): RewardInput => ({
 });
 
 describe("rollLevelReward", () => {
-  it("always offers three choices that exist", () => {
+  it("always offers four choices that exist", () => {
     for (let level = 2; level <= 40; level++) {
       for (const charClass of ["mage", "warrior", "rogue", "cleric"]) {
         const reward = rollLevelReward(seeded(level), input({ level, charClass }));
         expect(reward.level).toBe(level);
-        expect(reward.choices).toHaveLength(3);
+        expect(reward.choices).toHaveLength(4);
         for (const { key, amount } of reward.choices) {
           if (key === GOLD_REWARD_KEY) expect(amount).toBeGreaterThan(0);
           else expect(ITEM_CATALOG[key]).toBeDefined();

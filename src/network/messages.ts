@@ -183,6 +183,20 @@ export interface ServerToClientEvents {
   npcJoin: (npc: FullCharacterWire) => void;
   /** An NPC left the world for good. */
   npcRemove: (id: string) => void;
+  /** A spell that lies in the world (by the id its cast named) was really put down at `x`, `y`. */
+  spellPlaced: (payload: { spellId: string; x: number; y: number }) => void;
+  /** A spell lying in the world was struck at `x`, `y`: it flies off at `vx`, `vy` px/s for `range` px. */
+  spellStruck: (payload: {
+    spellId: string;
+    x: number;
+    y: number;
+    vx: number;
+    vy: number;
+    /** How far it flies before it stops and lies there again, px. */
+    range: number;
+  }) => void;
+  /** A dropped bomb went off at `x`, `y`. */
+  fuseBombBurst: (payload: { spellId: string; x: number; y: number }) => void;
   /** Debug only: the shapes the server compared when a spell hit. */
   spellHitShapes: (payload: { spell: Shape; victim: Box }) => void;
 

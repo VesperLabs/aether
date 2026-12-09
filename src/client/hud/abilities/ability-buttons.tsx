@@ -76,7 +76,9 @@ const TintedIconLoader = ({
   };
 
   const handleTouchStart = () => {
-    if (isRoll) return;
+    /* Potions and food are used on release (`handleTouchEnd`), never held like an aimed spell:
+     * a press taken as one would leave the hero busy, blocking every cast after it */
+    if (isRoll || isConsumable) return;
     if (isSwing) {
       return window.dispatchEvent(new CustomEvent("HERO_ATTACK_START", { detail: slotKey }));
     }

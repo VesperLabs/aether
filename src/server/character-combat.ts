@@ -8,6 +8,8 @@ import {
   rollAttack,
   rollTriggers,
   getProcScale,
+  getShieldBlockHeal,
+  SHIELD_BLOCK_BUFF,
   type Hand,
 } from "@/rules/combat";
 import { isDodgeInvulnerable } from "@/rules/movement";
@@ -40,6 +42,22 @@ function cannotBeHit(victim: ServerCharacter, hitAt = victim.world.now()) {
 /** Self or anyone on its side (party, owned NPCs, fellow wild NPCs): holy heals instead of hurts. */
 function isAllyOf(attacker: ServerCharacter, victim: ServerCharacter) {
   return attacker === victim || isAlly(attacker.world, attacker, victim);
+}
+
+/**
+ * A hit caught on a raised shield (the shield block spell): it heals the blocker for what it would
+ * have dealt plus its bonus percent on top, and spends the block. Undefined when the victim isn't blocking.
+ */
+function blockHit(attacker: ServerCharacter, victim: ServerCharacter, damage: number) {
+  if (attacker === victim || isAllyOf(attacker, victim)) return undefined;
+  if (!victim.hasBuff(SHIELD_BLOCK_BUFF)) return undefined;
+  const amount = getShieldBlockHeal(damage, Number(victim.stats.blockHealBonus || 0));
+  victim.expireBuff(SHIELD_BLOCK_BUFF);
+  victim.modifyStat("hp", amount);
+  return [
+    { type: "block", amount: 0, from: attacker.id, to: victim.id },
+    { type: "hp", amount, from: attacker.id, to: victim.id },
+  ] as Array<Hit>;
 }
 
 export function applyElementalDamage(eleDamages: ElementalDamages, victim: ServerCharacter) {
@@ -98,7 +116,7 @@ export function applySpellDamage(
     if (!rollSpellBuff(buffChance, victim.world.rng, charge)) return;
     for (const [name, level] of Object.entries((buffs ?? {}) as Record<string, number>)) {
       hits.push({ type: "buff", from: attacker.id, buffName: name, elements, to: victim.id });
-      victim.addBuff({ name, level, caster: attacker });
+      victim.addBuff({ name, level, caster: attacker, from: abilityDetails?.origin });
     }
   };
 
@@ -131,6 +149,8 @@ export function applySpellDamage(
   }
   /* A damaging spell that lands always hurts a little: a 0 would show nothing, like a miss */
   if (!(holyDamage > 0 && isAllyOf(attacker, victim))) eleDamage = Math.max(eleDamage, 1);
+  const blocked = eleDamage > 0 ? blockHit(attacker, victim, eleDamage) : undefined;
+  if (blocked) return [...hits, ...blocked];
   if (Math.abs(eleDamage) > 0) {
     victim.modifyStat("hp", -eleDamage);
     markHurt(attacker, victim, Math.abs(eleDamage));
@@ -202,6 +222,8 @@ export function applyAttackDamage(
   const totalDamage =
     share < 1 ? Math.max(1, Math.round(roll.totalDamage * share)) : roll.totalDamage;
   const elements = roll.elements as Elements[];
+  const blocked = blockHit(attacker, victim, totalDamage);
+  if (blocked) return blocked;
 
   const hits: Array<Hit> = [];
   /* What the hit really took: no more than the victim had left */

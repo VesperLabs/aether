@@ -33,6 +33,11 @@ export interface SpellDefinition {
    * spell, and starts neither, so it goes between other spells (the dodge).
    */
   readonly standalone?: boolean;
+  /**
+   * A buff the caster wears only while casting it (a bandage heals as it's wound on). It starts
+   * with the cast and ends when the cast lands or is cancelled.
+   */
+  readonly channel?: string;
   /** Hits on the caster miss for this long from the cast, in ms (the dodge). */
   readonly invulnerableMs?: number;
   /**
@@ -40,7 +45,24 @@ export interface SpellDefinition {
    * strength scales a sword and dexterity a bow: a thrown axe's strength, a shuriken's dexterity.
    */
   readonly scalesWith?: "strength" | "dexterity";
+  /** Its caster's swing knocks it flying (a smoke bomb), see `Strikable`. */
+  readonly strikable?: Strikable;
   readonly description?: string;
+}
+
+/**
+ * A spell lying in the world that its caster's swing can strike: it flies off along the
+ * swing's aim and stops on the first foe it meets, or at the end of its flight. What it
+ * does then is the spell's own (a bomb goes off).
+ */
+export interface Strikable {
+  /** How fast it flies off a tap, and off a fully charged swing, px/s. */
+  readonly speed: readonly [tap: number, charged: number];
+  /** How far it flies off a tap, and off a fully charged swing, px. */
+  readonly range: readonly [tap: number, charged: number];
+  /** Its body: how big, and how far above the ground point it sits on, px. */
+  readonly radius: number;
+  readonly height: number;
 }
 
 type SpellTarget = "enemy" | "ally" | "self";
@@ -57,7 +79,7 @@ interface Ricochet {
 }
 
 /** How a spell reaches its victims. Sizes are radii in pixels, times in ms. */
-type Delivery = Swing | Projectile | Dash | Burst | Aura;
+type Delivery = Swing | Projectile | Dash | Burst | Aura | Channel;
 
 /** A weapon swing from the caster's hand, as far as the weapon reaches. */
 interface Swing {
@@ -91,6 +113,10 @@ interface Dash {
 type Burst = {
   readonly type: "burst";
   readonly hitMs: number;
+  /** Lies there this long first, touching no one, then hits for `hitMs` (a smoke bomb). */
+  readonly fuseMs?: number;
+  /** Dropped this far in front of the caster's feet, the way they face, instead of on them. */
+  readonly ahead?: number;
 } & (
   | { readonly shape: "circle"; readonly size: number }
   /* `size` is half its width and `height` half its height, both before `scale` */
@@ -104,11 +130,24 @@ interface Aura {
   readonly hitMs: number;
 }
 
+/**
+ * Works on the caster for as long as they hold the cast (a bandage), through its `channel` buff:
+ * nothing flies or lands but the caster themselves.
+ */
+interface Channel {
+  readonly type: "channel";
+  readonly size: number;
+  readonly hitMs: number;
+}
+
 export interface SpellLook {
   /** How long it is drawn, in ms. Projectiles are drawn until they land. */
   readonly visibleMs: number;
-  /** Drawn under the caster (`below`) or over the world (`above`). */
-  readonly layer: "below" | "above";
+  /**
+   * Drawn under the caster (`below`), over the world (`above`), or standing on the ground where it
+   * is (`ground`, a dropped bomb), in front of whoever stands behind it.
+   */
+  readonly layer: "below" | "above" | "ground";
   /** A looping animation, or an icon from the `icons` atlas (an arrow). Swings draw their own arc. */
   readonly sprite?: { readonly animation: string } | { readonly icon: string };
   /**
@@ -129,6 +168,15 @@ export interface SpellLook {
   readonly fades?: boolean;
   /** A swing that sets the weapon alight for a moment with this element, as an elemental weapon. */
   readonly weaponElement?: ItemEffect;
+  /**
+   * A bomb dropped on the ground (a burst with a fuse): its icon from the `icons` atlas, the tint
+   * of the cloud it bursts into, and whether it goes up in a fiery blast first.
+   */
+  readonly dropped?: {
+    readonly icon: string;
+    readonly cloudTint: string;
+    readonly explodes?: boolean;
+  };
   /** Casts a faint copy of its sprite on the ground below it as it flies, at the caster's feet. */
   readonly shadow?: boolean;
   readonly sound?: string;

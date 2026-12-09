@@ -11,7 +11,6 @@ import {
   type Shape,
 } from "@/rules/movement";
 import {
-  characterHitBox,
   findSpellHits,
   getMeleeSwing,
   getSpellArea,
@@ -26,6 +25,7 @@ import {
   breaksCover,
   getSpellFlight,
   getSpell,
+  getSpawnPoint,
   isSpellExpired,
   piercesThrough,
   takeHits,
@@ -35,13 +35,12 @@ import {
 import { findSpell } from "@/content";
 import { hasWeapon, type ShotPierce } from "@/rules/combat";
 import { landPierced } from "./shot-pierce";
+import { emitHitShapes } from "./spell-hit-debug";
+import { updateFuseBomb } from "./fuse-bomb";
 import { contactShot } from "./shot-impact";
 import { isAlly } from "./allegiance-adapter";
 import { ServerCharacter } from "./character";
 import type { EffectSource, SpellEffectWire } from "@/network";
-
-/** Send the shapes behind every hit to the clients, so they can draw what the server saw. */
-const DEBUG_HITS = process.env.DEBUG === "true";
 
 /** Who an NPC spell or attack is aimed at. */
 export interface SpellTarget {
@@ -87,7 +86,7 @@ export class Spell implements EffectSource {
   public velocityX = 0;
   public velocityY = 0;
   private targets: readonly string[];
-  private maxActiveTime: number | undefined;
+  public maxActiveTime: number | undefined;
   private maxDistance: number;
   private bodySize: number;
   private scale: number;
@@ -101,9 +100,9 @@ export class Spell implements EffectSource {
   /** The damage it keeps from one foe to the next while piercing, and how many it has passed. */
   private pierceKeep: number;
   private pierced = 0;
-  private abilitySlot?: AbilitySlot;
+  public abilitySlot?: AbilitySlot;
   /** What it carries when not read from its slot: a thrown item, used up before it lands. */
-  private ability?: AbilityDetails;
+  public ability?: AbilityDetails;
   private action: string;
   /** Set for a lunge: how far ahead of its caster its hit rides (see `getLungeHit`). */
   private lungeLead?: number;
@@ -116,7 +115,7 @@ export class Spell implements EffectSource {
   private hasLanded = false;
   /** A melee swing: the wedge its blade sweeps, from the swinging hand. */
   private swing: SwingPlan | null = null;
-  private castAngle: number;
+  public castAngle: number;
   private rank: number;
 
   constructor(
@@ -137,7 +136,7 @@ export class Spell implements EffectSource {
       charge,
     }: SpellArgs,
   ) {
-    this.spawnPoint = { x: caster.x, y: caster.y + caster.bodyCenterY };
+    this.spawnPoint = getSpawnPoint(getSpell(spellName), caster, direction ?? caster.direction);
     this.x = this.spawnPoint.x;
     this.y = this.spawnPoint.y;
     this.id = id;
@@ -219,7 +218,7 @@ export class Spell implements EffectSource {
     const area = getSpellArea(spell, rank);
     if (area.kind === "oval")
       ({ oval: this.oval, y: this.y } = { oval: area, y: this.caster.y + 6 });
-    if (delivery.type === "aura") this.stickToCaster = true;
+    if (delivery.type === "aura" || delivery.type === "channel") this.stickToCaster = true;
     if (delivery.type === "dash") {
       // The hit, fitted to the caster's body, rides with it along the aim (to just past a target)
       ({ lead: this.lungeLead, radius: this.bodySize } = getLungeHit(caster, delivery.size));
@@ -307,7 +306,7 @@ export class Spell implements EffectSource {
       return;
     }
     this.adjustSpellPosition();
-    this.checkCollisions();
+    if (!updateFuseBomb(this)) this.checkCollisions();
   }
   checkCollisions(isFinalSweep = false) {
     if (this?.state?.isExpired && !isFinalSweep) return;
@@ -369,16 +368,8 @@ export class Spell implements EffectSource {
       /* Everyone hit this tick lands together, so their drains add up into one total */
       this.caster.doHit(hits, this.abilitySlot, hand, this.ability, shot);
     }
-    for (const id of hits) {
-      const victim = victimShapes.find((v) => v.id === id);
-      if (DEBUG_HITS && shape && victim) {
-        world.events.emit("spellHitShapes", {
-          roomName: this.room.name,
-          spell: shape,
-          victim: characterHitBox(victim),
-        });
-      }
-    }
+    const hitShapes = victimShapes.filter((v) => hits.includes(v.id));
+    emitHitShapes(world, this.room.name, shape, hitShapes);
   }
   /** Whether it may touch `victim`: an ally only if it targets allies, anyone else if enemies. */
   private mayTouch(victim: ServerCharacter | undefined) {

@@ -28,8 +28,17 @@ export const ForgePanel = () => {
   const craft = keeper?.services?.forge || "smith";
   const [pick, setPick] = useState<string | null>(null);
 
+  /* Only what this keeper can raise goes in: a smith takes no cloth, a tailor no steel */
+  const owner = useRef({ hero, craft });
   useEffect(() => {
-    const onPick = (e: WindowEventMap["FORGE_PICK"]) => setPick(e.detail.itemId);
+    owner.current = { hero, craft };
+  });
+  useEffect(() => {
+    const onPick = (e: WindowEventMap["FORGE_PICK"]) => {
+      const { hero, craft } = owner.current;
+      const picked = findOwned(hero, e.detail.itemId);
+      if (forgeOutcomes(picked, craft).length) setPick(e.detail.itemId);
+    };
     window.addEventListener("FORGE_PICK", onPick);
     return () => window.removeEventListener("FORGE_PICK", onPick);
   }, []);
@@ -136,7 +145,7 @@ export const ForgePanel = () => {
       <ItemSlot
         location="forge"
         slotKey="0"
-        icon="./assets/icons/axe.png"
+        icon={craft === "tailor" ? "./assets/icons/gloves.png" : "./assets/icons/axe.png"}
         item={item}
         player={hero}
         events={pickEvents}

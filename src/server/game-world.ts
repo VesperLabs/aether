@@ -24,6 +24,7 @@ import { subscribeRoomMessages } from "./room-messages";
 import { subscribeGrowthMessages } from "./npc-opt-in";
 import { subscribeKnockbackMessages, subscribePoseForgetting } from "./net/handlers/movement";
 import { subscribeDebugMessages } from "./debug-messages";
+import { subscribeFuseBombMessages } from "./fuse-bomb-messages";
 import { Npc } from "./npc";
 import { growActivePet } from "./pet-growth";
 import type { NpcDefinition } from "./npc-build";
@@ -168,6 +169,7 @@ export function createServerWorld({
   subscribeKnockbackMessages(world.events, world);
   subscribePoseForgetting(world.events, world);
   subscribeDebugMessages(world.events, io);
+  subscribeFuseBombMessages(world.events, io);
   subscribeThreat(world.events, (victimId, attackerId, amount) => {
     world.npcs[victimId]?.addThreat(attackerId, threatOfHit(world, attackerId, amount));
   });

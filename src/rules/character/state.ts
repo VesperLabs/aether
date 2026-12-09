@@ -31,6 +31,12 @@ export interface CharacterState {
   lastHpRegen: number;
   lastHpBuffRegen: number;
   lastMpRegen: number;
+  /** Regenerated mp and hp not yet whole, carried to each one's next tick (see `runRegen`). */
+  mpRegenCarry?: number;
+  hpRegenCarry?: number;
+  hpBuffRegenCarry?: number;
+  /** Whole hp the last heal-over-time tick gave: the number its clients show. */
+  buffHealed?: number;
   lastCombat: number;
   /** Who last hurt it (socket id or NPC id): their plates list it while it's in combat. */
   hurtBy?: string;

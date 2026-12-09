@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { ItemBuilder, PREVIEW_DICE, itemLinkName, type BuiltItem } from "@/content";
-import { GOLD_REWARD_KEY, type LevelReward } from "@/rules/level-rewards";
+import { GOLD_REWARD_KEY, REROLL_ITEM_KEY, type LevelReward } from "@/rules/level-rewards";
 import {
   Flex,
   ItemSlot,
@@ -13,6 +13,7 @@ import {
 } from "@/ui";
 import { PAD_STOP_ATTR } from "@/client/input/pad-nav";
 import { useAppContext } from "@/client/hud/app/context";
+import { countByKey } from "@/rules/inventory";
 
 /** The items a reward offers, built to show (their ids are only for the preview). */
 const useChoiceItems = (reward?: LevelReward) =>
@@ -74,7 +75,7 @@ export const ModalLevelRewards = ({ onClose }: { onClose: () => void }) => {
   useEffect(() => {
     setSelected(undefined);
     setConfirming(false);
-  }, [reward?.level]);
+  }, [reward?.level, reward?.choices]);
   /* The last one taken: nothing left to show */
   useEffect(() => {
     if (!reward) onClose();
@@ -86,6 +87,7 @@ export const ModalLevelRewards = ({ onClose }: { onClose: () => void }) => {
     setConfirming(false);
   };
   const modalZoom = isMobile ? 1 : zoom;
+  const rerolls = hero ? countByKey(hero, REROLL_ITEM_KEY) : 0;
 
   if (confirming && selected !== undefined) {
     return (
@@ -163,6 +165,14 @@ export const ModalLevelRewards = ({ onClose }: { onClose: () => void }) => {
         <Modal.Footer>
           <KeyboardButton sx={{ flex: 1 }} onClick={onClose} keyboardKey="ESCAPE">
             Later
+          </KeyboardButton>
+          <KeyboardButton
+            sx={{ flex: 1 }}
+            onClick={() => socket.emit("rerollLevelReward", { level: reward.level })}
+            keyboardKey="R"
+            disabled={rerolls < 1}
+          >
+            Reroll ({rerolls})
           </KeyboardButton>
           <KeyboardButton
             sx={{ flex: 1 }}

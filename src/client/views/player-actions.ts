@@ -7,6 +7,7 @@ import { Spell } from "./spell";
 import { playAttackLunge } from "./hit-impact";
 import { playCastBar, releaseCastBar, stopCastBar } from "./cast-bar";
 import { awaitShotId, nextShotKey } from "./shot-impact";
+import { awaitLyingSpellId } from "./struck-spells";
 import type { LootItem } from "./loot-item";
 
 const PLAYER_GRAB_RANGE = 32;
@@ -153,6 +154,7 @@ export function doCast(player: Player, { abilitySlot, castAngle, shotId }: CastA
   const shot = new Spell(player.scene, { ...ability, id: shotId, castAngle, caster: player });
   player.scene.add.existing(shot);
   if (shotKey !== undefined) awaitShotId(shotKey, shot);
+  if (shotKey !== undefined) awaitLyingSpellId(shotKey, shot);
 }
 
 export function doGrab(player: Player) {

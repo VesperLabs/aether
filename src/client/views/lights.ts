@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import type { Point } from "@/rules/world";
+import { toTint } from "./tint";
 
 /** Something that gives off light at night: where it is, how far it reaches, and its color. */
 export interface Light {
@@ -34,6 +35,21 @@ export function addLight(light: Light): () => void {
 }
 
 /** Every light, for the light map (see `daylight`). */
+/**
+ * The light a spell gives off (`look.light`): it follows the spell, fades with its sprite, and goes
+ * dark once it's spent. Returns what takes it back out.
+ */
+export function addSpellLight(
+  spell: Phaser.GameObjects.Container & { spell: Phaser.GameObjects.Sprite },
+  { color, radius }: { color: string; radius: number },
+) {
+  return addLight({
+    position: () => (spell.active && spell.visible && spell.spell.alpha > 0 ? spell : undefined),
+    radius,
+    color: toTint(color),
+  });
+}
+
 export const allLights = (): Iterable<Light> => lights;
 
 export const LIGHT_KEY = "light-falloff";

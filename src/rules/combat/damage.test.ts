@@ -109,6 +109,12 @@ describe("rollAttack", () => {
     ).toBe("hit");
   });
 
+  it("misses more when the attacker is blinded, whatever their accuracy", () => {
+    const blind = { ...attacker, accuracy: 100, missChance: 50 };
+    expect(rollAttack(blind, victim, undefined, () => 0.3).outcome).toBe("miss");
+    expect(rollAttack(blind, victim, undefined, () => 0.6).outcome).toBe("hit");
+  });
+
   it("blocks when the block roll is under the block chance", () => {
     expect(rollAttack(attacker, { ...victim, blockChance: 100 }, undefined, () => 0)).toEqual({
       outcome: "block",

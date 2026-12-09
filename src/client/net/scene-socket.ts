@@ -17,6 +17,8 @@ import { onRoomObserved, stopObserverTour } from "@/client/scenes/observer-tour"
 import { netInterp } from "@/client/net/scene-interpolation";
 import { getOneWayLatency } from "@/client/net/latency";
 import { nameShot, playShotImpacts } from "@/client/views/shot-impact";
+import { burstFuseBomb } from "@/client/views/fuse-bomb";
+import { nameLyingSpell, placeLyingSpell, strikeLyingSpell } from "@/client/views/struck-spells";
 import { getWindupSeenMs } from "@/rules/movement";
 import { recordPoseArrival } from "@/client/net/net-stats";
 import { idOfNetId } from "@/client/net/net-ids";
@@ -238,7 +240,10 @@ export function bindSceneSocket(scene: SceneMain) {
     });
   });
 
-  socket.on("shotFired", ({ shotKey, shotId, pierces }) => nameShot(shotKey, shotId, pierces));
+  socket.on("shotFired", ({ shotKey, shotId, pierces }) => {
+    nameShot(shotKey, shotId, pierces);
+    nameLyingSpell(shotKey, shotId);
+  });
 
   socket.on("knockedBack", ({ angle }) => {
     const hero = scene.hero;
@@ -293,6 +298,9 @@ export function bindSceneSocket(scene: SceneMain) {
 
   socket.on("effectStarted", (effect) => startEffect(scene, effect));
 
+  socket.on("spellPlaced", (placed) => placeLyingSpell(scene, placed));
+  socket.on("spellStruck", (struck) => strikeLyingSpell(scene, struck));
+  socket.on("fuseBombBurst", (burst) => burstFuseBomb(scene, burst));
   socket.on("spellHitShapes", ({ spell, victim }) => {
     /* Only with this client's own debug view on: the server's DEBUG setting can differ */
     if (scene.physics.world.drawDebug) drawHitShapes(scene, spell, victim);
