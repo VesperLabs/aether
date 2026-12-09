@@ -27,6 +27,8 @@ interface Shot {
   key?: number;
   /** Still flying: stops it on `victimId`, because the server says it got there first. */
   stopOn: (victimId: string) => void;
+  /** Still flying: sticks it in a spell lying in the world (a bomb) the server says it struck. */
+  stickIn?: (spellId: string) => void;
   isFlying: boolean;
   /** A shot whose pierce went off: how many more foes it goes through, and who it passed. */
   pierce?: { left: number; passed: Set<string> };
@@ -55,9 +57,14 @@ function forget(shot: Shot) {
 /** A flying shot appeared: followed by its id when it has one, or once the server names it. */
 export function followShot(
   key: object,
-  { id, pierces, stopOn }: { id?: string | null; pierces?: number; stopOn: Shot["stopOn"] },
+  {
+    id,
+    pierces,
+    stopOn,
+    stickIn,
+  }: { id?: string | null; pierces?: number; stopOn: Shot["stopOn"]; stickIn?: Shot["stickIn"] },
 ) {
-  const shot: Shot = { stopOn, isFlying: true };
+  const shot: Shot = { stopOn, stickIn, isFlying: true };
   shots.set(key, shot);
   identify(shot, id, pierces);
 }
@@ -172,4 +179,10 @@ export function playShotImpacts(hits: readonly HitMessage[]) {
     shot.stopOn(impact.victimId);
     if (shot.parked) settle(shot, impact);
   }
+}
+
+/** The server says shot `shotId` struck spell `spellId` lying in the world (a bomb) and stuck in it. */
+export function stickShotIn(shotId: string, spellId: string) {
+  const shot = byId.get(shotId);
+  if (shot?.isFlying) shot.stickIn?.(spellId);
 }

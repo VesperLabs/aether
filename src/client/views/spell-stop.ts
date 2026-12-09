@@ -13,7 +13,8 @@ import { isBallSpell } from "./ball-sheet";
 import { ballLanding } from "./capture-ball";
 import { parkOn } from "./parked-shot";
 import { endFlight, followShot, piercesFoe } from "./shot-impact";
-import { arrowLanding } from "./stuck-arrow";
+import { findLyingSpell } from "./struck-spells";
+import { arrowLanding, stickArrowIn } from "./stuck-arrow";
 import type { Player } from "./player";
 
 /** What a flying spell on screen needs to know whether it has stopped on someone. */
@@ -162,6 +163,11 @@ export function followFlight(
       const victim = charactersIn(spell.scene).find((c) => wireId(c) === victimId);
       if (!victim) return;
       landOn(spell, victim);
+      spell.destroy();
+    },
+    stickIn: (spellId) => {
+      const target = findLyingSpell(spell.scene, spellId);
+      if (target && spell.spellName === "attack-ranged") stickArrowIn(spell.scene, spell, target);
       spell.destroy();
     },
   });

@@ -45,7 +45,7 @@ function droppedBomb(
     targets: ["enemy"],
     cooldown: 8000,
     npcRange: [0, 30],
-    strikable: { speed: [180, 380], range: [70, 220], radius: 7, height: 6 },
+    strikable: { speed: [85, 230], range: [22, 95], radius: 7, height: 6 },
     look: { visibleMs, layer: "ground", dropped },
     description,
   } as const;
