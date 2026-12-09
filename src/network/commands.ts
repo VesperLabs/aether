@@ -174,8 +174,10 @@ export const commands = {
   /** Picks choice `index` of the reward for reaching `level`. */
   claimLevelReward: z.object({
     level: z.number().int(),
-    index: z.number().int().min(0).max(2),
+    index: z.number().int().min(0).max(3),
   }),
+  /** Spends a reroll dice to roll the reward for reaching `level` again. */
+  rerollLevelReward: z.object({ level: z.number().int() }),
 
   /* Social */
   message: z

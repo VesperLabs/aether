@@ -11,20 +11,32 @@ const POISON_INTERVAL = DOT_TICK_MS.poisonDamage;
 const BLEED_INTERVAL = DOT_TICK_MS.bleedDamage;
 const BURN_INTERVAL = DOT_TICK_MS.burnDamage;
 
+/** Buffs that heal every `HEAL_TICK_MS`, in or out of combat: a regeneration, a bandage being wound. */
+const HEAL_OVER_TIME_BUFFS = ["regeneration", "bandaged"];
+
+/** The heal-over-time buff a character wears, if any. */
+export function findHealOverTimeBuff<T extends { name?: string }>(buffs: T[] | undefined) {
+  return buffs?.find((b) => HEAL_OVER_TIME_BUFFS.includes(b?.name as string));
+}
+
 /** What one tick of a heal-over-time buff heals: `healPercent` of max hp plus flat `healHp`. */
-export function buffHealPerTick(
+function buffHealPerTick(
   buff: { stats?: Record<string, any> } | undefined,
   stats: { maxHp?: number },
 ): number {
   const percent = Number(buff?.stats?.healPercent || 0);
   const flat = Number(buff?.stats?.healHp || 0);
-  return flat + Math.ceil((Number(stats.maxHp || 0) * percent) / 100);
+  return flat + (Number(stats.maxHp || 0) * percent) / 100;
 }
 
-/** What one mp tick (every second, in or out of combat) brings back: `regenMp` percent of max mp. */
+/**
+ * What one mp tick (every second, in or out of combat) brings back: exactly `regenMp` percent of
+ * max mp, fractions and all. Only whole mp is given; the rest carries to the next tick
+ * (`mpRegenCarry`), so a small pool regenerates as slowly as its percent says, not 1 a second.
+ */
 function mpRegenPerTick(stats: { maxMp?: number; regenMp?: number }): number {
   const percent = Number(stats.regenMp ?? BASE_REGEN_MP);
-  return Math.ceil((Number(stats.maxMp || 0) * percent) / 100);
+  return (Number(stats.maxMp || 0) * percent) / 100;
 }
 
 /**
@@ -33,13 +45,27 @@ function mpRegenPerTick(stats: { maxMp?: number; regenMp?: number }): number {
  */
 export function restHealPerTick(stats: { maxHp?: number; regenHp?: number }): number {
   const percent = Number(stats.regenHp ?? BASE_REGEN_HP);
-  return Math.ceil((Number(stats.maxHp || 0) * percent) / 100);
+  return (Number(stats.maxHp || 0) * percent) / 100;
+}
+
+/**
+ * Splits what a tick regenerates, plus the fraction `carried` from the last, into the whole points
+ * to give now and the fraction to carry on: regen runs at exactly its percent, never rounded up.
+ */
+function takeWhole(carried: number | undefined, exact: number) {
+  const total = (carried ?? 0) + exact;
+  const whole = Math.floor(total);
+  return { whole, carry: total - whole };
 }
 
 export interface RegenTimers {
   lastHpBuffRegen: number;
   lastHpRegen: number;
   lastMpRegen: number;
+  /** The fraction of a point regenerated but not yet given, carried to each one's next tick. */
+  mpRegenCarry?: number;
+  hpRegenCarry?: number;
+  hpBuffRegenCarry?: number;
   lastBuffPoison: number;
   lastBuffBleed: number;
   lastBuffBurn: number;
@@ -73,6 +99,8 @@ export interface RegenResult {
   timers: Partial<RegenTimers>;
   /** Poison, bleed or burn ticked: the character counts as in combat now, so combat-dispelled buffs go. */
   enteredCombat: boolean;
+  /** Whole hp a heal-over-time buff gave this tick, for the client's number. */
+  buffHealed?: number;
 }
 
 /**
@@ -89,7 +117,7 @@ export function runRegen({
   isHealing = true,
 }: RegenInput): RegenResult {
   const isResting = buffs?.some((b) => ["rest"]?.includes(b?.name as string));
-  const regenBuff = buffs?.find((b) => ["regeneration"]?.includes(b?.name as string));
+  const regenBuff = findHealOverTimeBuff(buffs);
   const poisonBuff = buffs?.find((b) => ["poison"]?.includes(b?.name as string));
   const isHpBuffRegenReady = now - timers.lastHpBuffRegen > HP_BUFF_REGEN_INTERVAL;
   const isHpRegenReady = now - timers.lastHpRegen > HP_REGEN_INTERVAL;
@@ -121,14 +149,19 @@ export function runRegen({
   if (isMpRegenReady && work.mp < work.maxMp) {
     flags.doMpRegen = true;
     changedTimers.lastMpRegen = now;
-    change("mp", mpRegenPerTick(work));
+    const { whole, carry } = takeWhole(timers.mpRegenCarry, mpRegenPerTick(work));
+    changedTimers.mpRegenCarry = carry;
+    if (whole > 0) change("mp", whole);
   }
 
   if (regenBuff && isHealing) {
     if (isHpBuffRegenReady && work.hp < work.maxHp) {
       flags.doHpBuffRegen = true;
       changedTimers.lastHpBuffRegen = now;
-      change("hp", buffHealPerTick(regenBuff, work));
+      const { whole, carry } = takeWhole(timers.hpBuffRegenCarry, buffHealPerTick(regenBuff, work));
+      changedTimers.hpBuffRegenCarry = carry;
+      result.buffHealed = whole;
+      if (whole > 0) change("hp", whole);
     }
   }
 
@@ -136,7 +169,9 @@ export function runRegen({
     if (isHpRegenReady && work.hp < work.maxHp) {
       flags.doHpRegen = true;
       changedTimers.lastHpRegen = now;
-      change("hp", restHealPerTick(work));
+      const { whole, carry } = takeWhole(timers.hpRegenCarry, restHealPerTick(work));
+      changedTimers.hpRegenCarry = carry;
+      if (whole > 0) change("hp", whole);
     }
   }
 
@@ -188,7 +223,7 @@ export function catchUpRegen(
   const mpTicks = Math.floor(Math.max(0, elapsedMs) / MP_REGEN_INTERVAL);
   const hpPerTick = restHealPerTick(stats);
   return {
-    hp: Math.min(stats.maxHp, stats.hp + hpTicks * hpPerTick),
-    mp: Math.min(stats.maxMp, stats.mp + mpTicks * mpRegenPerTick(stats)),
+    hp: Math.min(stats.maxHp, stats.hp + Math.floor(hpTicks * hpPerTick)),
+    mp: Math.min(stats.maxMp, stats.mp + Math.floor(mpTicks * mpRegenPerTick(stats))),
   };
 }

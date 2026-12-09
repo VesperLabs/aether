@@ -5,7 +5,8 @@ const hurt = { hp: 10, maxHp: 100, mp: 0, maxMp: 50, regenHp: 2, regenMp: 1 };
 
 describe("catchUpRegen", () => {
   it("heals nothing for less than a tick", () => {
-    expect(catchUpRegen(hurt, 4000)).toEqual({ hp: 10, mp: 4 });
+    /* No 5s rest tick yet; mp's four 1s ticks of 1% of 50: two whole mp */
+    expect(catchUpRegen(hurt, 4000)).toEqual({ hp: 10, mp: 2 });
   });
 
   it("heals the resting ticks it missed", () => {

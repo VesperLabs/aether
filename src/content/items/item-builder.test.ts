@@ -159,9 +159,12 @@ describe("sets", () => {
 });
 
 describe("spells", () => {
-  it("all take time to cast, but the dodge", () => {
+  /* Reactions go off the moment they're pressed, or they'd never beat the hit */
+  it("all take time to cast, but the dodge, shield block and bombs", () => {
+    /* A bomb drops like an item: a timed cast would turn its caster to the aim first */
+    const instant = ["dodge", "shield-block", "smoke-bomb", "poison-bomb", "fire-bomb"];
     const spells = Object.values(ITEM_CATALOG).filter(
-      (item) => item.type === "spell" && item.base !== "dodge",
+      (item) => item.type === "spell" && !instant.includes(item.base),
     );
     expect(spells.filter((spell) => !spell.cast?.castTime).map((spell) => spell.key)).toEqual([]);
   });

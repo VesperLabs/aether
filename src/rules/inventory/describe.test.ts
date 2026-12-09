@@ -24,6 +24,12 @@ describe("describeItem", () => {
     ]);
   });
 
+  it("shows what a channelled spell does while held, by its rank", () => {
+    const d = describeItem({ base: "bandage", type: "spell", slot: "spell", rank: 2 });
+    expect(d.kind).toBe("channel spell");
+    expect(d.effects).toContainEqual({ label: "healPercent", value: "+10% max hp / 1s" });
+  });
+
   it("shows a spell's costs, which come with how it casts", () => {
     const d = describeItem({ base: "fireball", cast: { mpCost: 3, castTime: 800 } });
     expect(d.resourceCosts).toEqual([{ resource: "mp", amount: 3 }]);

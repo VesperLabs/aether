@@ -75,3 +75,4 @@ export {
 } from "./casting";
 export type { PendingCast } from "./casting";
 export { isBehind } from "./backstab";
+export { getShieldBlockHeal, SHIELD_BLOCK_BUFF } from "./shield-block";

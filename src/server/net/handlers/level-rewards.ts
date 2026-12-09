@@ -2,7 +2,7 @@ import type { ParsedCommand } from "@/network";
 import type { CommandContext } from "@/server/net/command-context";
 import { broadcastPlayerUpdate } from "@/server/net/room-broadcast";
 import { itemCount, sendItemMessage } from "@/server/net/item-messages";
-import { claimReward } from "@/server/level-rewards";
+import { claimReward, rerollReward } from "@/server/level-rewards";
 import { isInRoom } from "@/server/player-room";
 
 /** Picks one choice of a level reward: it goes in the bag (gold in the purse) and the reward is gone. */
@@ -22,6 +22,20 @@ export function claimLevelReward(
   } else {
     sendItemMessage(actor, "reward", `Got ${gold} gold`, []);
   }
+  world.db.updateUser(player);
+  broadcastPlayerUpdate(world, player);
+}
+
+/** Spends a reroll dice to roll a level reward's choices again. */
+export function rerollLevelReward(
+  ctx: CommandContext,
+  { level }: ParsedCommand<"rerollLevelReward">,
+) {
+  const { world, actor, socketId } = ctx;
+  const player = world.players[socketId];
+  if (!isInRoom(player)) return;
+  const { error } = rerollReward(world, player, level);
+  if (error) return actor.emit("message", { type: "error", message: error });
   world.db.updateUser(player);
   broadcastPlayerUpdate(world, player);
 }

@@ -28,7 +28,9 @@ const BuffTooltip = ({
   /* Rest shows what each tick really heals, food included */
   const stats =
     buff?.name === "rest"
-      ? { hp: `${restHealPerTick(player?.stats ?? {})} / ${convertMsToS(REST_TICK_MS)}` }
+      ? {
+          hp: `${Math.round(restHealPerTick(player?.stats ?? {}))} / ${convertMsToS(REST_TICK_MS)}`,
+        }
       : buff?.stats;
   const combinedStats = formatStats(stats);
   const description = (buffList as Record<string, { description?: string }>)?.[buff?.name as string]

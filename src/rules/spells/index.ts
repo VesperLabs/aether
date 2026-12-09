@@ -8,8 +8,11 @@ export {
   getCastTime,
   getSpellCooldown,
   isChargedAbility,
+  isChannelledAbility,
 } from "./cast";
 export type { AbilityDetails, AbilitySlot, LastCast } from "./cast";
+export { getFuseMs, getSpawnPoint } from "./fuse";
+export { getStrikableBody, getStrikeRange, getStrikeVelocity } from "./strike";
 export { rollSpellBuff, rollSpellCrit, rollSpellDamage } from "./damage";
 export {
   getMeleeSwing,

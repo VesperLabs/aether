@@ -173,7 +173,9 @@ export function rollAttack(
   /* Armor pierce ignores that much of the victim's defense; what is left has diminishing returns */
   const effectiveDefense = Math.max(0, (victim.defense || 0) - (attacker.armorPierce || 0));
   const reduction = 1 - defenseReduction(effectiveDefense, attacker.level || 1);
-  const dodgeChance = Math.max(0, victim.dodgeChance - attacker.accuracy);
+  /* Blinded attackers (`missChance`) miss more, on top of the victim's dodge */
+  const dodgeChance =
+    Math.max(0, victim.dodgeChance - attacker.accuracy) + Math.max(0, attacker.missChance || 0);
 
   /* Flame slash turns this share of the swing to fire, past its defense; over 1 it hits harder */
   const converted = Math.max(0, Number(effects?.fireConversion || 0)) / 100;

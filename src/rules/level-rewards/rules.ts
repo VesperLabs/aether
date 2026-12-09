@@ -7,6 +7,9 @@ import {
   type Dice,
 } from "@/content";
 
+/** The item spent to roll a level reward again. */
+export const REROLL_ITEM_KEY = "rerollDice";
+
 /** One thing a level reward offers: an item by key, with its mod slots (gear) or amount (stacks). */
 export interface RewardChoice {
   key: string;
@@ -14,7 +17,7 @@ export interface RewardChoice {
   amount?: number;
 }
 
-/** A level's reward, waiting to be claimed: one choice from a skill, a card and an item. */
+/** A level's reward, waiting to be claimed: one choice from a skill, a card, an item and an extra. */
 export interface LevelReward {
   level: number;
   choices: RewardChoice[];
@@ -344,7 +347,7 @@ function countOwned(owned: RewardInput["owned"]): Map<string, number> {
  * stack of potions. The first is now and then a skill of the player's class, new to them;
  * otherwise, or with none new, it's another card, more gear (or potions), crafting materials,
  * catching balls or a stack of gold. A
- * card with nothing to offer becomes gear too, so there are always three.
+ * card with nothing to offer becomes gear too, so there are always three, plus a fourth: another card, gear, materials, balls or gold.
  */
 export function rollLevelReward(dice: Dice, input: RewardInput): LevelReward {
   const counts = countOwned(input.owned);
@@ -362,7 +365,7 @@ export function rollLevelReward(dice: Dice, input: RewardInput): LevelReward {
     if (roll < 4 / 5) return rollBalls(input) ?? rollGold(input);
     return rollGold(input);
   };
-  const choices = [skill ?? extra(), card ?? item(), item()].filter(
+  const choices = [skill ?? extra(), card ?? item(), item(), extra()].filter(
     (choice): choice is RewardChoice => !!choice,
   );
   return { level: input.level, choices };

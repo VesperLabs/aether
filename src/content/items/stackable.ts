@@ -256,6 +256,14 @@ export const stackableItems = {
     },
   },
   rare: {
+    rerollDice: {
+      tier: 1,
+      name: "Reroll Dice",
+      flavor: "Rolls a level reward again: four new choices for the old.",
+      slot: "stackable",
+      base: "rerollDice",
+      texture: "stackable-dice",
+    },
     ultraBall: {
       tier: 3,
       name: "Ultra Ball",

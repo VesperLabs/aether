@@ -11,6 +11,7 @@ const DELIVERY_MARKS: Record<DeliveryType, { letter: string; name: string }> = {
   swing: { letter: "S", name: "swing" },
   dash: { letter: "D", name: "dash" },
   aura: { letter: "A", name: "aura" },
+  channel: { letter: "C", name: "channel" },
 };
 
 /**

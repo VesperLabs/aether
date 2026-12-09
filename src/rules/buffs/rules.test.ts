@@ -170,11 +170,35 @@ describe("runRegen", () => {
     runRegen({ isDead: false, buffs: [], stats, timers: timers(10000), now: NOW, ...overrides });
 
   it("regenerates mp on its own", () => {
-    const result = run();
+    const result = run({ stats: { ...stats, maxMp: 300, mp: 1 } });
     expect(result.flags).toMatchObject({ doMpRegen: true, doHpRegen: false });
-    /* 1% of 3 max mp, rounded up */
-    expect(result.stats).toEqual({ mp: 2 });
-    expect(result.timers).toEqual({ lastMpRegen: NOW });
+    /* 1% of 300 max mp */
+    expect(result.stats).toEqual({ mp: 4 });
+    expect(result.timers).toEqual({ lastMpRegen: NOW, mpRegenCarry: 0 });
+  });
+  it("carries a fraction of an mp over, never rounding a small pool up to 1 a tick", () => {
+    /* 1% of 50 max mp is half an mp a second */
+    const small = { ...stats, maxMp: 50, mp: 10 };
+    const first = run({ stats: small });
+    expect(first.stats.mp).toBeUndefined();
+    expect(first.timers.mpRegenCarry).toBe(0.5);
+    const second = run({ stats: small, timers: { ...timers(10000), mpRegenCarry: 0.5 } });
+    expect(second.stats.mp).toBe(11);
+    expect(second.timers.mpRegenCarry).toBe(0);
+  });
+  it("carries a fraction of an hp over, for rest and heal-over-time alike", () => {
+    /* 2% of 75 max hp is 1.5 a rest tick; 1% of it from regeneration is 0.75 */
+    const hurt = { ...stats, hp: 10, maxHp: 75 };
+    const rest = run({ buffs: [{ name: "rest" }], stats: hurt });
+    expect(rest.stats.hp).toBe(11);
+    expect(rest.timers.hpRegenCarry).toBe(0.5);
+    const regen = run({
+      buffs: [{ name: "regeneration", stats: { healPercent: 1 } }],
+      stats: hurt,
+    });
+    expect(regen.stats.hp).toBeUndefined();
+    expect(regen.buffHealed).toBe(0);
+    expect(regen.timers.hpBuffRegenCarry).toBe(0.75);
   });
   it("waits for each interval", () => {
     expect(run({ timers: timers(500) }).flags.doMpRegen).toBe(false);

@@ -3,7 +3,7 @@ import type { CommandHandlers } from "../dispatcher";
 import { attack, cancelCastCommand, castSpell, releaseCastCommand, startCast } from "./combat";
 import { throwItem } from "./capture";
 import { movePet, releasePet, swapPet } from "./pets";
-import { claimLevelReward } from "./level-rewards";
+import { claimLevelReward, rerollLevelReward } from "./level-rewards";
 import { consumeItem, dropGold, dropItem, grabLoot } from "./inventory";
 import { moveItem } from "./inventory-move";
 import { mergeSpells } from "./spellcraft";
@@ -62,6 +62,7 @@ export const commandHandlers: CommandHandlers = {
   throwItem,
   movePet,
   claimLevelReward,
+  rerollLevelReward,
   swapPet,
   releasePet,
   message,

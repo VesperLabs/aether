@@ -38,6 +38,7 @@ function pickStatusState(s: Record<string, unknown> | null | undefined): Record<
     doBuffBleed: s.doBuffBleed,
     doBuffBurn: s.doBuffBurn,
     doHpBuffRegen: s.doHpBuffRegen,
+    buffHealed: s.buffHealed,
     lastCombat: s.lastCombat,
     hurtBy: s.hurtBy,
     lastAngle: s.lastAngle,

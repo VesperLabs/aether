@@ -7,7 +7,12 @@ import {
   stepCast,
   type PendingCast,
 } from "@/rules/combat";
-import { getCastTime, isChargedAbility, type AbilitySlot } from "@/rules/spells";
+import {
+  getCastTime,
+  isChannelledAbility,
+  isChargedAbility,
+  type AbilitySlot,
+} from "@/rules/spells";
 import type { ServerCharacter } from "../character";
 import { queueSpellDoubleStrike } from "./double-strike";
 import { castSpell } from "./swing";
@@ -63,6 +68,8 @@ export function startCast(
   );
   if (!cast?.roomName) return false;
   player.pendingCast = cast;
+  const channel = ability.spell?.channel;
+  if (channel) player.addBuff({ name: channel, level: ability.level ?? 1, caster: player });
   faceCastAim(player);
   player.world.events.emit("characterCastStarted", {
     characterId: player.characterId,
@@ -95,8 +102,16 @@ export function dropHeldCharge(player: ServerCharacter, now: number) {
 /** Calls off the cast in progress, if there is one. */
 export function cancelCast(player: ServerCharacter) {
   if (!player.pendingCast) return;
+  endChannel(player);
   player.pendingCast = undefined;
   emitCancelled(player);
+}
+
+/** Takes off the buff a channelled cast wears (a bandage's heal) as the cast ends. */
+function endChannel(player: ServerCharacter) {
+  const cast = player.pendingCast;
+  const channel = cast && player.getAbilityDetails(cast.abilitySlot).spell?.channel;
+  if (channel) player.expireBuff(channel);
 }
 
 /** Each tick: a stun, death or a room change cancels the cast; otherwise it may land. */
@@ -119,10 +134,14 @@ export function updateCast(player: ServerCharacter) {
 
 /**
  * Lets go of a charged cast: it fires now, aimed at `castAngle`, as full as it got on the server's
- * clock. A cast that isn't charged lands on its own, so this leaves it be.
+ * clock. A channelled one (a bandage) ends now, keeping what it did so far. Any other cast lands on
+ * its own, so this leaves it be.
  */
 export function releaseCast(player: ServerCharacter, castAngle?: number, heldMs?: number | null) {
   const cast = player.pendingCast;
+  if (cast && !cast.isCharged && isChannelledAbility(player.getAbilityDetails(cast.abilitySlot))) {
+    return landCast(player);
+  }
   if (!cast?.isCharged) return;
   if (castAngle !== undefined) player.state.lastAngle = castAngle;
   landCast(player, getCastCharge(cast, player.world.now(), heldMs));
@@ -131,6 +150,7 @@ export function releaseCast(player: ServerCharacter, castAngle?: number, heldMs?
 function landCast(player: ServerCharacter, charge?: number) {
   const cast = player.pendingCast;
   if (!cast) return;
+  endChannel(player);
   player.pendingCast = undefined;
   const { abilitySlot } = cast;
   const castAngle = player.state.lastAngle ?? 0;

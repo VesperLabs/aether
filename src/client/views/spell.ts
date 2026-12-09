@@ -3,11 +3,11 @@ import { getOneWayLatency } from "@/client/net/latency";
 import { playAudio } from "@/client/audio/play-audio";
 import { isBallSpell, tumbleStart } from "./ball-sheet";
 import { takeHeldBall } from "./ball-in-hand";
-import type { Point } from "@/rules/world";
+import { getAngleFromDirection, type Point } from "@/rules/world";
 import type { Player } from "./player";
 import { toTint } from "./tint";
 import { endOnDeath } from "./end-on-death";
-import { addLight } from "./lights";
+import { addSpellLight } from "./lights";
 import { PunchBurst } from "./punch-burst";
 import { SwingArc } from "./swing-arc";
 import { SwingDebug } from "./swing-debug";
@@ -17,7 +17,8 @@ import { followFlight, hasStoppedOnSomeone } from "./spell-stop";
 import { distanceFlown, flyRicocheting, rollWithFlight, spinTurn } from "./spell-ricochet";
 import { lightShot } from "./shot-element";
 import { swingColor } from "./swing-element";
-import { getAngleFromDirection } from "@/rules/world";
+import { addFuseBomb } from "./fuse-bomb";
+import { trackLyingSpell } from "./struck-spells";
 import { getShotIcon } from "@/rules/combat";
 import {
   getMeleeSwing,
@@ -32,6 +33,7 @@ import {
   ridesCaster,
   usesLeftHand,
   usesRightHand,
+  getSpawnPoint,
 } from "@/rules/spells";
 import { HAND_REACH, WEAPON_GRIP, getWeaponTip } from "@/content";
 const Sprite = Phaser.GameObjects.Sprite;
@@ -77,7 +79,7 @@ export class Spell extends Phaser.GameObjects.Container {
   declare spell: Phaser.GameObjects.Sprite;
   declare isMeleeAttack: boolean;
   /** Drawn under the caster, over the world, or (a punch) just over the caster. */
-  declare layer: "below" | "above" | "aboveCaster";
+  declare layer: "below" | "above" | "ground" | "aboveCaster";
   declare maxVisibleTime: number;
   declare bodySize: number;
   declare maxDistance: number;
@@ -102,7 +104,8 @@ export class Spell extends Phaser.GameObjects.Container {
     scene: Phaser.Scene,
     { id, caster, spellName, action, castAngle = 0, rank = 1, ...rest }: SpellArgs,
   ) {
-    const spawnPoint = rest.spawnPoint ?? { x: caster.x, y: caster.y + caster.bodyCenterY };
+    const spawnPoint =
+      rest.spawnPoint ?? getSpawnPoint(getSpell(spellName), caster, caster.direction);
     super(scene, spawnPoint.x, spawnPoint.y);
 
     this.spawnPoint = spawnPoint;
@@ -138,15 +141,7 @@ export class Spell extends Phaser.GameObjects.Container {
     this.maxDistance = shape.maxDistance;
     this.action = action ?? "attack_right";
     this.spell.setTint(toTint(look.tint ?? "0xFFFFFF"));
-    if (look.light) {
-      const { color, radius } = look.light;
-      /* Fades with the spell, and goes dark once it's spent */
-      this.removeLight = addLight({
-        position: () => (this.active && this.visible && this.spell.alpha > 0 ? this : undefined),
-        radius,
-        color: toTint(color),
-      });
-    }
+    if (look.light) this.removeLight = addSpellLight(this, look.light);
 
     scene.physics.add.existing(this);
     scene.events.on("update", this.update, this);
@@ -222,6 +217,8 @@ export class Spell extends Phaser.GameObjects.Container {
     if (area.kind === "oval") this.body.setOffset(-area.halfWidth, -area.halfHeight);
     if (area.kind === "oval") this.y = this.caster.y + 6;
 
+    trackLyingSpell(this, spell);
+    addFuseBomb(this, spell, this.maxVisibleTime, this.ageMs);
     if (look.fades) {
       scene.tweens.add({
         targets: this.spell,
@@ -382,6 +379,7 @@ export class Spell extends Phaser.GameObjects.Container {
     if (this.layer === "below") this.setDepth(this.caster.depth - 20);
     if (this.layer === "aboveCaster") this.setDepth(this.caster.depth + 1);
     if (this.layer === "above") this.setDepth(100 + this.y + this.bodySize);
+    if (this.layer === "ground") this.setDepth(100 + this.y);
     if (this.stickToCaster) {
       this.x = this.caster.x + this.caster.rig.x;
       this.y = this.caster.y + this.caster.bodyCenterY + this.caster.rig.y;

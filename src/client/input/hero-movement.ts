@@ -26,8 +26,8 @@ import type { SceneHud } from "@/client/scenes/hud-scene";
 import { getGamepadAim, getGamepadAimAngle, getGamepadStick } from "./gamepad";
 import { getLastDevice, isModalOpen } from "./last-device";
 import { isMenuMode } from "./pad-nav";
-import { heldSince } from "./held-keys";
-import { getBindings, type BindAction } from "./key-bindings";
+import { heldAction } from "./move-input";
+import type { BindAction } from "./key-bindings";
 import type { Player } from "@/client/views/player";
 import { releaseHeroCast } from "@/client/views/player-actions";
 import { lungeReachesFoe } from "@/client/views/spell-stop";
@@ -43,14 +43,6 @@ const MOVES = [
   ["moveLeft", "left"],
   ["moveRight", "right"],
 ] as const;
-
-/** When the action's earliest-held bound key went down, or undefined when none is held. */
-function heldAction(action: BindAction) {
-  const times = getBindings()
-    .keyboard[action].map(heldSince)
-    .filter((t) => t !== undefined);
-  return times.length ? Math.max(...times) : undefined;
-}
 
 /** The direction of the most recently pressed movement key that is still held. */
 function getLatestKeyDirection() {

@@ -35,9 +35,10 @@ export function isAimed(spell: SpellDefinition) {
   return spell.delivery.type === "projectile" || spell.delivery.type === "dash";
 }
 
-/** Auras and swings ride their caster; the rest are left where they were cast. */
+/** Auras, channels and swings ride their caster; the rest are left where they were cast. */
 export function ridesCaster(spell: SpellDefinition) {
-  return spell.delivery.type === "aura" || spell.delivery.type === "swing";
+  const { type } = spell.delivery;
+  return type === "aura" || type === "channel" || type === "swing";
 }
 
 /** How big a spell is and how long it lasts, at a rank. */
@@ -56,7 +57,10 @@ export function getSpellShape(spell: SpellDefinition, rank: number): SpellShape 
   const { delivery, look, scale } = spell;
   return {
     size: delivery.size,
-    hitMs: delivery.type === "projectile" ? undefined : delivery.hitMs,
+    hitMs:
+      delivery.type === "projectile"
+        ? undefined
+        : delivery.hitMs + (delivery.type === "burst" ? (delivery.fuseMs ?? 0) : 0),
     visibleMs: look.visibleMs,
     maxDistance: (delivery.type === "projectile" && delivery.range) || -1,
     scale: (scale?.base ?? 1) + rank * (scale?.perRank ?? 0),

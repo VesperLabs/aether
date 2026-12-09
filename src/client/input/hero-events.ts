@@ -17,6 +17,7 @@ import {
   getCastReadyAt,
   getSpellCooldown,
   isAimed,
+  isChannelledAbility,
   isChargedAbility,
   swingsBlade,
   type AbilitySlot,
@@ -29,6 +30,7 @@ import {
   updateSpellCooldown,
   updateThrowCooldown,
 } from "./hero-cooldowns";
+import { getSwingAngle } from "./swing-aim";
 import { isTypableFieldActive } from "./typable-field";
 import { getHeadingAngle, isTap } from "./tap-aim";
 import {
@@ -183,11 +185,14 @@ export function addGlobalEventListeners(scene: SceneHud) {
     });
   });
   const releaseAttack = (hero: NonNullable<SceneMain["hero"]>) => {
-    const { lastAngle: castAngle, lastAbilitySlot: abilitySlot } = hero.state;
+    const { lastAbilitySlot: abilitySlot } = hero.state;
     if (hero.hasRangedWeapon()) {
       updateAttackCooldown(hero);
+      const castAngle = hero.state.lastAngle;
       return hero.doAttack?.({ count: 1, castAngle, direction: hero.direction });
     }
+    /* A melee swing goes the way you aim or push, never a stale aim (it sends what it strikes) */
+    const castAngle = getSwingAngle(hero, scene.joystick);
     if (!hero.canAttack() || hero.state.isAttacking) return;
     const count = hero.getNextSwing();
     /* A little after the server's own readiness, so it never turns the swing down */
@@ -257,6 +262,11 @@ export function addGlobalEventListeners(scene: SceneHud) {
       if (hero.isCasting) releaseHeroCast(hero);
       else if (hero.queuedCastSlot === abilitySlot) hero.isQueuedCastReleased = true;
       else stopAiming(hero);
+      return;
+    }
+    /* A channelled spell (a bandage) works while held: letting go ends it */
+    if (isChannelledAbility(hero.getAbilityDetails(abilitySlot))) {
+      if (hero.isCasting) releaseHeroCast(hero);
       return;
     }
     /* A buff started on the press and lands on its own: letting go must not cast it again */
