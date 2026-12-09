@@ -61,7 +61,7 @@ export function strikeIfSwung(spell: Spell): boolean {
     /* An arrow or bolt sends it on the way it was flying, away from where it came from */
     const angle = isArrow ? Math.atan2(swing.velocityY, swing.velocityX) : swing.castAngle;
     const velocity = getStrikeVelocity(strikable, angle, charge);
-    if (isArrow) swing.land();
+    if (isArrow) swing.hitObject();
     spell.velocityX = velocity.x;
     spell.velocityY = velocity.y;
     const range = getStrikeRange(strikable, charge);

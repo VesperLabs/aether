@@ -252,9 +252,14 @@ export class Spell implements EffectSource {
       spawnPoint: this.spawnPoint,
     };
   }
-  /** Stops it where it is, as hitting someone does (an arrow that struck a bomb). */
-  land() {
-    this.hasLanded = true;
+  /**
+   * Hits something that isn't a character (an arrow striking a bomb) as it would a foe: it passes
+   * through if it pierces, using up a pass, and lands there if not.
+   */
+  hitObject() {
+    if (piercesThrough(getSpell(this.spellName))) return;
+    if (this.piercesLeft > 0) this.piercesLeft -= 1;
+    else this.hasLanded = true;
   }
   /** Whether it flies on its own (an arrow, a fireball), so clients follow it by its id. */
   get isShot() {
