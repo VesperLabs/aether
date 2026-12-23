@@ -48,8 +48,8 @@ export function addGlobalEventListeners(scene: SceneHud) {
   const socket = scene.socket;
   const gameElement = document.getElementById("game") as HTMLElement;
 
-  /* Disable context menu on canvas */
-  gameElement.addEventListener("contextmenu", (e) => {
+  /* No browser menu anywhere in the game: right-click is the game's own (attacks, aiming) */
+  document.addEventListener("contextmenu", (e) => {
     e.preventDefault();
   });
   /* Desktop click attack: pressed on the canvas, released anywhere (a HUD modal can open over the
