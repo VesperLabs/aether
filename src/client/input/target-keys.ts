@@ -43,8 +43,14 @@ export function addTargetKeyListeners(scene: SceneMain) {
   });
   /* A tapped plate: the big targets a phone can always hit, whatever is in the way in the world */
   window.addEventListener("HERO_TARGET_NPC", (event) => {
-    const npc = (scene.npcs.getChildren() as Player[]).find((n) => n.id === event.detail);
-    if (npc) selectFoe(getSelectedFoe() === npc ? undefined : npc);
+    const id = event.detail;
+    const characters = [
+      ...scene.npcs.getChildren(),
+      ...scene.players.getChildren(),
+      ...(scene.hero ? [scene.hero] : []),
+    ] as Player[];
+    const found = characters.find((c) => c.id === id || c.socketId === id);
+    if (found) selectFoe(getSelectedFoe() === found ? undefined : found);
   });
   /* Captured, to read whether a modal is open before Escape closes it */
   window.addEventListener(

@@ -18,6 +18,8 @@ export type PlateNpc = Pick<
   isOutOfRange?: boolean;
   /** A foe that just fell: its plate fades out where it was, then goes. */
   isFallen?: boolean;
+  /** The target, when it's on the hero's side: marked in the party's colour. */
+  isAlly?: boolean;
 };
 
 export interface NpcPlates {
@@ -67,7 +69,8 @@ const plateOf = (npc: Player, extra?: Partial<PlateNpc>): PlateNpc => ({
 const plateKey = (plates: PlateNpc | PlateNpc[] | null) =>
   [plates ?? []]
     .flat()
-    .map(({ id, stats, buffs, petId, isOutOfRange, isFallen }) => [
+    .map(({ id, stats, buffs, petId, isOutOfRange, isFallen, isAlly }) => [
+      isAlly,
       id,
       stats,
       buffs,
@@ -86,6 +89,8 @@ export interface PlateReport {
   hovered?: Player;
   adventurers: Player[];
   target?: Player;
+  /** Whether the target is on the hero's side. */
+  isTargetAlly?: boolean;
   /** Whether the hero can hit a foe from where it stands. */
   isInRange: (npc: Player) => boolean;
   now: number;
@@ -99,6 +104,7 @@ export function reportNpcPlates({
   hovered,
   adventurers,
   target,
+  isTargetAlly,
   isInRange,
   now,
 }: PlateReport) {
@@ -137,7 +143,7 @@ export function reportNpcPlates({
     ],
     moreFoes: Math.max(0, ordered.length - MAX_FOES),
     hovered: hovered && !listed.includes(hovered) && hovered !== target ? plateOf(hovered) : null,
-    target: target ? plateOf(target) : null,
+    target: target ? plateOf(target, { isAlly: !!isTargetAlly }) : null,
     adventurers: adventurers.map((npc) => plateOf(npc)),
   };
   /* Checks run several times a second; most find the same plates, so only send a change */

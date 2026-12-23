@@ -20,6 +20,8 @@ interface Marked {
 
 const GOLD = 0xf5c542;
 const RED = 0xe2483d;
+/** A selected ally: the minimap's party colour. */
+const ALLY = 0x22d3ee;
 /** Loot about to be picked up. */
 const GREEN = 0x6fd86a;
 /** Over every body and prop, as the overhead bars are, so the frame is never hidden. */
@@ -154,10 +156,17 @@ function markerOf(scene: Phaser.Scene) {
  * locked on a thing being gone for (green for loot, gold for someone to talk to), and on the
  * selected foe, red.
  */
-export function drawClickMarker(scene: Phaser.Scene, marked: Marked | undefined, foe?: Framed) {
+export function drawClickMarker(
+  scene: Phaser.Scene,
+  marked: Marked | undefined,
+  foe?: Framed,
+  isHostile = true,
+) {
   const marker = markerOf(scene);
   const now = scene.time.now;
   const step = Math.floor(now / BRACKET_STEP_MS) % 2;
+  /* A selected ally (a pet, a party member) is marked in the party's colour, not as a foe */
+  for (const corner of marker.foe.corners) corner.setTint(isHostile ? RED : ALLY);
   drawBrackets(marker.foe, foe, step);
   const tint = marked?.isLoot ? GREEN : GOLD;
   for (const corner of marker.goal.corners) corner.setTint(tint);

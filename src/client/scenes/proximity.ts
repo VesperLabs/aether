@@ -5,7 +5,7 @@ import type { Player } from "@/client/views/player";
 import type { Sign } from "@/client/views/sign";
 import type { NearbyPlayer, SceneMain } from "./main-scene";
 import { reportNpcPlates } from "./npc-plates";
-import { getLockRange, getSelectedNpc } from "@/client/input/selected-foe";
+import { getLockRange, getSelectedNpc, isHostile, selectFoe } from "@/client/input/selected-foe";
 import { getPinnedTalkTarget, unpinTalkTarget } from "@/client/input/talk-focus";
 
 /** How near a keeper or sign must be to talk to it, px. */
@@ -55,6 +55,19 @@ function triggerEntityProximity(scene: SceneMain, closestEntity: Entity | undefi
   } else if (!closestEntity && hero.state.targetNpcId) {
     hero.state.targetNpcId = null;
     window.dispatchEvent(new CustomEvent("HERO_NEAR_NPC", { detail: null }));
+  }
+}
+
+/** The selected talker the hero has come within talking reach of: a conversation under way. */
+let talkingWith: string | undefined;
+
+/** Walking away from a selected talker after talking ends the conversation, and lets them go. */
+function dropLeftTalker(hero: Player, target: Player | undefined) {
+  if (!target?.talks) return void (talkingWith = undefined);
+  if (distanceTo(target, hero) <= TALK_RANGE) talkingWith = target.id;
+  else if (talkingWith === target.id) {
+    talkingWith = undefined;
+    selectFoe(undefined);
   }
 }
 
@@ -145,6 +158,7 @@ export function checkProximities(scene: SceneMain, time: number) {
     }
   }
   const lockRange = getLockRange(hero);
+  const target = getSelectedNpc();
   reportNpcPlates({
     /* Pets before followers */
     owned: owned.sort((a, b) => Number(!!b.state.petId) - Number(!!a.state.petId)),
@@ -152,7 +166,8 @@ export function checkProximities(scene: SceneMain, time: number) {
     dead,
     hovered,
     adventurers,
-    target: getSelectedNpc(),
+    target,
+    isTargetAlly: !!target && !isHostile(target),
     isInRange: (npc) => distanceTo(npc, hero) <= lockRange,
     now: Date.now(),
   });
@@ -164,6 +179,7 @@ export function checkProximities(scene: SceneMain, time: number) {
     if (pinned && distanceTo(pinned, hero) <= TALK_RANGE) closestEntity = pinned;
     else unpinTalkTarget();
   }
+  dropLeftTalker(hero, target);
   triggerEntityProximity(scene, closestEntity);
   triggerPlayerProximity(scene, nearbyPlayers);
 }

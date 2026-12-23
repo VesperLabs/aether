@@ -237,7 +237,11 @@ export function acceptPartyInvite(
  */
 export function leaveParty(
   state: PartyState,
-  { player, playerId }: { player?: PartyPlayer; playerId: string },
+  {
+    player,
+    playerId,
+    isKicked = false,
+  }: { player?: PartyPlayer; playerId: string; isKicked?: boolean },
 ): PartyResult {
   const party = getParty(state, player?.partyId);
   const effects: PartyEffect[] = [];
@@ -258,12 +262,18 @@ export function leaveParty(
       {
         type: "partyUpdate",
         to: { room: party.socketRoom },
-        payload: { message: `${displayName(player)} has left the party.`, party: remaining },
+        payload: {
+          message: `${displayName(player)} ${isKicked ? "was removed from" : "has left"} the party.`,
+          party: remaining,
+        },
       },
       {
         type: "partyUpdate",
         to: { socketId: playerId },
-        payload: { message: "You have left the party", party: null },
+        payload: {
+          message: isKicked ? "You were removed from the party" : "You have left the party",
+          party: null,
+        },
       },
     );
     if (isDisbanded) {
@@ -282,6 +292,21 @@ export function leaveParty(
   }
   if (player) effects.push({ type: "setPartyId", playerId, partyId: null });
   return { state: next, effects };
+}
+
+/**
+ * The party's leader removes another member, as if they had left. Anyone else asking, or asking
+ * for someone not in their party, changes nothing.
+ */
+export function kickFromParty(
+  state: PartyState,
+  { leaderId, player, playerId }: { leaderId: string; player?: PartyPlayer; playerId: string },
+): PartyResult {
+  const party = getParty(state, player?.partyId);
+  const isLeader = !!party?.members.some((m) => m.id === leaderId && m.isLeader);
+  const isMember = !!party?.members.some((m) => m.id === playerId);
+  if (!isLeader || !isMember || leaderId === playerId) return { state, effects: [] };
+  return leaveParty(state, { player, playerId, isKicked: true });
 }
 
 /** A member moved to another room; tell the party. */

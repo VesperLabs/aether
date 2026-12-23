@@ -31,6 +31,7 @@ import {
   message,
   partyAccept,
   partyLeave,
+  partyKick,
 } from "./social";
 
 /** Which function answers which command. The compiler fails here if a command has no handler. */
@@ -75,6 +76,7 @@ export const commandHandlers: CommandHandlers = {
   inviteToParty,
   partyAccept,
   partyLeave,
+  partyKick,
   listPlayers,
   updateProfile,
   updateUserSetting,

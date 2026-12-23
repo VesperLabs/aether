@@ -30,9 +30,9 @@ import { heldAction } from "./move-input";
 import { clearClickMove, getClickGoal, getClickMoveInput } from "./click-move";
 import {
   getLockRange,
-  getSelectedFoe,
   getSelectedFoeAngle,
   getSelectedFrame,
+  getSelectedHostile,
 } from "./selected-foe";
 import { drawClickMarker } from "@/client/views/click-marker";
 import type { BindAction } from "./key-bindings";
@@ -186,10 +186,10 @@ export function moveDirectHero(scene: SceneHud, deltaMs: number) {
       direction = hero.direction;
     }
   }
-  drawClickMarker(mainScene, getClickGoal(), getSelectedFrame());
+  drawClickMarker(mainScene, getClickGoal(), getSelectedFrame(), !!getSelectedHostile());
 
   /* Locked on: walking keeps the hero facing a selected foe in the fight, to back off or circle it */
-  const foe = getSelectedFoe();
+  const foe = getSelectedHostile();
   if (foe && (vx || vy) && distanceTo(foe, hero) <= getLockRange(hero)) {
     direction = getSpinDirection(hero, foe);
     lastAngle = Between(hero.x, hero.y, foe.x, foe.y);
@@ -209,11 +209,11 @@ export function moveDirectHero(scene: SceneHud, deltaMs: number) {
         if (isFacingAim) direction = getSpinDirection(from, target);
         lastAngle = angle;
       }
-    } else if (getSelectedFoe()) {
+    } else if (getSelectedHostile()) {
       /* A target (a foe, a bomb) takes the aim from the cursor */
       const from = { x: hero.x, y: hero.y + hero.bodyOffsetY };
       lastAngle = getSelectedFoeAngle(from) as number;
-      direction = getSpinDirection(from, getSelectedFoe() as Player);
+      direction = getSpinDirection(from, getSelectedHostile() as Player);
     } else if (!isTouch) {
       const cursorPoint = pointer.positionToCamera(mainScene.cameras.main) as Phaser.Math.Vector2;
       /* Only a rooted aim turns the body; aiming a dodge keeps facing the way you walk */

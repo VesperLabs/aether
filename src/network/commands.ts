@@ -197,6 +197,8 @@ export const commands = {
   inviteToParty: z.string(),
   partyAccept: z.string(),
   partyLeave: z.unknown(),
+  /** The party's leader removes a member, by their id. */
+  partyKick: z.string(),
   /** Asks for everyone online (`onlinePlayers`), to invite from any room. */
   listPlayers: z.unknown(),
 

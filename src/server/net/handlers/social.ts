@@ -6,6 +6,7 @@ import { resolveChatLinks } from "./chat-links";
 import {
   legacyAcceptPartyInvite,
   legacyInviteToParty,
+  legacyKickFromParty,
   legacyLeaveParty,
 } from "../../party-adapter";
 import { getRoomMateState, type ParsedCommand } from "@/network";
@@ -84,6 +85,10 @@ export function partyAccept(ctx: CommandContext, partyId: ParsedCommand<"partyAc
 
 export function partyLeave(ctx: CommandContext) {
   legacyLeaveParty(ctx.world, ctx.socketId, ctx.actor);
+}
+
+export function partyKick(ctx: CommandContext, memberId: ParsedCommand<"partyKick">) {
+  legacyKickFromParty(ctx.world, ctx.socketId, memberId, ctx.actor);
 }
 
 /**

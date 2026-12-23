@@ -52,7 +52,7 @@ const wireId = (c: Player) => (c.kind === "player" ? c.socketId || c.id : c.id);
  * Whether two on screen are allies, by the server's own rule (`rules/allegiance`): sides, and
  * party members on the same side.
  */
-function areAlliesOnScreen(scene: Phaser.Scene, a: Player, b: Player) {
+export function areAlliesOnScreen(scene: Phaser.Scene, a: Player, b: Player) {
   const partyOf = (sideId: string) =>
     charactersIn(scene).find((c) => wireId(c) === sideId)?.partyId;
   return areAllies(toSide(a), toSide(b), (memberA, memberB) => {

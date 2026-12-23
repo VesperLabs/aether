@@ -24,6 +24,7 @@ export { ScrollFade } from "./scroll-fade";
 export { Switch } from "./switch";
 export { CONTROL_ROW } from "./control-row";
 export { Select, type SelectOption } from "./select";
+export { DropdownList, type DropdownOption } from "./dropdown-list";
 export { mixHex } from "./mix-hex";
 export { ButtonGroup } from "./button-group";
 export { OverflowTabs } from "./overflow-tabs";

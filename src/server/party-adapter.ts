@@ -4,6 +4,7 @@ import { socketActor, type Actor } from "./net/actor";
 import {
   acceptPartyInvite,
   inviteToParty,
+  kickFromParty,
   leaveParty,
   updateMemberRoom,
   type PartyEffect,
@@ -124,6 +125,24 @@ export function legacyLeaveParty(world: ServerWorld, socketId: string, actor?: A
     leaveParty(world.partyState, {
       player: toPartyPlayer(world.players?.[socketId]),
       playerId: socketId,
+    }),
+    actor && { id: socketId, actor },
+  );
+}
+
+/** The leader `socketId` removes `memberId` from their party. */
+export function legacyKickFromParty(
+  world: ServerWorld,
+  socketId: string,
+  memberId: string,
+  actor?: Actor,
+) {
+  run(
+    world,
+    kickFromParty(world.partyState, {
+      leaderId: socketId,
+      player: toPartyPlayer(findCharacter(world, memberId)),
+      playerId: memberId,
     }),
     actor && { id: socketId, actor },
   );
