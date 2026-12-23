@@ -28,6 +28,19 @@ const FLIGHT_SPIN = 3;
 
 /** Bombs that haven't gone off yet, by view: how to set each off. */
 const fuses = new Map<LyingSpellView, (point?: { x: number; y: number }) => void>();
+/** Bombs still burning, to be targeted: gone from here once they burst. */
+const burning = new Set<LyingSpellView>();
+
+/** Where a bomb's ball is drawn, from its foot: what a click lands on and brackets frame. */
+export const BOMB_BOX = { x: 0, y: -BOMB_LIFT, displayWidth: 10, displayHeight: 10 };
+
+/** The bombs in `scene` whose fuse is still burning. */
+export function getBurningBombs(scene: Phaser.Scene) {
+  return [...burning].filter((view) => view.scene === scene);
+}
+
+/** Whether `view` is a bomb whose fuse is still burning. */
+export const isBurningBomb = (view: object) => burning.has(view as LyingSpellView);
 
 /**
  * A dropped bomb (a smoke bomb) in `view`: it sits on the ground with a shadow, blinking faster as
@@ -72,6 +85,7 @@ export function addFuseBomb(
     if (point) view.setPosition(point.x, point.y);
     if (burstAt !== undefined) return;
     burstAt = age();
+    burning.delete(view);
     view.maxVisibleTime = Date.now() - view.spellState.spawnTime + smokeMs;
     shadow.setVisible(false);
     bomb.setVisible(false);
@@ -79,6 +93,7 @@ export function addFuseBomb(
     if (explodes) playExplosion(scene, view, radius * view.scaleX);
   };
   fuses.set(view, burst);
+  burning.add(view);
 
   const tick = (_time: number, delta: number) => {
     const t = age();
@@ -98,6 +113,7 @@ export function addFuseBomb(
   view.once(Phaser.GameObjects.Events.DESTROY, () => {
     scene.events.off("update", tick);
     fuses.delete(view);
+    burning.delete(view);
   });
   tick(0, 0);
 }

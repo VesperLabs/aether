@@ -5,6 +5,7 @@
 import Phaser from "phaser";
 import { getHeroCoordsRelativeToWindow } from "@/client/scenes/camera-zoom";
 import type { Joystick, JoystickSettings } from "./joystick-types";
+import { getControlScheme } from "./control-scheme";
 
 /** Phaser's legacy class builder, which Phaser 4's types leave out. */
 export type LegacyClass = new <T extends new (...args: never[]) => unknown>(
@@ -127,9 +128,12 @@ export const JoystickClass = new PhaserClass<
    * @param {Phaser.Input.Pointer} pointer -
    */
   onKeyDown: function (this: Joystick, pointer: Phaser.Input.Pointer) {
+    /* With point and click, a left click or a first finger walks to the spot instead (see
+     * click-move.ts); the second finger's aiming stick stays */
+    if (this.device <= 1 && getControlScheme() === "click") return;
     // Desktop
     if (this.device === 0) {
-      if (pointer?.button === 0) this.setActive(true); // on right click
+      if (pointer?.button === 0) this.setActive(true);
       return;
     }
     // Mobile
@@ -155,7 +159,6 @@ export const JoystickClass = new PhaserClass<
   onKeyUp: function (this: Joystick, pointer: Phaser.Input.Pointer) {
     // Desktop only has 1 pointer
     if (this.device === 0) {
-      // on right click
       if (pointer?.button === 0) {
         this.layer.setVisible(false);
         this.setActive(false);

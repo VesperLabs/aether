@@ -31,6 +31,9 @@ import {
   updateThrowCooldown,
 } from "./hero-cooldowns";
 import { getSwingAngle } from "./swing-aim";
+import { addClickMoveListeners, clientToWorld } from "./click-move";
+import { pickClickGoal } from "./click-pick";
+import { addTargetKeyListeners } from "./target-keys";
 import { isTypableFieldActive } from "./typable-field";
 import { getHeadingAngle, isTap } from "./tap-aim";
 import {
@@ -52,6 +55,12 @@ export function addGlobalEventListeners(scene: SceneHud) {
   document.addEventListener("contextmenu", (e) => {
     e.preventDefault();
   });
+  addTargetKeyListeners(mainScene);
+  addClickMoveListeners(
+    gameElement,
+    (client) => (mainScene?.hero ? clientToWorld(mainScene, client) : undefined),
+    (point) => pickClickGoal(mainScene, point),
+  );
   /* Desktop click attack: pressed on the canvas, released anywhere (a HUD modal can open over the
    * canvas mid-press, or the window can lose focus) so the hero never stays stuck attacking. */
   let isCanvasAttackHeld = false;
