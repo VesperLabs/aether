@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.110.0](https://github.com/VesperLabs/aether/compare/v0.109.1...v0.110.0) (2026-12-23)
+
+
+### Features
+
+* point-and-click movement, targeting and target frame ([#544](https://github.com/VesperLabs/aether/issues/544)) ([c0b6deb](https://github.com/VesperLabs/aether/commit/c0b6deb7e6ad55a990a1f1d6c605983f5afa258d))
+
 ## [0.109.1](https://github.com/VesperLabs/aether/compare/v0.109.0...v0.109.1) (2026-12-23)
 
 
