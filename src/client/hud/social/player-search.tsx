@@ -111,8 +111,16 @@ const SearchRow = ({
       ref={rowRef}
       /* Keep focus in the input so the list stays open */
       onPointerDown={(e) => e.preventDefault()}
+      /* Not a tap outside the input, or the list would close before the click lands */
+      onTouchStart={(e) => e.stopPropagation()}
+      onMouseDown={(e) => e.stopPropagation()}
       onPointerEnter={onHover}
-      onClick={run}
+      onClick={() => {
+        run?.();
+        /* Drop the phone keyboard so the game can be tapped again */
+        if (isMobile && document.activeElement instanceof HTMLElement)
+          document.activeElement.blur();
+      }}
       sx={{
         alignItems: "center",
         gap: 2,
