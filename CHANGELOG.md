@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.111.0](https://github.com/VesperLabs/aether/compare/v0.110.0...v0.111.0) (2026-12-23)
+
+
+### Features
+
+* smoke bomb slows, longer poison, effects play out while the tab is hidden ([#541](https://github.com/VesperLabs/aether/issues/541)) ([9684330](https://github.com/VesperLabs/aether/commit/9684330e3a68d817cfd9cb5d1f0d159a04adb301))
+
 ## [0.110.0](https://github.com/VesperLabs/aether/compare/v0.109.1...v0.110.0) (2026-12-23)
 
 
