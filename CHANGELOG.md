@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.112.0](https://github.com/VesperLabs/aether/compare/v0.111.0...v0.112.0) (2026-12-23)
+
+
+### Features
+
+* ally targeting, plate menus, inspect and party kick ([#547](https://github.com/VesperLabs/aether/issues/547)) ([036f825](https://github.com/VesperLabs/aether/commit/036f8256ae5fd4d65b7378c85d9d937000c77f35))
+
 ## [0.111.0](https://github.com/VesperLabs/aether/compare/v0.110.0...v0.111.0) (2026-12-23)
 
 
