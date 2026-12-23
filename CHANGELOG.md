@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.109.1](https://github.com/VesperLabs/aether/compare/v0.109.0...v0.109.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* social invite taps on iOS and room resync after a hidden tab ([#542](https://github.com/VesperLabs/aether/issues/542)) ([8a21210](https://github.com/VesperLabs/aether/commit/8a2121068465656d347a2e8c71e6d1c3a056945d))
+
 ## [0.109.0](https://github.com/VesperLabs/aether/compare/v0.108.0...v0.109.0) (2026-12-09)
 
 
