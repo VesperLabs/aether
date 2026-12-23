@@ -12,6 +12,8 @@ interface ConnectionSession {
   observedRoom?: string;
   /** When it last asked to observe a room. */
   lastObservedAt?: number;
+  /** When it last asked for its room again (`resyncRoom`). */
+  lastResyncAt?: number;
 }
 
 /** Everything a command handler needs to know about who sent the command and where. */

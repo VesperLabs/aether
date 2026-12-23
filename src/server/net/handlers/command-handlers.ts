@@ -18,6 +18,7 @@ import {
   updateState,
 } from "./movement";
 import { observe } from "./observe";
+import { resyncRoom } from "./resync-room";
 import { updateProfile } from "./profile";
 import { latency, peerConnect, peerInit, updateUserSetting } from "./session";
 import {
@@ -37,6 +38,7 @@ export const commandHandlers: CommandHandlers = {
   demoLogin,
   ticketLogin,
   observe,
+  resyncRoom,
   latency,
   attack,
   castSpell,
