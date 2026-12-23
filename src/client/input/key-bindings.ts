@@ -20,6 +20,7 @@ export const ACTION_GROUPS = [
       { id: "attack", label: "Attack" },
       { id: "grab", label: "Grab" },
       { id: "talk", label: "Talk" },
+      { id: "nextTarget", label: "Next Target" },
     ],
   },
   {
@@ -71,6 +72,7 @@ const DEFAULT_KEYBOARD: KeyboardBindings = {
   attack: ["SPACE", null],
   grab: ["F", null],
   talk: ["X", null],
+  nextTarget: ["TAB", null],
   ability1: ["1", null],
   ability2: ["2", null],
   ability3: ["3", null],
@@ -109,6 +111,8 @@ const DEFAULT_GAMEPAD: GamepadBindings = {
   grab: { button: 0 },
   /* Talking happens standing still, so it can take the thumb off the move stick */
   talk: { button: DPAD_UP },
+  /* The stick aims where it points: no target to cycle */
+  nextTarget: null,
   /* The first two on the left shoulders, pressed alone and aimed with the right stick; the rest
    * on the face buttons and d-pad, for quick casts (potions). No combos: one finger, one press */
   ability1: { button: LT },
@@ -134,8 +138,8 @@ const DEFAULT_GAMEPAD: GamepadBindings = {
 const sameBind = (a: ButtonBind | null, b: ButtonBind) =>
   !!a && a.button === b.button && a.hold === b.hold;
 
-/** Keys the game itself owns: Escape closes, Enter chats. They can't be bound. */
-export const RESERVED_KEYS = ["ESCAPE", "ENTER", "TAB"];
+/** Keys the game itself owns: Escape closes (or drops the target), Enter chats. They can't be bound. */
+export const RESERVED_KEYS = ["ESCAPE", "ENTER"];
 
 const STORAGE_KEY = "aether.bindings";
 

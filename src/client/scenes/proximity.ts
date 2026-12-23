@@ -5,6 +5,11 @@ import type { Player } from "@/client/views/player";
 import type { Sign } from "@/client/views/sign";
 import type { NearbyPlayer, SceneMain } from "./main-scene";
 import { reportNpcPlates } from "./npc-plates";
+import { getLockRange, getSelectedNpc } from "@/client/input/selected-foe";
+import { getPinnedTalkTarget, unpinTalkTarget } from "@/client/input/talk-focus";
+
+/** How near a keeper or sign must be to talk to it, px. */
+const TALK_RANGE = 80;
 
 /** What the hero can walk up to: a keeper (or other character) or a sign. */
 type Entity = Player | Sign;
@@ -60,7 +65,7 @@ const MIN_HOVER_HALF = 12;
  * Is the cursor over the NPC: inside the box spells hit (where its body is drawn), grown to
  * `MIN_HOVER_HALF` for small ones. And how far the cursor is from that box's middle.
  */
-function hoverOf(npc: Player, cursor: { x: number; y: number }) {
+export function hoverOf(npc: Player, cursor: { x: number; y: number }) {
   const box = npc.hitBox;
   const x = npc.x + box.x;
   const y = npc.y + box.y;
@@ -86,14 +91,16 @@ export function checkProximities(scene: SceneMain, time: number) {
   ] as Entity[];
 
   let closestEntity: Entity | undefined;
-  let closestDistance = 80;
+  let closestDistance = TALK_RANGE;
   let PLAYER_CLOSEST_DISTANCE = 200;
 
   const nearbyPlayers: Player[] = [];
   let hovered: Player | undefined;
   let hoveredDistance = Infinity;
-  /* Fighting the hero, with how far each is, to list the nearest first */
-  const foes: { npc: Player; distance: number }[] = [];
+  /* Fighting the hero: the plates keep them in the order they joined the fight */
+  const foes: Player[] = [];
+  /* Dead ones, for a fallen foe's plate to fade out */
+  const dead: Player[] = [];
   const owned: Player[] = [];
   const adventurers: Player[] = [];
   const pointer = scene.input.activePointer;
@@ -124,8 +131,9 @@ export function checkProximities(scene: SceneMain, time: number) {
       /* Fighting the hero, or hurt by them and still in combat (one that flees instead) */
       const isHurtByHero = npc.state?.hurtBy === hero.socketId && !npc.checkOutOfCombat();
       if ((npc.state?.lockedPlayerId === hero.socketId || isHurtByHero) && !npc.state.isDead) {
-        foes.push({ npc, distance });
+        foes.push(npc);
       }
+      if (npc.state?.isDead) dead.push(npc);
       if (npc.state && !isMobile) {
         npc.state.isHovering = hover.isOver;
         /* The plate shows the one nearest the cursor, if several are under it */
@@ -136,15 +144,26 @@ export function checkProximities(scene: SceneMain, time: number) {
       }
     }
   }
-  foes.sort((a, b) => a.distance - b.distance);
-  reportNpcPlates(
+  const lockRange = getLockRange(hero);
+  reportNpcPlates({
     /* Pets before followers */
-    owned.sort((a, b) => Number(!!b.state.petId) - Number(!!a.state.petId)),
-    foes.map(({ npc }) => npc),
+    owned: owned.sort((a, b) => Number(!!b.state.petId) - Number(!!a.state.petId)),
+    foes,
+    dead,
     hovered,
     adventurers,
-  );
+    target: getSelectedNpc(),
+    isInRange: (npc) => distanceTo(npc, hero) <= lockRange,
+    now: Date.now(),
+  });
 
+  /* One clicked on wins over the nearest, while it's still in talking reach */
+  const pinnedId = getPinnedTalkTarget();
+  if (pinnedId) {
+    const pinned = entities.find((entity) => entity.id === pinnedId);
+    if (pinned && distanceTo(pinned, hero) <= TALK_RANGE) closestEntity = pinned;
+    else unpinTalkTarget();
+  }
   triggerEntityProximity(scene, closestEntity);
   triggerPlayerProximity(scene, nearbyPlayers);
 }

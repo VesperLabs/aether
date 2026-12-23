@@ -66,6 +66,10 @@ declare global {
     HERO_USE_ITEM: CustomEvent<ItemEventDetail>;
     HERO_GRAB: Event;
     HERO_CHAT_NPC: Event;
+    /** Drop the selected target (point and click): the talk button, with no one to talk to. */
+    HERO_UNTARGET: Event;
+    /** Target the NPC by id (a tapped plate), or let it go if it's already the target. */
+    HERO_TARGET_NPC: CustomEvent<string>;
     HERO_DOUBLE_CLICK_ITEM: CustomEvent<ItemEventDetail>;
     HERO_DROP_ITEM: CustomEvent<DropItemDetail>;
     /** A carried spell dropped on one of the spellcraft keeper's two slots. */

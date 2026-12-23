@@ -1,4 +1,12 @@
-export const MINI_MAP_SIZE = 160;
+/** The minimap's width and height, and on a small screen, a quarter smaller, px. */
+const MINI_MAP_FULL = 160;
+const MINI_MAP_SMALL = 120;
+/** Narrower than this, the screen is small and the minimap shrinks, px. */
+const SMALL_SCREEN_WIDTH = 720;
+
+/** The minimap's size for the window as it is now: smaller on a small screen. */
+export const getMiniMapSize = () =>
+  window.innerWidth < SMALL_SCREEN_WIDTH ? MINI_MAP_SMALL : MINI_MAP_FULL;
 /** Gap between the minimap and the top-right corner of the screen. */
 export const MINI_MAP_MARGIN = 12;
 /** CSS's match for the camera tween's `Sine.easeInOut`. */

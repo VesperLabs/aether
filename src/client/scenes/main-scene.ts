@@ -20,7 +20,7 @@ import { updateOvercast } from "./overcast";
 import { updateStormStrength } from "./storm-strength";
 import { updatePrecipitation } from "./precipitation";
 import { updateRainSplashes } from "./rain-splashes";
-import { animateMinimap, createMinimap, updateMinimap } from "./minimap";
+import { animateMinimap, createMinimap, placeMinimap, updateMinimap } from "./minimap";
 import { checkHeroArea } from "./area-changed";
 
 /** A remote player close enough to the hero to video chat with. */
@@ -96,6 +96,8 @@ export class SceneMain extends Phaser.Scene {
       () => {
         if (scene.hero) initCamera(scene, scene.hero);
         else fitTourCamera(scene);
+        /* Kept in the corner, and smaller on a small screen */
+        placeMinimap(scene);
       },
       this,
     );

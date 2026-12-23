@@ -54,6 +54,11 @@ export class Sign extends Phaser.GameObjects.Container {
   update() {
     this.setTalkMenu();
   }
+  /** Where the sign is drawn, from its foot: what a click lands on and brackets frame. */
+  get hitBox() {
+    const { sign } = this;
+    return { x: 0, y: sign.y, displayWidth: sign.displayWidth, displayHeight: sign.displayHeight };
+  }
   setTalkMenu() {
     const show = this.scene.hero?.state.targetNpcId === this.id;
     return this.talkMenu.setVisible(show);

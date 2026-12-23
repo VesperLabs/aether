@@ -1,26 +1,11 @@
-import { memo, useEffect, useRef, useState, type ElementType } from "react";
-import type { ThemeUIStyleObject } from "theme-ui";
-import { Box, Flex, Grid, Text } from "@/ui";
+import { useEffect, useRef, useState } from "react";
+import { Box, Flex, Grid, Tooltip, isMobile } from "@/ui";
 import { useAppContext, type HudCharacter } from "@/client/hud/app/context";
-import { Portrait } from "@/client/hud/status/portrait";
-import { arePropsEqualWithKeys } from "@/ui";
 import { streamHasUsableVideo } from "@/client/hud/video/video-support";
-import { Bar } from "@/client/hud/status/stat-bar";
-import { Buffs } from "@/client/hud/status/buffs";
-import { PIES_OVERHANG, StatPies, statPie } from "@/client/hud/status/stat-pies";
-import { Tooltip, resourceToken } from "@/ui";
 import { useNpcPlates } from "./use-npc-plates";
-import { LevelIcon } from "./level-icon";
+import { PORTRAIT_GAP, PlayerHud } from "./player-plate";
+import { FoePlates, TargetFrame } from "./foe-plates";
 
-/**
- * A small plate's level badge is drawn small, not shrunk, so its lines stay as fine as the big
- * plate's. Its buffs are the big plate's size.
- */
-const MINI_LEVEL = { minWidth: 14, lineHeight: "11px", fontSize: "8px", borderRadius: 4 };
-
-/** Small plates, two to a row from the screen's edge. */
-/** Between a plate's portrait and its name and bars, in px. */
-const PORTRAIT_GAP = 0;
 /**
  * Small plates, two to a row in even halves of your plate's width: its 56px portrait, the gap and
  * its 100px bars. Fixed, not taken from your plate, whose buff row grows it, so plates never shift
@@ -32,163 +17,6 @@ const PLATE_GRID = {
   mt: 1,
   width: 56 + PORTRAIT_GAP + 100,
 };
-/** Every plate's name, as the player typed it. */
-const NAME = { lineHeight: 1.2 };
-/** A small plate's name fades out at its column's edge, rather than widening it. */
-const FADING_NAME = {
-  overflow: "hidden",
-  whiteSpace: "nowrap",
-  maskImage: "linear-gradient(to right, #000 calc(100% - 10px), transparent)",
-};
-/** A small plate's portrait, in px. */
-const MINI_PORTRAIT = 28;
-/** Rows of buffs a small plate shows before cutting the rest off. */
-const MINI_BUFF_ROWS = 2;
-
-const UserName = ({
-  sx,
-  player,
-}: {
-  player?: Partial<HudCharacter> | null;
-  sx?: ThemeUIStyleObject;
-}) => {
-  return <Box sx={{ ...sx }}>{player?.profile?.userName}</Box>;
-};
-
-const PlayerHud = memo(
-  ({
-    player,
-    isBig,
-    portraitVideoStream,
-    isNearby = false,
-  }: {
-    player?: Partial<HudCharacter> | null;
-    isBig: boolean;
-    portraitVideoStream?: MediaStream | null;
-    isNearby?: boolean;
-  }) => {
-    const { stats, profile, equipment, activeItemSlots } = player ?? {};
-    const isOffScreen = !player;
-    const videoStream = portraitVideoStream ?? null;
-    /* A small plate's stats, as pies on its ring: HP, and a party member's MP */
-    const pies = [
-      statPie.hp(stats?.hp, stats?.maxHp),
-      ...(!isNearby && player?.kind === "player" ? [statPie.mp(stats?.mp, stats?.maxMp)] : []),
-    ];
-    const memoProps = {
-      activeItemSlots,
-      equipment,
-      profile,
-      level: player?.stats?.level,
-      useVideoPortrait: !!videoStream,
-    };
-
-    return (
-      <Flex
-        sx={{
-          /* The name and bars almost touch the portrait */
-          gap: `${PORTRAIT_GAP}px`,
-          position: "relative",
-          filter: isOffScreen ? "grayscale(100%)" : "none",
-          minWidth: 0,
-        }}
-      >
-        <Box
-          sx={{
-            position: "relative",
-            alignSelf: "flex-start",
-            /* Room for the pies hanging below the ring */
-            mb: isBig ? 0 : `${PIES_OVERHANG}px`,
-          }}
-        >
-          <Memoized
-            as={Portrait}
-            player={player}
-            videoStream={videoStream}
-            muteVideo={isNearby ? false : isBig}
-            filteredSlots={["boots", "pants"]}
-            size={isBig ? 54 : MINI_PORTRAIT}
-            /* The render is drawn at 2x: half that lands a small portrait on whole pixels (1x), crisp */
-            scale={isBig ? 1 : 0.5}
-            topOffset={isBig ? 22 : 10}
-            memoProps={memoProps}
-          />
-          {/* The ring is the portrait and its 1px border each side */}
-          {!isBig && <StatPies ringSize={MINI_PORTRAIT + 2} pies={pies} />}
-        </Box>
-        <Flex
-          sx={{ flexDirection: "column", gap: "1px", pointerEvents: "all", minWidth: 0, flex: 1 }}
-        >
-          <Memoized
-            as={UserName}
-            sx={{ ...NAME, ...(isBig ? { fontSize: 1 } : { fontSize: "9px", ...FADING_NAME }) }}
-            player={player}
-            memoProps={memoProps}
-          />
-          {isBig && (
-            <Bar
-              data-tooltip-content={`HP: ${stats?.hp} / ${stats?.maxHp}`}
-              color="red.700"
-              max={stats?.maxHp}
-              min={stats?.hp}
-              showText
-              width={100}
-              height={12}
-            />
-          )}
-          {/* NPCs never spend mana, so theirs would only sit full */}
-          {isBig && player?.kind === "player" && (
-            <>
-              <Bar
-                data-tooltip-content={`MP: ${stats?.mp} / ${stats?.maxMp}`}
-                color={resourceToken("mp")}
-                max={stats?.maxMp}
-                min={stats?.mp}
-                showText={isBig}
-                width={isBig ? 100 : 50}
-                height={isBig ? 12 : 6}
-              />
-            </>
-          )}
-          {/* Mobs have no experience to show */}
-          {isBig && player?.kind === "player" && (
-            <Bar
-              data-tooltip-content={`EXP: ${stats?.exp} / ${stats?.maxExp}`}
-              color="purple.400"
-              max={stats?.maxExp}
-              min={stats?.exp}
-              height={6}
-              showText={false}
-            />
-          )}
-          {/* Right under the name on a small plate, which has no bars between them. Pulled left by the
-              empty edge around the buff art (5 of its 32px, so about 4 at 24), so the icons line
-              up with the name */}
-          <Buffs
-            player={player}
-            sx={isBig ? { mt: 0 } : { mt: "-2px", ml: "-4px" }}
-            wrapRows={isBig ? undefined : MINI_BUFF_ROWS}
-          />
-        </Flex>
-        <Memoized
-          as={LevelIcon}
-          player={player}
-          sx={!isBig ? MINI_LEVEL : {}}
-          memoProps={memoProps}
-        />
-      </Flex>
-    );
-  },
-  arePropsEqualWithKeys([
-    "player.stats",
-    "player.profile",
-    "player.equipment",
-    "player.activeItemSlots",
-    "player.buffs",
-    "portraitVideoStream",
-    "isNearby",
-  ]),
-);
 
 /** Fade-out duration for proximity plates; WebRTC teardown is delayed to match (see VideoFrame). */
 const NEARBY_EXIT_MS = 380;
@@ -217,7 +45,9 @@ export const MenuHud = () => {
     remoteVideoStreams,
     isConnected,
   } = useAppContext();
-  const { owned, foes, hovered, adventurers } = useNpcPlates();
+  const { owned, foes, moreFoes, hovered, target, adventurers } = useNpcPlates();
+  const targetId = target?.id;
+  const isFighting = foes.length > 0;
   const [nearbySocketIds, setNearbySocketIds] = useState<string[]>([]);
   const [exitingNearbyIds, setExitingNearbyIds] = useState<Set<string>>(() => new Set());
   const nearbyExitTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
@@ -304,13 +134,17 @@ export const MenuHud = () => {
       }}
     >
       <Tooltip id="hud" />
-      <PlayerHud
-        player={structuredClone(hero)}
-        isBig={true}
-        portraitVideoStream={heroPortraitVideo}
-      />
-      {/* Your party, your pets and followers, players near you, foes fighting you, then the NPC under
-          the cursor */}
+      {/* The target's frame beside yours, or under it on a narrow phone screen */}
+      <Flex sx={{ gap: 3, flexDirection: isMobile ? "column" : "row", alignItems: "flex-start" }}>
+        <PlayerHud
+          player={structuredClone(hero)}
+          isBig={true}
+          portraitVideoStream={heroPortraitVideo}
+        />
+        {target && <TargetFrame npc={target} />}
+      </Flex>
+      {/* Your party, your pets and followers, then foes fighting you and the NPC under the cursor;
+          players near you come before the foes, or after them in a fight */}
       <Grid sx={PLATE_GRID}>
         {hasParty &&
           partyIds?.map((id: string) => {
@@ -337,6 +171,9 @@ export const MenuHud = () => {
         {owned.map((npc) => (
           <PlayerHud player={npc as Partial<HudCharacter>} isBig={false} key={npc.id} />
         ))}
+        {isFighting && (
+          <FoePlates foes={foes} hovered={hovered} moreFoes={moreFoes} targetId={targetId} />
+        )}
         {nearbyNonPartyIds.map((socketId) => {
           const p = players?.find(
             (pl) =>
@@ -363,24 +200,10 @@ export const MenuHud = () => {
             </Flex>
           );
         })}
-        {[...foes, ...(hovered ? [hovered] : [])].map((npc) => (
-          <PlayerHud player={npc as Partial<HudCharacter>} isBig={false} key={npc.id} />
-        ))}
+        {!isFighting && (
+          <FoePlates foes={foes} hovered={hovered} moreFoes={moreFoes} targetId={targetId} />
+        )}
       </Grid>
     </Box>
   );
 };
-
-const Memoized = memo(
-  (
-    props: { as?: ElementType; player?: unknown; memoProps?: unknown } & Record<string, unknown>,
-  ) => {
-    const { as: As = Text } = props;
-    return <As {...props}></As>;
-  },
-  (prev, next) => {
-    if (prev?.player && !next?.player) return true;
-    if (JSON.stringify(prev?.memoProps) === JSON.stringify(next?.memoProps)) return true;
-    return false;
-  },
-);

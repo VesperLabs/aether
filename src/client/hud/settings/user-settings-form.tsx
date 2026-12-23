@@ -8,6 +8,7 @@ import { TextDivider } from "@/ui";
 import { canUseVideoChat } from "@/client/hud/video/video-support";
 import { useAudioToggle, useVolumeSetting } from "./use-audio-settings";
 import { usePersistSetting } from "./use-persist-setting";
+import { ControlSchemeRow } from "./control-scheme-row";
 
 /* Off reads as zero, and raising the slider turns the sound back on. */
 const VolumeRow = ({
@@ -82,6 +83,13 @@ export const UserSettingsForm = () => {
         },
       }}
     >
+      {/* Mobile has no Controls tab, where desktop keeps it */}
+      {isMobile && (
+        <>
+          <TextDivider>Controls</TextDivider>
+          <ControlSchemeRow />
+        </>
+      )}
       <TextDivider>Interface</TextDivider>
       {!isMobile && (
         <Switch

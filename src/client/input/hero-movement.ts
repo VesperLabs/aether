@@ -1,6 +1,6 @@
 import Phaser from "phaser";
 import { getAngleDirection, getSpinDirection } from "./spin-direction";
-import { getAngleFromDirection } from "@/rules/world";
+import { distanceTo, getAngleFromDirection } from "@/rules/world";
 import {
   ATTACK_WALK_SPEED_SCALE,
   GROUND,
@@ -27,12 +27,20 @@ import { getGamepadAim, getGamepadAimAngle, getGamepadStick } from "./gamepad";
 import { getLastDevice, isModalOpen } from "./last-device";
 import { isMenuMode } from "./pad-nav";
 import { heldAction } from "./move-input";
+import { clearClickMove, getClickGoal, getClickMoveInput } from "./click-move";
+import {
+  getLockRange,
+  getSelectedFoe,
+  getSelectedFoeAngle,
+  getSelectedFrame,
+} from "./selected-foe";
+import { drawClickMarker } from "@/client/views/click-marker";
 import type { BindAction } from "./key-bindings";
 import type { Player } from "@/client/views/player";
 import { releaseHeroCast } from "@/client/views/player-actions";
 import { lungeReachesFoe } from "@/client/views/spell-stop";
 import { getSpell, piercesThrough } from "@/rules/spells";
-import { isIceAt, isWaterAt } from "@/client/scenes/ground-terrain";
+import { isIceAt, isWaterAt, wallsOf } from "@/client/scenes/ground-terrain";
 import type { SceneMain } from "@/client/scenes/main-scene";
 
 const { Between } = Phaser.Math.Angle;
@@ -126,6 +134,7 @@ export function moveDirectHero(scene: SceneHud, deltaMs: number) {
     hero.vy = 0;
     hero.body.setVelocity(0, 0);
     hero.queuedCastSlot = undefined;
+    if (hero?.state?.isDead) clearClickMove();
     return;
   }
 
@@ -163,6 +172,29 @@ export function moveDirectHero(scene: SceneHud, deltaMs: number) {
     lastAngle = Math.atan2(stick.y, stick.x);
   }
 
+  /* Steering by key or stick drops a click target; otherwise walk to the clicked spot */
+  if (input.x || input.y || stick.x || stick.y) {
+    clearClickMove();
+  } else {
+    const toward = getClickMoveInput(hero, Date.now(), wallsOf(mainScene.map)?.grid);
+    if (toward) {
+      ({ x: vx, y: vy } = getWalkVelocity(toward, walkSpeed));
+      direction = getSpinDirection(hero, { x: hero.x + vx, y: hero.y + vy });
+      lastAngle = Math.atan2(toward.y, toward.x);
+    } else {
+      /* Standing where a click brought it: it turned the hero to face what was there */
+      direction = hero.direction;
+    }
+  }
+  drawClickMarker(mainScene, getClickGoal(), getSelectedFrame());
+
+  /* Locked on: walking keeps the hero facing a selected foe in the fight, to back off or circle it */
+  const foe = getSelectedFoe();
+  if (foe && (vx || vy) && distanceTo(foe, hero) <= getLockRange(hero)) {
+    direction = getSpinDirection(hero, foe);
+    lastAngle = Between(hero.x, hero.y, foe.x, foe.y);
+  }
+
   /* Only a held aim turns the body: once the shot goes, the hero faces the way it walks */
   const isFacingAim = hero.state.isAiming;
 
@@ -177,6 +209,11 @@ export function moveDirectHero(scene: SceneHud, deltaMs: number) {
         if (isFacingAim) direction = getSpinDirection(from, target);
         lastAngle = angle;
       }
+    } else if (getSelectedFoe()) {
+      /* A target (a foe, a bomb) takes the aim from the cursor */
+      const from = { x: hero.x, y: hero.y + hero.bodyOffsetY };
+      lastAngle = getSelectedFoeAngle(from) as number;
+      direction = getSpinDirection(from, getSelectedFoe() as Player);
     } else if (!isTouch) {
       const cursorPoint = pointer.positionToCamera(mainScene.cameras.main) as Phaser.Math.Vector2;
       /* Only a rooted aim turns the body; aiming a dodge keeps facing the way you walk */
