@@ -69,7 +69,11 @@ export function pickClickGoal(scene: SceneMain, point: Point): ClickGoal | undef
   }
 
   const sign = (scene.signs.getChildren() as Sign[]).find((s) => isOverBox(s, point));
-  if (sign) return talkGoal(hero, sign);
+  /* A sign is selected as someone to talk to is, and stays so while it's read */
+  if (sign) {
+    selectFoe(sign);
+    return talkGoal(hero, sign);
+  }
   return undefined;
 }
 

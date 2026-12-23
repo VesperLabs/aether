@@ -47,13 +47,15 @@ export const MenuHud = () => {
     isConnected,
   } = useAppContext();
   const { owned, foes, moreFoes, hovered, target, adventurers } = useNpcPlates();
+  /* The big frame is who you're dealing with: the target, or with none whoever is hovered. Hover
+   * never adds a plate of its own */
+  const framed = target ?? hovered;
   const targetId = target?.id;
   /* Another player in the room, by either id: their plate's menu can inspect and invite them */
   const playerById = (id: string) =>
     players?.find((pl) => String(pl?.id) === id || String(pl?.socketId) === id);
   /* Every plate marks the target in the world's colour for its side */
-  const isTargetAlly = !!target?.isAlly;
-  const isFighting = foes.length > 0;
+  const targetTone = target?.targetTone;
   const [nearbySocketIds, setNearbySocketIds] = useState<string[]>([]);
   const [exitingNearbyIds, setExitingNearbyIds] = useState<Set<string>>(() => new Set());
   const nearbyExitTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
@@ -143,22 +145,32 @@ export const MenuHud = () => {
       {/* The target's frame beside yours, or under it on a narrow phone screen */}
       <Flex sx={{ gap: 3, flexDirection: isMobile ? "column" : "row", alignItems: "flex-start" }}>
         {/* Your own frame selects you, as any plate does: for a heal or a buff later */}
-        <TargetablePlate id={String(hero?.id)} isSelected={!!hero && hero.id === targetId}>
+        <TargetablePlate id={String(hero?.id)} isSelected={!!hero && hero.id === targetId} hasMenu>
           <PlayerHud
             player={structuredClone(hero)}
             isBig={true}
             isSelected={!!hero && hero.id === targetId}
-            isAlly
+            targetTone="ally"
             portraitVideoStream={heroPortraitVideo}
           />
         </TargetablePlate>
-        {target && target.id !== hero?.id && (
-          <TargetFrame npc={target} other={playerById(target.id)} />
+        {framed && framed.id !== hero?.id && (
+          <TargetFrame npc={framed} other={playerById(framed.id)} isSelected={framed === target} />
         )}
       </Flex>
-      {/* Your party, your pets and followers, then foes fighting you and the NPC under the cursor;
-          players near you come before the foes, or after them in a fight */}
+      {/* One column: your side (pets, party), players near you, then foes fighting you */}
       <Grid sx={PLATE_GRID}>
+        {/* Your side: your own pets and followers right under you, then your party */}
+        {owned.map((npc) => (
+          <TargetablePlate id={npc.id} key={npc.id} isSelected={npc.id === targetId}>
+            <PlayerHud
+              player={npc as Partial<HudCharacter>}
+              isBig={false}
+              isSelected={npc.id === targetId}
+              targetTone={targetTone}
+            />
+          </TargetablePlate>
+        ))}
         {hasParty &&
           partyIds?.map((id: string) => {
             /* An adventurer in the party, live from the scene while it's in the room */
@@ -170,7 +182,7 @@ export const MenuHud = () => {
                     player={adventurer as Partial<HudCharacter>}
                     isBig={false}
                     isSelected={id === targetId}
-                    isAlly={isTargetAlly}
+                    targetTone={targetTone}
                   />
                 </TargetablePlate>
               );
@@ -185,31 +197,12 @@ export const MenuHud = () => {
                   isBig={false}
                   player={structuredClone(p)}
                   isSelected={id === targetId}
-                  isAlly={isTargetAlly}
+                  targetTone={targetTone}
                   portraitVideoStream={remotePortraitStream(videoChatOn, remoteVideoStreams, p)}
                 />
               </TargetablePlate>
             );
           })}
-        {owned.map((npc) => (
-          <TargetablePlate id={npc.id} key={npc.id} isSelected={npc.id === targetId}>
-            <PlayerHud
-              player={npc as Partial<HudCharacter>}
-              isBig={false}
-              isSelected={npc.id === targetId}
-              isAlly={isTargetAlly}
-            />
-          </TargetablePlate>
-        ))}
-        {isFighting && (
-          <FoePlates
-            foes={foes}
-            hovered={hovered}
-            moreFoes={moreFoes}
-            targetId={targetId}
-            isTargetAlly={isTargetAlly}
-          />
-        )}
         {nearbyNonPartyIds.map((socketId) => {
           const p = players?.find(
             (pl) =>
@@ -234,22 +227,15 @@ export const MenuHud = () => {
                   isNearby={true}
                   player={structuredClone(p)}
                   isSelected={id === targetId}
-                  isAlly={isTargetAlly}
+                  targetTone={targetTone}
                   portraitVideoStream={remotePortraitStream(videoChatOn, remoteVideoStreams, p)}
                 />
               </TargetablePlate>
             </Flex>
           );
         })}
-        {!isFighting && (
-          <FoePlates
-            foes={foes}
-            hovered={hovered}
-            moreFoes={moreFoes}
-            targetId={targetId}
-            isTargetAlly={isTargetAlly}
-          />
-        )}
+        {/* Who's fighting you, last, in the order they joined */}
+        <FoePlates foes={foes} moreFoes={moreFoes} targetId={targetId} targetTone={targetTone} />
       </Grid>
     </Box>
   );

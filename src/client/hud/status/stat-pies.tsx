@@ -10,24 +10,25 @@ export interface StatPie {
   /** Filled share, 0 to 1. */
   value: number;
   color: string;
-  tooltip: string;
+  /** Which stat it shows, as its key. */
+  stat: "hp" | "mp";
 }
 
 /** A stat's filled share, safe for a missing or zero max. */
 const share = (value?: number, max?: number) =>
   max && max > 0 ? Math.max(0, Math.min(1, (value ?? 0) / max)) : 0;
 
-/** The pies a small plate shows for its HP and MP: their colors and tooltips. */
+/** The pies a small plate shows for its HP and MP: their colors. */
 export const statPie = {
   hp: (hp?: number, maxHp?: number): StatPie => ({
     value: share(hp, maxHp),
     color: theme.colors.red[700],
-    tooltip: `HP: ${hp} / ${maxHp}`,
+    stat: "hp",
   }),
   mp: (mp?: number, maxMp?: number): StatPie => ({
     value: share(mp, maxMp),
     color: resourceHex("mp"),
-    tooltip: `MP: ${mp} / ${maxMp}`,
+    stat: "mp",
   }),
 };
 
@@ -47,9 +48,7 @@ export const StatPies = ({ pies, ringSize }: { pies: StatPie[]; ringSize: number
         const degrees = pie.value * 360;
         return (
           <Box
-            key={pie.tooltip.split(":")[0]}
-            data-tooltip-id="hud"
-            data-tooltip-content={pie.tooltip}
+            key={pie.stat}
             sx={{
               position: "absolute",
               left: `${Math.round(x)}px`,

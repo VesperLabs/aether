@@ -1,4 +1,5 @@
 import { memo } from "react";
+import type { TargetTone } from "@/client/scenes/npc-plates";
 import type { ThemeUIStyleObject } from "theme-ui";
 import { Box, Flex, arePropsEqualWithKeys, resourceToken } from "@/ui";
 import type { HudCharacter } from "@/client/hud/app/context";
@@ -52,15 +53,15 @@ export const PlayerHud = memo(
     portraitVideoStream,
     isNearby = false,
     isSelected = false,
-    isAlly = false,
+    targetTone = "foe",
   }: {
     player?: Partial<HudCharacter> | null;
     isBig: boolean;
     portraitVideoStream?: MediaStream | null;
     isNearby?: boolean;
     isSelected?: boolean;
-    /** A selected ally is marked in the party's colour, not as a foe. */
-    isAlly?: boolean;
+    /** The selected target's side, for its marks' colour. */
+    targetTone?: TargetTone;
   }) => {
     const { stats, profile, equipment, activeItemSlots } = player ?? {};
     const isOffScreen = !player;
@@ -77,7 +78,7 @@ export const PlayerHud = memo(
       level: player?.stats?.level,
       useVideoPortrait: !!videoStream,
       isSelected,
-      isAlly,
+      targetTone,
     };
 
     return (
@@ -113,7 +114,7 @@ export const PlayerHud = memo(
           {/* The ring is the portrait and its 1px border each side */}
           {!isBig && <StatPies ringSize={MINI_PORTRAIT + 2} pies={pies} />}
           {isSelected && (
-            <TargetRing ringSize={(isBig ? BIG_PORTRAIT : MINI_PORTRAIT) + 2} isAlly={isAlly} />
+            <TargetRing ringSize={(isBig ? BIG_PORTRAIT : MINI_PORTRAIT) + 2} tone={targetTone} />
           )}
         </Box>
         <Flex
@@ -127,7 +128,6 @@ export const PlayerHud = memo(
           />
           {isBig && (
             <Bar
-              data-tooltip-content={`HP: ${stats?.hp} / ${stats?.maxHp}`}
               color="red.700"
               max={stats?.maxHp}
               min={stats?.hp}
@@ -140,7 +140,6 @@ export const PlayerHud = memo(
           {isBig && player?.kind === "player" && (
             <>
               <Bar
-                data-tooltip-content={`MP: ${stats?.mp} / ${stats?.maxMp}`}
                 color={resourceToken("mp")}
                 max={stats?.maxMp}
                 min={stats?.mp}
@@ -153,7 +152,6 @@ export const PlayerHud = memo(
           {/* Mobs have no experience to show */}
           {isBig && player?.kind === "player" && (
             <Bar
-              data-tooltip-content={`EXP: ${stats?.exp} / ${stats?.maxExp}`}
               color="purple.400"
               max={stats?.maxExp}
               min={stats?.exp}
@@ -188,6 +186,6 @@ export const PlayerHud = memo(
     "portraitVideoStream",
     "isNearby",
     "isSelected",
-    "isAlly",
+    "targetTone",
   ]),
 );

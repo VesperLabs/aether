@@ -16,6 +16,7 @@ export function flyLootTo(loot: LootItem, gatherer: Gatherer) {
   let lastX = gatherer.x;
   let lastY = gatherer.y + gatherer.bodyCenterY;
   loot.lootShadow?.setVisible(false);
+  loot.revealItem();
   loot.setDepth(Math.max(loot.depth, gatherer.depth) + 1);
   scene.tweens.addCounter({
     from: 0,

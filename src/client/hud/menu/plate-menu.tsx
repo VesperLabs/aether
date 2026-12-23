@@ -14,15 +14,17 @@ const icon = (name: string) => (
 );
 
 /**
- * Any plate, tappable to target its character. Tapping the target's plate again (or a right click
- * on any) opens a list, as a dropdown's: let it go, see another player's gear, invite them or
- * (the leader) kick them, or leave the party from your own.
+ * Any plate, tappable to target its character. A small plate only selects: tapping it again lets
+ * the target go. A big one (yours, the target's frame) opens a list on a second tap or a right
+ * click, as a dropdown's: let it go, see another player's gear, invite them or (the leader) kick
+ * them, or leave the party from your own.
  */
 export const TargetablePlate = ({
   id,
   isSelected,
   other,
   isDisabled = false,
+  hasMenu = false,
   children,
 }: {
   id: string;
@@ -30,6 +32,8 @@ export const TargetablePlate = ({
   /** Another player: the list offers their gear, and an invite when they're not in the party. */
   other?: SocialPlayer;
   isDisabled?: boolean;
+  /** A big plate's: tapping it again, or a right click, opens the list. */
+  hasMenu?: boolean;
   children: ReactNode;
 }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -45,13 +49,14 @@ export const TargetablePlate = ({
           setIsOpen(false);
           return target(id);
         }
+        if (!hasMenu) return untarget();
         setIsOpen(!isMenuShown);
       }}
       onContextMenu={(event) => {
         event.preventDefault();
         if (isDisabled) return;
         if (!isSelected) target(id);
-        setIsOpen(true);
+        if (hasMenu) setIsOpen(true);
       }}
       sx={{ pointerEvents: "all", cursor: isDisabled ? "default" : "pointer", minWidth: 0 }}
     >

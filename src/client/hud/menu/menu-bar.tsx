@@ -31,6 +31,7 @@ import { keyFor } from "@/client/input/key-bindings";
 import { setMenusOpen } from "@/client/input/last-device";
 import { PAD_SCOPE_ATTR, PAD_SKIP_ATTR, setMenuMode } from "@/client/input/pad-nav";
 import { useEffect } from "react";
+import { useUntargetOnClose } from "@/client/hud/app/use-untarget-on-close";
 
 /* Stable, so the memoized abilities menu doesn't re-render for it */
 const abilityBadge = (slotKey: string) => <AbilityKeyBadge slotKey={slotKey} />;
@@ -87,6 +88,7 @@ export const MenuBar = () => {
     sign,
     error,
   } = useAppContext();
+  useUntargetOnClose(tabKeeper || !!sign);
   /* A dual-wielder's stats are the hand that swings next */
   const { hand: nextHand } = useNextAttack(hero);
   /* Only chat types into the bar, so only chat lifts it above the keyboard; other inputs (renaming) sit in modals */

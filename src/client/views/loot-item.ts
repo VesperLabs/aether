@@ -90,6 +90,15 @@ export class LootItem extends Phaser.GameObjects.Container {
     this.lootSprite.setVisible(false);
     this.add(this.elementalSprite);
   }
+  /** Swaps a sparkle for the item it hid, so a pickup flies the item, not a star. */
+  revealItem() {
+    if (!this.texture || !this.scene) return;
+    this.removeGlint?.();
+    this.removeGlint = undefined;
+    this.lootSprite.stop();
+    this.lootSprite.setTexture(resolveAsset(this.item, this.scene.hero).texture, "preview");
+    if (this.item.tint) this.lootSprite.setTint(toTint(this.item.tint));
+  }
   /** Hands over the coin pile, so it outlives this loot while its coins fly to the grabber. */
   releaseCoinPile() {
     const pile = this.coinPile;

@@ -25,12 +25,7 @@ export function grab(character: ServerCharacter, lootId: unknown, direction?: st
   const loot = cloneJson(ground) as LootMessage | undefined;
   const item = loot?.item;
   /* Stackables join a stack it already has, wherever it is */
-  const stackTarget =
-    item?.type === "stackable"
-      ? character.findBagItemById(item.id)?.["item"] ||
-        character.findAbilityById(item.id)?.["item"] ||
-        character.findInventoryItemById(item.id)
-      : null;
+  const stackTarget = item ? character.findStackToJoin(item) : null;
   const inventoryFull = character.isInventoryFull(item);
   const overflowBag = inventoryFull && item ? character.findFirstOpenBag(item) : null;
   const outcome = resolveGrab({

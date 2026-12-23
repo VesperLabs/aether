@@ -1,3 +1,4 @@
+import { addStackAmounts } from "@/rules/loot";
 import type { AbilitySlot } from "@/rules/spells";
 import type { Hand } from "@/rules/combat";
 import type { StatBag } from "@/rules/stats";
@@ -248,8 +249,21 @@ export class ServerCharacter extends CharacterModel {
   updateInventoryItemAtId(id: string, item: Item) {
     this.inventory = updateInventoryItemAtId(this.inventory, id, item);
   }
+  /** A stack of `item` it already has, wherever it is: in a bag, an ability slot or the inventory. */
+  findStackToJoin(item: Item) {
+    if (item.type !== "stackable") return null;
+    return (
+      this.findBagItemById(item.id)?.["item"] ||
+      this.findAbilityById(item.id)?.["item"] ||
+      this.findInventoryItemById(item.id) ||
+      null
+    );
+  }
+  /** Adds an item, a stackable onto a stack it already has (an equipped one too) before a new one. */
   addInventoryItem(item: Item) {
-    this.inventory = addInventoryItem(this.inventory, item);
+    const stack = this.findStackToJoin(item);
+    if (stack) stack.amount = addStackAmounts(stack.amount, item.amount);
+    else this.inventory = addInventoryItem(this.inventory, item);
   }
   findAbilityById(id: string): FoundSlot {
     return findAbilityById(this.abilities, id);

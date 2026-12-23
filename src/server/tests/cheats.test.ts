@@ -72,6 +72,18 @@ describe("cheats", () => {
     );
   });
 
+  it("/give tops up a stack already equipped instead of starting another", async () => {
+    const socket = await login();
+    await cheat(socket, "/give smallHpPotion 5");
+    const player = serverPlayer(socket);
+    const potion = player.inventory.find((i: Anything) => i?.key === "smallHpPotion");
+    player.deleteInventoryItemAtId(potion.id);
+    player.abilities = { ...player.abilities, "1": potion };
+    await cheat(socket, "/give smallHpPotion 3");
+    expect(player.abilities["1"].amount).toBe(8);
+    expect(player.inventory.some((i: Anything) => i?.key === "smallHpPotion")).toBe(false);
+  });
+
   it("/name renames the character", async () => {
     const socket = await login();
     await cheat(socket, "/name BotOne");
