@@ -4,6 +4,7 @@ export {
   getParty,
   inviteToParty,
   isPartyMember,
+  kickFromParty,
   leaveParty,
   sharedRecipientIds,
   updateMemberRoom,

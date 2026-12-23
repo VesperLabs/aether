@@ -52,12 +52,15 @@ export const PlayerHud = memo(
     portraitVideoStream,
     isNearby = false,
     isSelected = false,
+    isAlly = false,
   }: {
     player?: Partial<HudCharacter> | null;
     isBig: boolean;
     portraitVideoStream?: MediaStream | null;
     isNearby?: boolean;
     isSelected?: boolean;
+    /** A selected ally is marked in the party's colour, not as a foe. */
+    isAlly?: boolean;
   }) => {
     const { stats, profile, equipment, activeItemSlots } = player ?? {};
     const isOffScreen = !player;
@@ -74,6 +77,7 @@ export const PlayerHud = memo(
       level: player?.stats?.level,
       useVideoPortrait: !!videoStream,
       isSelected,
+      isAlly,
     };
 
     return (
@@ -108,7 +112,9 @@ export const PlayerHud = memo(
           />
           {/* The ring is the portrait and its 1px border each side */}
           {!isBig && <StatPies ringSize={MINI_PORTRAIT + 2} pies={pies} />}
-          {isSelected && <TargetRing ringSize={(isBig ? BIG_PORTRAIT : MINI_PORTRAIT) + 2} />}
+          {isSelected && (
+            <TargetRing ringSize={(isBig ? BIG_PORTRAIT : MINI_PORTRAIT) + 2} isAlly={isAlly} />
+          )}
         </Box>
         <Flex
           sx={{ flexDirection: "column", gap: "1px", pointerEvents: "all", minWidth: 0, flex: 1 }}
@@ -182,5 +188,6 @@ export const PlayerHud = memo(
     "portraitVideoStream",
     "isNearby",
     "isSelected",
+    "isAlly",
   ]),
 );

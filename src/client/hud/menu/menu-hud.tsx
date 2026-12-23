@@ -5,6 +5,7 @@ import { streamHasUsableVideo } from "@/client/hud/video/video-support";
 import { useNpcPlates } from "./use-npc-plates";
 import { PORTRAIT_GAP, PlayerHud } from "./player-plate";
 import { FoePlates, TargetFrame } from "./foe-plates";
+import { TargetablePlate } from "./plate-menu";
 
 /**
  * Small plates, two to a row in even halves of your plate's width: its 56px portrait, the gap and
@@ -47,6 +48,11 @@ export const MenuHud = () => {
   } = useAppContext();
   const { owned, foes, moreFoes, hovered, target, adventurers } = useNpcPlates();
   const targetId = target?.id;
+  /* Another player in the room, by either id: their plate's menu can inspect and invite them */
+  const playerById = (id: string) =>
+    players?.find((pl) => String(pl?.id) === id || String(pl?.socketId) === id);
+  /* Every plate marks the target in the world's colour for its side */
+  const isTargetAlly = !!target?.isAlly;
   const isFighting = foes.length > 0;
   const [nearbySocketIds, setNearbySocketIds] = useState<string[]>([]);
   const [exitingNearbyIds, setExitingNearbyIds] = useState<Set<string>>(() => new Set());
@@ -136,12 +142,19 @@ export const MenuHud = () => {
       <Tooltip id="hud" />
       {/* The target's frame beside yours, or under it on a narrow phone screen */}
       <Flex sx={{ gap: 3, flexDirection: isMobile ? "column" : "row", alignItems: "flex-start" }}>
-        <PlayerHud
-          player={structuredClone(hero)}
-          isBig={true}
-          portraitVideoStream={heroPortraitVideo}
-        />
-        {target && <TargetFrame npc={target} />}
+        {/* Your own frame selects you, as any plate does: for a heal or a buff later */}
+        <TargetablePlate id={String(hero?.id)} isSelected={!!hero && hero.id === targetId}>
+          <PlayerHud
+            player={structuredClone(hero)}
+            isBig={true}
+            isSelected={!!hero && hero.id === targetId}
+            isAlly
+            portraitVideoStream={heroPortraitVideo}
+          />
+        </TargetablePlate>
+        {target && target.id !== hero?.id && (
+          <TargetFrame npc={target} other={playerById(target.id)} />
+        )}
       </Flex>
       {/* Your party, your pets and followers, then foes fighting you and the NPC under the cursor;
           players near you come before the foes, or after them in a fight */}
@@ -152,7 +165,14 @@ export const MenuHud = () => {
             const adventurer = adventurers.find((npc) => npc.id === id);
             if (adventurer) {
               return (
-                <PlayerHud player={adventurer as Partial<HudCharacter>} isBig={false} key={id} />
+                <TargetablePlate id={id} key={id} isSelected={id === targetId}>
+                  <PlayerHud
+                    player={adventurer as Partial<HudCharacter>}
+                    isBig={false}
+                    isSelected={id === targetId}
+                    isAlly={isTargetAlly}
+                  />
+                </TargetablePlate>
               );
             }
             /* A member in another room comes from the server's once-a-second `partyMembers` */
@@ -160,19 +180,35 @@ export const MenuHud = () => {
               players?.find((pl) => pl?.id === id) ?? awayMembers?.find((pl) => pl?.id === id);
             if (!p) return null;
             return (
-              <PlayerHud
-                isBig={false}
-                player={structuredClone(p)}
-                key={id}
-                portraitVideoStream={remotePortraitStream(videoChatOn, remoteVideoStreams, p)}
-              />
+              <TargetablePlate id={id} key={id} isSelected={id === targetId} other={playerById(id)}>
+                <PlayerHud
+                  isBig={false}
+                  player={structuredClone(p)}
+                  isSelected={id === targetId}
+                  isAlly={isTargetAlly}
+                  portraitVideoStream={remotePortraitStream(videoChatOn, remoteVideoStreams, p)}
+                />
+              </TargetablePlate>
             );
           })}
         {owned.map((npc) => (
-          <PlayerHud player={npc as Partial<HudCharacter>} isBig={false} key={npc.id} />
+          <TargetablePlate id={npc.id} key={npc.id} isSelected={npc.id === targetId}>
+            <PlayerHud
+              player={npc as Partial<HudCharacter>}
+              isBig={false}
+              isSelected={npc.id === targetId}
+              isAlly={isTargetAlly}
+            />
+          </TargetablePlate>
         ))}
         {isFighting && (
-          <FoePlates foes={foes} hovered={hovered} moreFoes={moreFoes} targetId={targetId} />
+          <FoePlates
+            foes={foes}
+            hovered={hovered}
+            moreFoes={moreFoes}
+            targetId={targetId}
+            isTargetAlly={isTargetAlly}
+          />
         )}
         {nearbyNonPartyIds.map((socketId) => {
           const p = players?.find(
@@ -181,6 +217,7 @@ export const MenuHud = () => {
           );
           if (!p) return null;
           const isExiting = exitingNearbyIds.has(socketId);
+          const id = String(p.id ?? socketId);
           return (
             <Flex
               key={`nearby-${socketId}`}
@@ -191,17 +228,27 @@ export const MenuHud = () => {
                 pointerEvents: isExiting ? "none" : "auto",
               }}
             >
-              <PlayerHud
-                isBig={false}
-                isNearby={true}
-                player={structuredClone(p)}
-                portraitVideoStream={remotePortraitStream(videoChatOn, remoteVideoStreams, p)}
-              />
+              <TargetablePlate id={id} isSelected={id === targetId} other={p}>
+                <PlayerHud
+                  isBig={false}
+                  isNearby={true}
+                  player={structuredClone(p)}
+                  isSelected={id === targetId}
+                  isAlly={isTargetAlly}
+                  portraitVideoStream={remotePortraitStream(videoChatOn, remoteVideoStreams, p)}
+                />
+              </TargetablePlate>
             </Flex>
           );
         })}
         {!isFighting && (
-          <FoePlates foes={foes} hovered={hovered} moreFoes={moreFoes} targetId={targetId} />
+          <FoePlates
+            foes={foes}
+            hovered={hovered}
+            moreFoes={moreFoes}
+            targetId={targetId}
+            isTargetAlly={isTargetAlly}
+          />
         )}
       </Grid>
     </Box>

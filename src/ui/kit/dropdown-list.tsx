@@ -54,6 +54,7 @@ export const DropdownList = ({
   options,
   onChange,
   onClose,
+  isFitted = false,
 }: {
   anchorRef: RefObject<HTMLElement | null>;
   label: string;
@@ -61,6 +62,8 @@ export const DropdownList = ({
   options: readonly DropdownOption[];
   onChange: (value: string) => void;
   onClose: () => void;
+  /** As wide as its options only, not the box: a menu off a wide anchor. */
+  isFitted?: boolean;
 }) => {
   const listRef = useRef<HTMLDivElement>(null);
   const selectedRef = useRef<HTMLDivElement>(null);
@@ -125,7 +128,7 @@ export const DropdownList = ({
       style={{
         left: anchor.left,
         /* At least as wide as the box, and wider when its options need it */
-        minWidth: Math.max(anchor.width / scale, 0),
+        minWidth: isFitted ? undefined : Math.max(anchor.width / scale, 0),
         transform: scale === 1 ? undefined : `scale(${scale})`,
         transformOrigin: dropUp ? "bottom left" : "top left",
         ...(dropUp

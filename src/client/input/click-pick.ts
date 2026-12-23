@@ -1,4 +1,3 @@
-import { areAllies, toSide } from "@/rules/allegiance";
 import { distanceTo } from "@/rules/world";
 import { hoverOf } from "@/client/scenes/proximity";
 import type { SceneMain } from "@/client/scenes/main-scene";
@@ -9,6 +8,7 @@ import type { ClickGoal, Point } from "./click-move";
 import { getSelectedFoe, selectFoe, type Target } from "./selected-foe";
 import { BOMB_BOX, getBurningBombs } from "@/client/views/fuse-bomb";
 import { pinTalkTarget } from "./talk-focus";
+import { areAlliesOnScreen } from "@/client/views/spell-stop";
 
 /** A bomb's ball is small: a click this near it still picks it. */
 const BOMB_PICK_BOX = { ...BOMB_BOX, displayWidth: 20, displayHeight: 20 };
@@ -51,12 +51,21 @@ export function pickClickGoal(scene: SceneMain, point: Point): ClickGoal | undef
   const npc = (scene.npcs.getChildren() as Player[])
     .filter((n) => !n.state?.isDead && hoverOf(n, point).isOver)
     .sort((a, b) => hoverOf(a, point).distance - hoverOf(b, point).distance)[0];
-  if (npc?.talks) return talkGoal(hero, npc);
-  if (npc && isFoeOf(hero, npc)) {
-    /* The target stays through moving and grabbing; clicking it again lets it go (a phone has
-     * no Escape), another foe takes its place */
-    selectFoe(getSelectedFoe() === npc ? undefined : npc);
-    return foeGoal(npc);
+  /* Someone to talk to is selected like anyone else, and stays so through the chat: clicking
+   * them again talks again rather than letting go */
+  if (npc?.talks) {
+    selectFoe(npc);
+    return talkGoal(hero, npc);
+  }
+  /* Foes and allies alike (pets, party members, other players): the target stays through moving
+   * and grabbing; clicking it again lets it go (a phone has no Escape), another takes its place */
+  const player = (scene.players.getChildren() as Player[])
+    .filter((p) => p !== hero && !p.state?.isDead && hoverOf(p, point).isOver)
+    .sort((a, b) => hoverOf(a, point).distance - hoverOf(b, point).distance)[0];
+  const character = npc ?? player;
+  if (character) {
+    selectFoe(getSelectedFoe() === character ? undefined : character);
+    return foeGoal(character);
   }
 
   const sign = (scene.signs.getChildren() as Sign[]).find((s) => isOverBox(s, point));
@@ -64,9 +73,9 @@ export function pickClickGoal(scene: SceneMain, point: Point): ClickGoal | undef
   return undefined;
 }
 
-/** Whether a click can pick it as a foe: alive, not someone to talk to, not on the hero's side. */
+/** Whether Tab can cycle to it: alive, not someone to talk to, not on the hero's side. */
 export function isFoeOf(hero: Player, npc: Player) {
-  return !npc.state?.isDead && !npc.talks && !areAllies(toSide(hero), toSide(npc));
+  return !npc.state?.isDead && !npc.talks && !areAlliesOnScreen(hero.scene, hero, npc);
 }
 
 /** Whether the point lands on where the thing is drawn, its `hitBox` from its foot. */
