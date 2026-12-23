@@ -1,4 +1,5 @@
 import type Phaser from "phaser";
+import type { TargetTone } from "@/client/scenes/npc-plates";
 import { GROUND_MARKS_DEPTH } from "@/client/scenes/world-depths";
 import { bakePixelTexture } from "./pixel-texture";
 
@@ -160,13 +161,15 @@ export function drawClickMarker(
   scene: Phaser.Scene,
   marked: Marked | undefined,
   foe?: Framed,
-  isHostile = true,
+  tone: TargetTone = "foe",
 ) {
   const marker = markerOf(scene);
   const now = scene.time.now;
   const step = Math.floor(now / BRACKET_STEP_MS) % 2;
-  /* A selected ally (a pet, a party member) is marked in the party's colour, not as a foe */
-  for (const corner of marker.foe.corners) corner.setTint(isHostile ? RED : ALLY);
+  /* A selected ally (a pet, a party member) is marked in the party's colour, someone to talk to
+   * (an adventurer let go from the party) in gold, a foe in red */
+  const foeTint = { foe: RED, ally: ALLY, neutral: GOLD }[tone];
+  for (const corner of marker.foe.corners) corner.setTint(foeTint);
   drawBrackets(marker.foe, foe, step);
   const tint = marked?.isLoot ? GREEN : GOLD;
   for (const corner of marker.goal.corners) corner.setTint(tint);

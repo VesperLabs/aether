@@ -1,6 +1,6 @@
 import { Flex, Text } from "@/ui";
 import type { HudCharacter } from "@/client/hud/app/context";
-import { FALLEN_MS, type PlateNpc } from "@/client/scenes/npc-plates";
+import { FALLEN_MS, type PlateNpc, type TargetTone } from "@/client/scenes/npc-plates";
 import { PlayerHud } from "./player-plate";
 import { TargetablePlate } from "./plate-menu";
 import type { SocialPlayer } from "@/client/hud/social/player-row";
@@ -12,11 +12,11 @@ const OUT_OF_RANGE_OPACITY = 0.45;
 const NpcPlate = ({
   npc,
   targetId,
-  isTargetAlly,
+  targetTone,
 }: {
   npc: PlateNpc;
   targetId?: string;
-  isTargetAlly?: boolean;
+  targetTone?: TargetTone;
 }) => (
   <TargetablePlate id={npc.id} isSelected={npc.id === targetId} isDisabled={!!npc.isFallen}>
     <Flex
@@ -34,32 +34,27 @@ const NpcPlate = ({
         player={npc as Partial<HudCharacter>}
         isBig={false}
         isSelected={npc.id === targetId}
-        isAlly={isTargetAlly}
+        targetTone={targetTone}
       />
     </Flex>
   </TargetablePlate>
 );
 
-/**
- * The foes fighting the hero, in the order they joined, then the NPC under the cursor, then how
- * many more are fighting than have plates.
- */
+/** The foes fighting the hero, in the order they joined, then how many more have no plate. */
 export const FoePlates = ({
   foes,
-  hovered,
   moreFoes,
   targetId,
-  isTargetAlly,
+  targetTone,
 }: {
   foes: PlateNpc[];
-  hovered: PlateNpc | null;
   moreFoes: number;
   targetId?: string;
-  isTargetAlly?: boolean;
+  targetTone?: TargetTone;
 }) => (
   <>
-    {[...foes, ...(hovered ? [hovered] : [])].map((npc) => (
-      <NpcPlate npc={npc} targetId={targetId} isTargetAlly={isTargetAlly} key={npc.id} />
+    {foes.map((npc) => (
+      <NpcPlate npc={npc} targetId={targetId} targetTone={targetTone} key={npc.id} />
     ))}
     {moreFoes > 0 && (
       <Flex sx={{ alignItems: "center", height: 28 }}>
@@ -69,9 +64,19 @@ export const FoePlates = ({
   </>
 );
 
-/** The target's own frame, a big plate beside the hero's: always in the same place. */
-export const TargetFrame = ({ npc, other }: { npc: PlateNpc; other?: SocialPlayer }) => (
-  <TargetablePlate id={npc.id} isSelected other={other}>
-    <PlayerHud player={npc as Partial<HudCharacter>} isBig isSelected isAlly={npc.isAlly} />
+/** The target's own frame (or, with none, the hovered NPC's), a big plate beside the hero's. */
+export const TargetFrame = ({
+  npc,
+  other,
+  isSelected = true,
+}: {
+  npc: PlateNpc;
+  other?: SocialPlayer;
+  /** False while it only shows the NPC under the cursor, with nothing targeted. */
+  isSelected?: boolean;
+}) => (
+  <TargetablePlate id={npc.id} isSelected={isSelected} other={other} hasMenu>
+    {/* Being in this frame already marks the target: its brackets stay on its small plate only */}
+    <PlayerHud player={npc as Partial<HudCharacter>} isBig />
   </TargetablePlate>
 );

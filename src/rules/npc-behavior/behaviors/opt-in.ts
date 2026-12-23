@@ -19,10 +19,12 @@ function walkTo(input: BehaviorContext["input"], to: Point): NpcMovement {
 }
 
 /**
- * Close enough to a drop to pick it up, px from its middle: a short step, not to the pixel. Nudged
- * apart from others near it (a party at its leader's feet), it would jitter round the exact spot.
+ * Close enough to a drop to pick it up, px from its middle: a short reach, as a player grabs from a
+ * step away, not to the pixel. A drop against a wall or a rock (a shiny spot) is reached over, not
+ * walked into; nudged apart from others near it, it would jitter round the exact spot. Well inside
+ * the grab range (`LOOT_GRAB_RANGE`), so the grab always lands.
  */
-const ON_DROP_RANGE = 12;
+const ON_DROP_RANGE = 32;
 const isOnDrop = (npc: Point, drop: Point) =>
   Math.hypot(drop.x - npc.x, drop.y - npc.y) <= ON_DROP_RANGE;
 

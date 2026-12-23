@@ -30,9 +30,12 @@ import { heldAction } from "./move-input";
 import { clearClickMove, getClickGoal, getClickMoveInput } from "./click-move";
 import {
   getLockRange,
+  getSelectedFoe,
   getSelectedFoeAngle,
   getSelectedFrame,
   getSelectedHostile,
+  isAlly,
+  isHostile,
 } from "./selected-foe";
 import { drawClickMarker } from "@/client/views/click-marker";
 import type { BindAction } from "./key-bindings";
@@ -97,6 +100,13 @@ function getCrowdPush(
   return getSeparationVelocity(self, neighbours, walkSpeed, walk);
 }
 
+/** The click marks: the goal's, and the selection's in its side's colour. */
+function drawSelectionMarks(mainScene: SceneMain) {
+  const selected = getSelectedFoe();
+  const tone = !selected || isHostile(selected) ? "foe" : isAlly(selected) ? "ally" : "neutral";
+  drawClickMarker(mainScene, getClickGoal(), getSelectedFrame(), tone);
+}
+
 /** Reads keyboard, joystick and pointer and applies them to the hero for this frame. */
 export function moveDirectHero(scene: SceneHud, deltaMs: number) {
   /* Capped so a tab coming back from sleep does not jump to full speed in one frame */
@@ -105,6 +115,8 @@ export function moveDirectHero(scene: SceneHud, deltaMs: number) {
   const pointer = scene.input.activePointer;
   const mainScene = scene.scene.manager.getScene("SceneMain") as SceneMain;
   const hero = mainScene?.hero;
+  /* Drawn first, so the marks keep stepping while a window holds the hero still */
+  if (mainScene) drawSelectionMarks(mainScene);
   let lastAngle = hero?.state?.lastAngle;
   let vx = 0;
   let vy = 0;
@@ -186,8 +198,6 @@ export function moveDirectHero(scene: SceneHud, deltaMs: number) {
       direction = hero.direction;
     }
   }
-  drawClickMarker(mainScene, getClickGoal(), getSelectedFrame(), !!getSelectedHostile());
-
   /* Locked on: walking keeps the hero facing a selected foe in the fight, to back off or circle it */
   const foe = getSelectedHostile();
   if (foe && (vx || vy) && distanceTo(foe, hero) <= getLockRange(hero)) {

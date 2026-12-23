@@ -23,7 +23,8 @@ const give: Cheat = (ctx, player, args, reply) => {
   if ("error" in drop) return reply.error(drop.error.replace("/drop", "/give"));
   const item = ItemBuilder.buildItem(ctx.world.dice, drop, drop.amount) as Item | null;
   if (!item) return reply.error(`There is no ${drop.key}.`);
-  if (player.isInventoryFull(item)) return reply.error("Your inventory is full.");
+  if (!player.findStackToJoin(item) && player.isInventoryFull(item))
+    return reply.error("Your inventory is full.");
   player.addInventoryItem(item);
   ctx.world.db.updateUser(player);
   broadcastPlayerUpdate(ctx.world, player);

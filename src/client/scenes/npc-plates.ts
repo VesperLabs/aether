@@ -18,9 +18,12 @@ export type PlateNpc = Pick<
   isOutOfRange?: boolean;
   /** A foe that just fell: its plate fades out where it was, then goes. */
   isFallen?: boolean;
-  /** The target, when it's on the hero's side: marked in the party's colour. */
-  isAlly?: boolean;
+  /** The target's side, for the colour it's marked in. */
+  targetTone?: TargetTone;
 };
+
+/** A selected target's side, as its marks are coloured: red, the party's teal, or gold. */
+export type TargetTone = "foe" | "ally" | "neutral";
 
 export interface NpcPlates {
   /** The hero's own NPCs: pets first, then followers. */
@@ -69,8 +72,8 @@ const plateOf = (npc: Player, extra?: Partial<PlateNpc>): PlateNpc => ({
 const plateKey = (plates: PlateNpc | PlateNpc[] | null) =>
   [plates ?? []]
     .flat()
-    .map(({ id, stats, buffs, petId, isOutOfRange, isFallen, isAlly }) => [
-      isAlly,
+    .map(({ id, stats, buffs, petId, isOutOfRange, isFallen, targetTone }) => [
+      targetTone,
       id,
       stats,
       buffs,
@@ -89,8 +92,8 @@ export interface PlateReport {
   hovered?: Player;
   adventurers: Player[];
   target?: Player;
-  /** Whether the target is on the hero's side. */
-  isTargetAlly?: boolean;
+  /** The target's side. */
+  targetTone?: TargetTone;
   /** Whether the hero can hit a foe from where it stands. */
   isInRange: (npc: Player) => boolean;
   now: number;
@@ -104,7 +107,7 @@ export function reportNpcPlates({
   hovered,
   adventurers,
   target,
-  isTargetAlly,
+  targetTone,
   isInRange,
   now,
 }: PlateReport) {
@@ -134,7 +137,6 @@ export function reportNpcPlates({
     adventurers.length > 0;
   if (!isShowing && !wasShowing) return;
   wasShowing = isShowing;
-  const listed = [...owned, ...shown];
   const detail: NpcPlates = {
     owned: owned.map((npc) => plateOf(npc)),
     foes: [
@@ -142,8 +144,9 @@ export function reportNpcPlates({
       ...fading.filter((plate) => !ids.has(plate.id)),
     ],
     moreFoes: Math.max(0, ordered.length - MAX_FOES),
-    hovered: hovered && !listed.includes(hovered) && hovered !== target ? plateOf(hovered) : null,
-    target: target ? plateOf(target, { isAlly: !!isTargetAlly }) : null,
+    /* Only ever shown in the target's frame, while nothing is targeted */
+    hovered: hovered && !target ? plateOf(hovered) : null,
+    target: target ? plateOf(target, { targetTone }) : null,
     adventurers: adventurers.map((npc) => plateOf(npc)),
   };
   /* Checks run several times a second; most find the same plates, so only send a change */

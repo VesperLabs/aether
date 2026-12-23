@@ -1,9 +1,13 @@
 import { Box } from "@/ui";
+import type { TargetTone } from "@/client/scenes/npc-plates";
 
-/** The world's target red (`click-marker.ts`), as CSS. */
-/** The world's colours (`click-marker.ts`): red for a foe, the party's blue for an ally. */
-const TARGET_RED = "#e2483d";
-const ALLY_BLUE = "#22d3ee";
+/** The world's colours (`click-marker.ts`): red for a foe, the party's teal for an ally, gold for
+ * anyone else. */
+const TONE_COLORS: Record<TargetTone, string> = {
+  foe: "#e2483d",
+  ally: "#22d3ee",
+  neutral: "#f5c542",
+};
 /** How often the brackets step a pixel out and back, as the world's do, ms. */
 const STEP_MS = 260;
 /** Each of the bracket's art pixels, in CSS px: as thick as the world's, drawn at the camera's 2x. */
@@ -30,11 +34,11 @@ const Corner = ({ flipX, flipY, color }: { flipX: boolean; flipY: boolean; color
 );
 
 /**
- * Red corner brackets snug round a small plate's portrait ring (`ringSize` px, at the plate's top
+ * Corner brackets, coloured for the target's side, snug round a small plate's portrait ring (`ringSize` px, at the plate's top
  * left) while its NPC is the selected target, stepping in and out like the ones on it in the world.
  */
-export const TargetRing = ({ ringSize, isAlly }: { ringSize: number; isAlly?: boolean }) => {
-  const color = isAlly ? ALLY_BLUE : TARGET_RED;
+export const TargetRing = ({ ringSize, tone = "foe" }: { ringSize: number; tone?: TargetTone }) => {
+  const color = TONE_COLORS[tone];
   return (
     <Box
       aria-label="Targeted"

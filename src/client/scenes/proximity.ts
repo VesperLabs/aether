@@ -5,7 +5,13 @@ import type { Player } from "@/client/views/player";
 import type { Sign } from "@/client/views/sign";
 import type { NearbyPlayer, SceneMain } from "./main-scene";
 import { reportNpcPlates } from "./npc-plates";
-import { getLockRange, getSelectedNpc, isHostile, selectFoe } from "@/client/input/selected-foe";
+import {
+  getLockRange,
+  getSelectedNpc,
+  isAlly,
+  isHostile,
+  selectFoe,
+} from "@/client/input/selected-foe";
 import { getPinnedTalkTarget, unpinTalkTarget } from "@/client/input/talk-focus";
 
 /** How near a keeper or sign must be to talk to it, px. */
@@ -126,6 +132,15 @@ export function checkProximities(scene: SceneMain, time: number) {
       if (distance < PLAYER_CLOSEST_DISTANCE) {
         if (!(entity as Player).isHero) nearbyPlayers.push(entity as Player);
       }
+      /* Another player under the cursor (a party member, anyone) is hovered as an NPC is */
+      const player = entity as Player;
+      if (!player.isHero && !player.state?.isDead && !isMobile) {
+        const hover = hoverOf(player, cursorPoint);
+        if (hover.isOver && hover.distance < hoveredDistance) {
+          hovered = player;
+          hoveredDistance = hover.distance;
+        }
+      }
     }
 
     if (entity?.kind === "sign" || (entity as Player)?.talks) {
@@ -167,7 +182,7 @@ export function checkProximities(scene: SceneMain, time: number) {
     hovered,
     adventurers,
     target,
-    isTargetAlly: !!target && !isHostile(target),
+    targetTone: !target || isHostile(target) ? "foe" : isAlly(target) ? "ally" : "neutral",
     isInRange: (npc) => distanceTo(npc, hero) <= lockRange,
     now: Date.now(),
   });
