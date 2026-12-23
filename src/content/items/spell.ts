@@ -180,7 +180,7 @@ const rankOne = {
     base: "smoke-bomb",
     slot: "spell",
     texture: "scroll-gray",
-    buffs: { blind: 1 },
+    buffs: { blind: 1, slow: 1 },
     /* Instant, as dropping an item: a timed cast turns the caster to the aim, off where they face */
     cast: { mpCost: 4 },
     requirements: { charClass: "rogue" },

@@ -165,7 +165,7 @@ export const spellDetails = {
   },
   "smoke-bomb": droppedBomb(
     { icon: "smoke-bomb", cloudTint: "0x8f8b99" },
-    "Drop a bomb in front of you. Soon it bursts into smoke, blinding every enemy in it so their weapon attacks often miss. Hit it with your weapon to knock it flying: it goes off on the first enemy it meets.",
+    "Drop a bomb in front of you. Soon it bursts into smoke, blinding and slowing every enemy in it, so their weapon attacks often miss. Hit it with your weapon to knock it flying: it goes off on the first enemy it meets.",
   ),
   "fire-bomb": droppedBomb(
     { icon: "fire-bomb", cloudTint: "0x4a403c", explodes: true },
