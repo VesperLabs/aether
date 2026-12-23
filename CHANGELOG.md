@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.113.0](https://github.com/VesperLabs/aether/compare/v0.112.0...v0.113.0) (2026-12-23)
+
+
+### Features
+
+* cleaner nameplates, target colours by side, and pickup fixes ([#549](https://github.com/VesperLabs/aether/issues/549)) ([1ea820f](https://github.com/VesperLabs/aether/commit/1ea820fa524be3280ec34224edde05797f383a2d))
+
 ## [0.112.0](https://github.com/VesperLabs/aether/compare/v0.111.0...v0.112.0) (2026-12-23)
 
 
