@@ -1,15 +1,19 @@
 import { useEffect, useState } from "react";
 import { mapTitle } from "@/content";
 import { Box, isMobile } from "@/ui";
-import { MINI_MAP_MARGIN, MINI_MAP_OPEN_VAR, MINI_MAP_SIZE } from "@/client/views/minimap-size";
+import { MINI_MAP_MARGIN, MINI_MAP_OPEN_VAR } from "@/client/views/minimap-size";
 import { ROOM_CHANGED_EVENT, currentRoomName } from "@/client/scenes/room-changed";
 import { useAppContext } from "./context";
 import { PANE_PILL } from "./pane-disc";
+import { useMiniMapSize } from "./use-mini-map-size";
 
 /* Grows and fades with the minimap, like its frame. */
 const open = `var(${MINI_MAP_OPEN_VAR}, 0)`;
 /** Space between the minimap's ring and the plaque. */
 const RING_GAP = 6;
+const PLAQUE_HEIGHT = 16;
+/** How far below the minimap the plaque reaches, where it shows (not on a phone), px. */
+export const PLAQUE_DROP = isMobile ? 0 : RING_GAP + PLAQUE_HEIGHT;
 
 const useRoomName = () => {
   const [roomName, setRoomName] = useState(currentRoomName);
@@ -25,14 +29,15 @@ const useRoomName = () => {
 export const MapPlaque = () => {
   const { userSettings } = useAppContext();
   const roomName = useRoomName();
+  const miniMapSize = useMiniMapSize();
   if (isMobile || !userSettings?.showMinimap || !roomName) return null;
   return (
     <Box
       sx={{
         position: "fixed",
         /* Centered just under the circle, clear of its ring */
-        top: MINI_MAP_MARGIN + MINI_MAP_SIZE + RING_GAP,
-        right: MINI_MAP_MARGIN + MINI_MAP_SIZE / 2,
+        top: MINI_MAP_MARGIN + miniMapSize + RING_GAP,
+        right: MINI_MAP_MARGIN + miniMapSize / 2,
         transform: `translateX(50%) scale(${open})`,
         transformOrigin: "top center",
         opacity: open,
@@ -40,7 +45,7 @@ export const MapPlaque = () => {
         /* A fixed height with the text centered in it: the pixel font's own line box sits off-center */
         display: "flex",
         alignItems: "center",
-        height: "16px",
+        height: `${PLAQUE_HEIGHT}px`,
         px: "8px",
         pt: "1px",
         /* The same dark pane as the buttons beside the minimap */

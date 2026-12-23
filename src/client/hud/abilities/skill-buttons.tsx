@@ -11,10 +11,14 @@ import { useAppContext } from "@/client/hud/app/context";
 import { memo, useState } from "react";
 import { arePropsEqualWithKeys } from "@/ui";
 import { useKeyFor } from "@/client/hud/settings/use-key-bindings";
+import { useNpcPlates } from "@/client/hud/menu/use-npc-plates";
 
 export const SkillButtons = memo(
   ({ cooldowns }: { cooldowns: Record<string, Cooldown> }) => {
     const { showButtonChat, hero } = useAppContext();
+    const { target } = useNpcPlates();
+    /* A selected target comes first: talking can wait, and keepers and signs nearby can't take it */
+    const isUntarget = !!target;
     const { hand: attackHand } = useNextAttack(hero);
     /* Hovering the attack button shows the weapon the next swing uses */
     const [hoveringAttack, setHoveringAttack] = useState(false);
@@ -52,12 +56,15 @@ export const SkillButtons = memo(
           alignItems: "flex-end",
         }}
       >
+        {/* With a target selected, it lets go of it instead of talking */}
         <SkillButton
           size={16}
-          iconName="chat"
-          onTouchEnd={() => window.dispatchEvent(new CustomEvent("HERO_CHAT_NPC"))}
+          iconName={isUntarget ? "untarget" : "chat"}
+          onTouchEnd={() =>
+            window.dispatchEvent(new CustomEvent(isUntarget ? "HERO_UNTARGET" : "HERO_CHAT_NPC"))
+          }
           keyboardKey={keys.talk}
-          sx={{ opacity: showButtonChat ? 1 : 0.5 }}
+          sx={{ opacity: showButtonChat || isUntarget ? 1 : 0.5 }}
         />
         {hero && <AbilitySlotButton hero={hero} cooldowns={cooldowns} slotKey={SKILL_ROW_SLOT} />}
         <SkillButton

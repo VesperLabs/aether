@@ -4,7 +4,7 @@ import {
   MINI_MAP_MARGIN,
   MINI_MAP_OPEN_MS,
   MINI_MAP_OPEN_VAR,
-  MINI_MAP_SIZE,
+  getMiniMapSize,
 } from "@/client/views/minimap-size";
 import type { Player } from "@/client/views/player";
 import { getNpcs, getPlayers } from "./scene-entities";
@@ -78,12 +78,9 @@ function placeDot(scene: SceneMain, index: number, x: number, y: number, color: 
 
 export function createMinimap(scene: SceneMain) {
   // Hidden until layoutMinimap places it, or it flashes top-left while loading
-  const minimap = scene.cameras.add(0, 0, MINI_MAP_SIZE, MINI_MAP_SIZE).setVisible(false);
-  if (!scene.textures.exists(MASK_KEY)) {
-    scene.textures.createCanvas(MASK_KEY, MINI_MAP_SIZE, MINI_MAP_SIZE);
-    drawMask(scene, 1);
-  }
-  minimap.filters.internal.addMask(MASK_KEY);
+  const size = getMiniMapSize();
+  const minimap = scene.cameras.add(0, 0, size, size).setVisible(false);
+  maskTo(scene, minimap, size);
   minimap.setBackgroundColor(0x1c130c);
 
   dots = scene.add.container(0, 0).setDepth(100000);
@@ -94,15 +91,36 @@ export function createMinimap(scene: SceneMain) {
   return minimap;
 }
 
+/** The circular mask, drawn at `size` (the minimap shrinks on a small screen). */
+function maskTo(scene: SceneMain, minimap: Phaser.Cameras.Scene2D.Camera, size: number) {
+  const existing = scene.textures.exists(MASK_KEY) && scene.textures.get(MASK_KEY);
+  if (!existing || existing.source[0].width !== size) {
+    if (existing) scene.textures.remove(MASK_KEY);
+    scene.textures.createCanvas(MASK_KEY, size, size);
+  }
+  drawMask(scene, openness.value);
+  minimap.filters.internal.clear();
+  minimap.filters.internal.addMask(MASK_KEY);
+}
+
+/** Places the minimap in the top-right corner, sized for the screen. Also on every resize. */
+export function placeMinimap(scene: SceneMain) {
+  const { minimap } = scene;
+  if (!minimap) return;
+  const size = getMiniMapSize();
+  if (minimap.width !== size) {
+    minimap.setSize(size, size);
+    maskTo(scene, minimap, size);
+  }
+  minimap.setPosition(Math.round(scene.scale.width - size - MINI_MAP_MARGIN), MINI_MAP_MARGIN);
+}
+
 export function layoutMinimap(scene: SceneMain, hero: Player) {
   const { minimap } = scene;
   if (!minimap || !scene.map) return;
   minimap.setVisible(scene.userSettings?.showMinimap);
   publishOpenness(scene.userSettings?.showMinimap ? 1 : 0);
-  minimap.setPosition(
-    Math.round(scene.scale.width - MINI_MAP_SIZE - MINI_MAP_MARGIN),
-    MINI_MAP_MARGIN,
-  );
+  placeMinimap(scene);
   minimap.setBounds(0, 0, scene.map.widthInPixels, scene.map.heightInPixels);
   minimap.setZoom(ZOOM);
   minimap.startFollow(hero, true, 0.5, 0.5, 0, 0);
@@ -116,8 +134,9 @@ const openness = { value: 1 };
 function drawMask(scene: SceneMain, openFraction: number) {
   const mask = scene.textures.get(MASK_KEY) as Phaser.Textures.CanvasTexture;
   const ctx = mask.getContext();
-  const centre = MINI_MAP_SIZE / 2;
-  ctx.clearRect(0, 0, MINI_MAP_SIZE, MINI_MAP_SIZE);
+  const size = mask.width;
+  const centre = size / 2;
+  ctx.clearRect(0, 0, size, size);
   ctx.fillStyle = "#fff";
   ctx.beginPath();
   ctx.arc(centre, centre, centre * openFraction, 0, Math.PI * 2);

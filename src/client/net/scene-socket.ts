@@ -43,6 +43,7 @@ import {
 } from "@/client/scenes/scene-entities";
 import type { SceneMain } from "@/client/scenes/main-scene";
 import { startEffect } from "./effects";
+import { bindTabResync, pausableSocket } from "./tab-resync";
 import { playLevelUp } from "@/client/views/level-up";
 import { initCamera, initPlayerCollision } from "@/client/scenes/main-map";
 
@@ -76,7 +77,9 @@ function applyTickVitals(character: VitalsHolder, v: unknown) {
 
 /** Registers every server message the main scene reacts to. */
 export function bindSceneSocket(scene: SceneMain) {
-  const socket = scene.socket;
+  /* Paused while the tab is hidden; back, it rebuilds from a fresh `heroInit` */
+  bindTabResync(scene.socket, () => !!scene.hero);
+  const socket = pausableSocket(scene.socket);
 
   /* Arriving with a ticket, the hero's own room is next: touring one first only competes for its art */
   bindConnectionSocket(scene);

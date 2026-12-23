@@ -23,6 +23,7 @@ import {
   type DeadZones,
 } from "@/client/input/dead-zones";
 import { useBindings } from "./use-key-bindings";
+import { ControlSchemeRow } from "./control-scheme-row";
 
 const DEAD_ZONE_ROWS: { stick: keyof DeadZones; label: string }[] = [
   { stick: "move", label: "Move dead zone" },
@@ -265,6 +266,12 @@ export const KeyBindingsPanel = () => {
         <Flex sx={{ flexDirection: "column", gap: 1 }}>
           <TextDivider>Sticks</TextDivider>
           <DeadZoneSliders />
+        </Flex>
+      )}
+      {device === "keyboard" && (
+        <Flex sx={{ flexDirection: "column", gap: 1 }}>
+          <TextDivider>Mouse</TextDivider>
+          <ControlSchemeRow />
         </Flex>
       )}
       {ACTION_GROUPS.map((group) => (

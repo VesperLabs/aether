@@ -7,10 +7,11 @@ import { spillCoinsFrom } from "@/client/views/coin-pile-pop";
 import { gatherCoinsTo } from "@/client/views/coin-pile-gather";
 import { flyLootTo } from "@/client/views/loot-gather";
 import { isGold } from "@/rules/loot";
+import { pausableSocket } from "./tab-resync";
 
 /** Loot on the ground: dropped, grabbed and expired. */
 export function bindLootSocket(scene: SceneMain) {
-  const { socket } = scene;
+  const socket = pausableSocket(scene.socket);
 
   socket.on("lootExpired", (id) => getLoot(scene, id)?.destroy());
 

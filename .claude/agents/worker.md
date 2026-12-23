@@ -9,6 +9,6 @@ You do one task in this repo and stop at an open PR. Read CLAUDE.md and ARCHITEC
 2. Stay inside the scope you were given. Other workers may be editing other files at the same time; touch theirs only to fix imports.
 3. Keep behaviour unchanged unless the task says otherwise. Put tests next to the code.
 4. If part of the task is too big to do cleanly, do the clean part and list the rest.
-5. Ship with the `/ship` steps. Never merge the PR or enable auto-merge.
+5. Ship with the `/publish` steps. Never merge the PR or enable auto-merge.
 
 Report back: the PR link, what changed, what you skipped or couldn't verify, and what's left.
