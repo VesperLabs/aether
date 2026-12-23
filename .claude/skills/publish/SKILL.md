@@ -1,9 +1,9 @@
 ---
-name: ship
-description: Ship the current work as a PR for the user to review and merge. Use when the user says ship, send it, open a PR, or is done with a task.
+name: publish
+description: Ship the current work as a PR for the user to review and merge. Use when the user says publish, ship, send it, open a PR, or is done with a task.
 ---
 
-# Ship
+# Publish
 
 Take the current work from uncommitted changes to an open PR. Never merge it; the user reviews and merges it themselves. Stop and report if any step fails and you can't fix it.
 
@@ -16,4 +16,4 @@ Take the current work from uncommitted changes to an open PR. Never merge it; th
 7. **Clean up.** In the main checkout, `git checkout main && git pull`. In a worktree, leave it and remove it. Either way the branch is safe on the remote; delete the local one with `git branch -D`.
 8. **Report.** End your reply with the PR as a clickable markdown link, e.g. `[PR #70: fix: loot roll](https://github.com/VesperLabs/aether/pull/70)`, so the user can open it.
 
-If the user says "ship and wait", watch with `gh pr checks --watch` before cleaning up. If checks fail, fix the cause, push again, and repeat. If CI fails or the user asks for changes after cleanup, check out the remote branch again to fix it.
+If the user says "publish and wait", watch with `gh pr checks --watch` before cleaning up. If checks fail, fix the cause, push again, and repeat. If CI fails or the user asks for changes after cleanup, check out the remote branch again to fix it.
