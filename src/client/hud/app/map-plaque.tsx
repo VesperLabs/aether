@@ -1,19 +1,17 @@
 import { useEffect, useState } from "react";
 import { mapTitle } from "@/content";
-import { Box, isMobile } from "@/ui";
+import { Box } from "@/ui";
 import { MINI_MAP_MARGIN, MINI_MAP_OPEN_VAR } from "@/client/views/minimap-size";
 import { ROOM_CHANGED_EVENT, currentRoomName } from "@/client/scenes/room-changed";
 import { useAppContext } from "./context";
 import { PANE_PILL } from "./pane-disc";
-import { useMiniMapSize } from "./use-mini-map-size";
+import { useMiniMapRight, useMiniMapSize } from "./use-mini-map-size";
 
 /* Grows and fades with the minimap, like its frame. */
 const open = `var(${MINI_MAP_OPEN_VAR}, 0)`;
 /** Space between the minimap's ring and the plaque. */
 const RING_GAP = 6;
 const PLAQUE_HEIGHT = 16;
-/** How far below the minimap the plaque reaches, where it shows (not on a phone), px. */
-export const PLAQUE_DROP = isMobile ? 0 : RING_GAP + PLAQUE_HEIGHT;
 
 const useRoomName = () => {
   const [roomName, setRoomName] = useState(currentRoomName);
@@ -30,14 +28,15 @@ export const MapPlaque = () => {
   const { userSettings } = useAppContext();
   const roomName = useRoomName();
   const miniMapSize = useMiniMapSize();
-  if (isMobile || !userSettings?.showMinimap || !roomName) return null;
+  const miniMapRight = useMiniMapRight();
+  if (!userSettings?.showMinimap || !roomName) return null;
   return (
     <Box
       sx={{
         position: "fixed",
         /* Centered just under the circle, clear of its ring */
         top: MINI_MAP_MARGIN + miniMapSize + RING_GAP,
-        right: MINI_MAP_MARGIN + miniMapSize / 2,
+        right: miniMapRight + miniMapSize / 2,
         transform: `translateX(50%) scale(${open})`,
         transformOrigin: "top center",
         opacity: open,

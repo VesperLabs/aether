@@ -1,9 +1,9 @@
 import Phaser from "phaser";
-import { DEFAULT_USER_SETTINGS, type UserSettings } from "@/rules/world";
+import { DEVICE_USER_SETTINGS } from "@/client/net/device-settings";
+import type { UserSettings } from "@/rules/world";
 import type { ClientGameSocket, PartyMessage } from "@/network";
 import type { Season } from "@/content";
 import type { Player } from "@/client/views/player";
-import { isMobile } from "@/ui/kit/is-mobile";
 import { netInterp } from "@/client/net/scene-interpolation";
 import { applyPose } from "@/client/net/apply-pose";
 import { easeHeroCorrection } from "@/client/net/position-correction";
@@ -20,7 +20,7 @@ import { updateOvercast } from "./overcast";
 import { updateStormStrength } from "./storm-strength";
 import { updatePrecipitation } from "./precipitation";
 import { updateRainSplashes } from "./rain-splashes";
-import { animateMinimap, createMinimap, placeMinimap, updateMinimap } from "./minimap";
+import { animateMinimap, layoutMinimap, placeMinimap, updateMinimap } from "./minimap";
 import { checkHeroArea } from "./area-changed";
 
 /** A remote player close enough to the hero to video chat with. */
@@ -58,17 +58,13 @@ export class SceneMain extends Phaser.Scene {
     this.socket = socket;
     this.ticket = ticket;
     this.lastUpdateTime = 0;
-    this.userSettings = DEFAULT_USER_SETTINGS;
+    this.userSettings = DEVICE_USER_SETTINGS;
     this.nearbyRemotePlayers = [];
   }
 
   create() {
     const scene = this;
 
-    //create minimap
-    if (!isMobile) {
-      scene.minimap = createMinimap(scene);
-    }
     createDaylight(scene);
 
     bindSceneSocket(scene);
@@ -111,8 +107,14 @@ export class SceneMain extends Phaser.Scene {
   }
   toggleMinimap(value: boolean) {
     // Before the map and hero load it is still unplaced at the top-left; layoutMinimap shows it then
-    if (this.map && this.hero) animateMinimap(this, value);
-    else this.minimap?.setVisible(false);
+    if (this.map && this.hero) {
+      /* Built on first show, so it needs placing and following first */
+      if (value && !this.minimap) {
+        /* Hidden again, so it grows out of its centre rather than popping in whole */
+        layoutMinimap(this, this.hero)?.setVisible(false);
+      }
+      animateMinimap(this, value);
+    } else this.minimap?.setVisible(false);
   }
   toggleCharLevels() {
     const scene = this;

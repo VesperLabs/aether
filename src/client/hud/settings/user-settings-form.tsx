@@ -91,16 +91,14 @@ export const UserSettingsForm = () => {
         </>
       )}
       <TextDivider>Interface</TextDivider>
-      {!isMobile && (
-        <Switch
-          spread
-          label="Minimap"
-          checked={!!showMinimap}
-          onChange={(e) => {
-            persistSetting("showMinimap", e.target.checked);
-          }}
-        />
-      )}
+      <Switch
+        spread
+        label="Minimap"
+        checked={!!showMinimap}
+        onChange={(e) => {
+          persistSetting("showMinimap", e.target.checked);
+        }}
+      />
       <Switch
         spread
         label="Character Levels"

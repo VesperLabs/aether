@@ -1,4 +1,5 @@
 import type { Dispatch, SetStateAction } from "react";
+import { localName } from "@/client/net/device-settings";
 import { DEFAULT_USER_SETTINGS } from "@/rules/world";
 import type { ChatMessage, PartyMessage } from "@/network";
 import type { SocketHandlers } from "./app-events";
@@ -42,7 +43,10 @@ export function createPartyHandlers({
     }
   };
 
-  const onUpdateUserSetting: SocketHandlers["updateUserSetting"] = ({ name, value }) => {
+  const onUpdateUserSetting: SocketHandlers["updateUserSetting"] = ({ name: saved, value }) => {
+    /* The other kind of device's copy of a split setting isn't this one's */
+    const name = localName(saved);
+    if (!name) return;
     setUserSettings((prev) => ({
       ...DEFAULT_USER_SETTINGS,
       ...prev,

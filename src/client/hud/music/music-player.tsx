@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useOpenDisc } from "@/client/hud/app/open-disc";
 import { Box, Flex, Slider, Text } from "@/ui";
 import { useAppContext } from "@/client/hud/app/context";
 import { useAudioToggle, useVolumeSetting } from "@/client/hud/settings/use-audio-settings";
@@ -99,7 +100,7 @@ export const MusicPlayer = () => {
   const toggleMusic = useAudioToggle("playMusic");
   const toggleSfx = useAudioToggle("playSfx");
   const [nowPlaying, setNowPlaying] = useState<NowPlaying | null>(null);
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useOpenDisc("music");
   const playMusic = !!userSettings?.playMusic;
   const playSfx = !!userSettings?.playSfx;
   const current = playMusic ? nowPlaying : null;

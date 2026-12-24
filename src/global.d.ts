@@ -101,6 +101,8 @@ interface Buff {
 
 type CharClass = "warrior" | "rogue" | "mage" | "cleric";
 
+type ControlScheme = "click" | "joystick";
+
 interface UserSettings {
   playMusic: boolean;
   /** 0 to 1 slider position, see `musicGain` */
@@ -108,7 +110,12 @@ interface UserSettings {
   playSfx: boolean;
   /** 0 to 1 slider position */
   sfxVolume: number;
-  showMinimap: boolean;
+  /* Kept once for desktop and once for mobile (`…OnMobile`), unset until chosen: see
+   * client/net/device-settings.ts */
+  showMinimap?: boolean;
+  showMinimapOnMobile?: boolean;
+  controlScheme?: ControlScheme;
+  controlSchemeOnMobile?: ControlScheme;
   videoChat: boolean;
   charLevels: boolean;
   screenShake: boolean;

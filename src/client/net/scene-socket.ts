@@ -1,5 +1,7 @@
 import { refreshHud } from "@/client/hud-refresh";
-import { DEFAULT_USER_SETTINGS, type UserSettings } from "@/rules/world";
+import { forThisDevice, localName } from "./device-settings";
+import { setControlScheme } from "@/client/input/control-scheme";
+import type { UserSettings } from "@/rules/world";
 import {
   decodeRoomPoses,
   decodeTickVitals,
@@ -129,7 +131,8 @@ export function bindSceneSocket(scene: SceneMain) {
       hour,
     } = args ?? {};
     if (args && Object.prototype.hasOwnProperty.call(args, "userSettings")) {
-      scene.userSettings = { ...DEFAULT_USER_SETTINGS, ...args.userSettings };
+      scene.userSettings = forThisDevice(args.userSettings);
+      setControlScheme(scene.userSettings.controlScheme);
     }
     if (isLogin) {
       stopObserverTour(scene);
@@ -350,12 +353,14 @@ export function bindSceneSocket(scene: SceneMain) {
   socket.on("remove", (socketId) => removePlayer(scene, socketId));
 
   socket.on("updateUserSetting", (setting) => {
-    const name = setting.name as keyof UserSettings;
+    const name = localName(setting.name) as keyof UserSettings | undefined;
+    if (!name) return;
     const value = setting.value as never;
     scene.userSettings[name] = value;
     if (name === "musicVolume") {
       scene.setMusicVolume(value);
     }
+    if (name === "controlScheme") setControlScheme(value);
     if (name === "showMinimap") {
       scene.toggleMinimap(value);
     }

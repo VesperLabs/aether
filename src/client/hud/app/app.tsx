@@ -26,7 +26,7 @@ import { PadNavBadge } from "./pad-nav-badge";
 import { PadItemMenu } from "@/client/hud/inventory/pad-item-menu";
 import { PadKeyboard } from "@/client/hud/pad-keyboard/pad-keyboard";
 import type { Theme } from "theme-ui";
-import { DEFAULT_USER_SETTINGS } from "@/rules/world";
+import { DEVICE_USER_SETTINGS } from "@/client/net/device-settings";
 import { VideoFrame } from "@/client/hud/video/video-frame";
 import { MenuModals } from "./menu-modals";
 import type Phaser from "phaser";
@@ -103,7 +103,7 @@ export function App({ socket, peer, debug, game, hasTicket }: AppProps) {
   const [error, setError] = useState<ErrorModal | null>(null);
   const [cooldowns, setCooldowns] = useState<Record<string, Cooldown>>({});
   const [homeModal, setHomeModal] = useState<KeeperView | null>(null);
-  const [userSettings, setUserSettings] = useState<UserSettings>(() => DEFAULT_USER_SETTINGS);
+  const [userSettings, setUserSettings] = useState<UserSettings>(() => DEVICE_USER_SETTINGS);
   const [cheats, setCheats] = useState(false);
   const [localVideoChatStream, setLocalVideoChatStream] = useState<MediaStream | null>(null);
   const [remoteVideoStreams, setRemoteVideoStreams] = useState<Record<string, MediaStream>>({});
@@ -152,7 +152,7 @@ export function App({ socket, peer, debug, game, hasTicket }: AppProps) {
   const onDisconnect = () => {
     setIsConnected(false);
     setIsLoggedIn(false);
-    setUserSettings(DEFAULT_USER_SETTINGS);
+    setUserSettings(DEVICE_USER_SETTINGS);
     setLocalVideoChatStream(null);
     setRemoteVideoStreams({});
     setTabSettings(false);
