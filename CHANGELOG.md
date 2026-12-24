@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.114.0](https://github.com/VesperLabs/aether/compare/v0.113.0...v0.114.0) (2026-12-24)
+
+
+### Features
+
+* per-device settings, steer arrow, and mobile minimap ([#551](https://github.com/VesperLabs/aether/issues/551)) ([1e5467b](https://github.com/VesperLabs/aether/commit/1e5467b61c93b50d1c97c031d58bdd665ebe94e2))
+
 ## [0.113.0](https://github.com/VesperLabs/aether/compare/v0.112.0...v0.113.0) (2026-12-23)
 
 
