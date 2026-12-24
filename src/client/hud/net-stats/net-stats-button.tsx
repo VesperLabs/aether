@@ -5,6 +5,7 @@ import { useAppContext } from "@/client/hud/app/context";
 import { readNetStats, type NetStats } from "@/client/net/net-stats";
 import { msToHours } from "@/rules/stats";
 import { DiscButton, PANE_PILL } from "@/client/hud/app/pane-disc";
+import { useOpenDisc } from "@/client/hud/app/open-disc";
 import { useFrameStats } from "./use-frame-stats";
 
 /** Snapshots come every tick; a gap this many ticks long is a visible hitch. */
@@ -178,7 +179,15 @@ const Row = ({ label, value, warn }: { label: string; value: string; warn?: bool
 
 const ms = (value: number) => `${Math.round(value)} ms`;
 
-const NetStatsPanel = ({ stats, verdict }: { stats: NetStats; verdict: Verdict }) => {
+const NetStatsPanel = ({
+  stats,
+  verdict,
+  isBeside,
+}: {
+  stats: NetStats;
+  verdict: Verdict;
+  isBeside: boolean;
+}) => {
   const { isConnected } = useAppContext();
   const { server } = stats;
   const frames = useFrameStats();
@@ -188,8 +197,9 @@ const NetStatsPanel = ({ stats, verdict }: { stats: NetStats; verdict: Verdict }
     <Flex
       sx={{
         position: "absolute",
-        top: "calc(100% + 6px)",
-        right: 0,
+        /* Under the disc in a row of discs; left of it in a column, clear of the discs below */
+        top: isBeside ? 0 : "calc(100% + 6px)",
+        right: isBeside ? "calc(100% + 6px)" : 0,
         width: 210,
         flexDirection: "column",
         gap: "6px",
@@ -279,10 +289,10 @@ const NetStatsPanel = ({ stats, verdict }: { stats: NetStats; verdict: Verdict }
   );
 };
 
-/** Wifi icon right of the music disc; click for snapshot gaps, round trips, server tick health and client fps. */
-export const NetStatsButton = () => {
+/** Wifi icon right of the music disc; click for a panel (beside it when `isBeside`, the bar being a column) of snapshot gaps, round trips, server tick health and client fps. */
+export const NetStatsButton = ({ isBeside = false }: { isBeside?: boolean }) => {
   const { isConnected } = useAppContext();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useOpenDisc("netStats");
   const stats = useNetStats(open ? 250 : 1000);
   const verdict = judge(stats);
   return (
@@ -292,7 +302,7 @@ export const NetStatsButton = () => {
           <SignalIcon verdict={verdict} isConnected={isConnected} />
         </DiscButton>
       </Box>
-      {open && <NetStatsPanel stats={stats} verdict={verdict} />}
+      {open && <NetStatsPanel stats={stats} verdict={verdict} isBeside={isBeside} />}
     </Box>
   );
 };

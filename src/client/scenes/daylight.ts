@@ -123,6 +123,18 @@ function vignetteScale(view: Phaser.Geom.Rectangle) {
   return (2 * 0.6 * halfDiagonal) / VIGNETTE_DARK / VIGNETTE_TEXTURE_SIZE;
 }
 
+/** Forgets a removed minimap's tint. */
+export function removeMinimapDaylight() {
+  if (daylight) daylight.minimapColors = undefined;
+}
+
+/** Gives a minimap made after the daylight its own night tint, and keeps the light map off it. */
+export function addMinimapDaylight(minimap: Phaser.Cameras.Scene2D.Camera) {
+  if (!daylight) return;
+  minimap.ignore(daylight.lightMap);
+  daylight.minimapColors = minimap.filters.external.addColorMatrix();
+}
+
 /**
  * The sky's light over the world: a light map multiplied in to dim it (with lights cutting through),
  * and a camera filter for how rich its colors are. Not drawn on the minimap.
@@ -136,13 +148,12 @@ export function createDaylight(scene: SceneMain) {
     .setOrigin(0, 0)
     .setDepth(DAYLIGHT_DEPTH)
     .setBlendMode(doubled ?? Phaser.BlendModes.MULTIPLY);
-  scene.minimap?.ignore(lightMap);
   daylight = {
     lightMap,
     isDoubled: doubled !== undefined,
     colors: scene.cameras.main.filters.external.addColorMatrix(),
-    minimapColors: scene.minimap?.filters.external.addColorMatrix(),
   };
+  if (scene.minimap) addMinimapDaylight(scene.minimap);
   /* Drawn once the camera has followed the hero for the frame, so it never trails the view */
   const camera = scene.cameras.main;
   const onFollow = () => {

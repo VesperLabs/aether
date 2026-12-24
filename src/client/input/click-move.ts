@@ -38,6 +38,8 @@ let clickId = 0;
 /* Where the goal was when last pathed */
 let goalPoint: Point | undefined;
 let isPointerHeld = false;
+/* A press that landed on a thing: the joystick leaves it alone (see joystick-object.ts) */
+let isPickPressed = false;
 /* The world point under the cursor, re-read every frame while held: the camera moves with the hero */
 let screenToWorld: (client: Point) => Point | undefined = () => undefined;
 /* Where the pointer is on the page, tracked on the window: held, it can leave the canvas (over the
@@ -69,9 +71,9 @@ function setGoal(next: ClickGoal) {
 }
 
 /**
- * Point and click (the "click" control scheme): a left click or a tap on the canvas walks the hero
- * to that spot, and holding it down follows the pointer. A click on a thing goes to it, as `pick`
- * says. Movement keys or a stick take over at once.
+ * Point and click: a click or tap on a thing goes to it, as `pick` says, in either control scheme.
+ * With the "click" scheme a click on the ground also walks there, and holding it down follows the
+ * pointer. Movement keys or a stick take over at once.
  */
 export function addClickMoveListeners(
   canvas: HTMLElement,
@@ -83,12 +85,16 @@ export function addClickMoveListeners(
   window.addEventListener(
     "pointerdown",
     (event) => {
-      if (getControlScheme() !== "click" || !event.isPrimary || event.button !== 0) return;
+      if (!event.isPrimary || event.button !== 0) return;
       if (!(event.target instanceof Node) || !canvas.contains(event.target)) return;
       lastClient = { x: event.clientX, y: event.clientY };
       const point = toWorld(lastClient);
       if (!point) return;
       const picked = pick(point);
+      /* The scheme only changes how you walk: with the joystick, the ground isn't walked to, but a
+       * thing is still gone to and acted on. A drag of the stick then takes over (hero-movement.ts) */
+      isPickPressed = !!picked;
+      if (!picked && getControlScheme() !== "click") return;
       /* Held on the ground it follows the pointer; on a thing it stays on that thing */
       isPointerHeld = !picked;
       setGoal(picked ?? groundGoal(point));
@@ -105,18 +111,28 @@ export function addClickMoveListeners(
   window.addEventListener(
     "pointerup",
     (event) => {
-      if (event.isPrimary) isPointerHeld = false;
+      if (!event.isPrimary) return;
+      isPointerHeld = false;
+      isPickPressed = false;
     },
     true,
   );
   window.addEventListener("pointercancel", (event) => {
-    if (event.isPrimary) isPointerHeld = false;
+    if (!event.isPrimary) return;
+    isPointerHeld = false;
+    isPickPressed = false;
   });
   window.addEventListener("blur", () => {
     isPointerHeld = false;
+    isPickPressed = false;
   });
   /* Through a door, where you were going was in the last room */
   window.addEventListener(ROOM_CHANGED_EVENT, clearClickMove);
+}
+
+/** Whether the press now held down landed on a thing, so it goes there rather than steering a stick. */
+export function isPickPress() {
+  return isPickPressed;
 }
 
 /** Drops the click goal, as when the player steers another way. */

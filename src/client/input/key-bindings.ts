@@ -46,7 +46,6 @@ export const ACTION_GROUPS = [
       { id: "social", label: "Social" },
       { id: "profile", label: "Profile" },
       { id: "pets", label: "Pets" },
-      { id: "minimap", label: "Minimap" },
     ],
   },
 ] as const;
@@ -89,7 +88,6 @@ const DEFAULT_KEYBOARD: KeyboardBindings = {
   social: ["Z", null],
   profile: ["G", null],
   pets: ["P", null],
-  minimap: ["M", null],
 };
 
 /* Standard mapping: 0 A, 1 B, 2 X, 3 Y, 4 LB, 5 RB, 6 LT, 7 RT, 8 Back, 9 Start, 12-15 D-pad. */
@@ -132,7 +130,6 @@ const DEFAULT_GAMEPAD: GamepadBindings = {
   social: null,
   profile: null,
   pets: null,
-  minimap: null,
 };
 
 const sameBind = (a: ButtonBind | null, b: ButtonBind) =>

@@ -5,6 +5,11 @@
 import Phaser from "phaser";
 import { getHeroCoordsRelativeToWindow } from "@/client/scenes/camera-zoom";
 import type { Joystick, JoystickSettings } from "./joystick-types";
+import type { SceneMain } from "@/client/scenes/main-scene";
+import { showSteerArrow } from "@/client/views/steer-arrow";
+import { isPickPress } from "./click-move";
+
+const mainSceneOf = (scene: Phaser.Scene) => scene.scene.manager.getScene("SceneMain") as SceneMain;
 import { getControlScheme } from "./control-scheme";
 
 /** Phaser's legacy class builder, which Phaser 4's types leave out. */
@@ -131,7 +136,9 @@ export const JoystickClass = new PhaserClass<
     /* With point and click, a left click or a first finger walks to the spot instead (see
      * click-move.ts); the second finger's aiming stick stays */
     if (this.device <= 1 && getControlScheme() === "click") return;
-    // Desktop
+    /* A click or first finger on a thing goes to it (see click-move.ts), so the stick stays put */
+    if (this.device <= 1 && isPickPress()) return;
+    // Desktop: the stick sits on the hero (see preUpdate), shown only as an arrow at its feet
     if (this.device === 0) {
       if (pointer?.button === 0) this.setActive(true);
       return;
@@ -163,6 +170,7 @@ export const JoystickClass = new PhaserClass<
         this.layer.setVisible(false);
         this.setActive(false);
         this.cursors = new Phaser.Math.Vector2(0, 0);
+        showSteerArrow(mainSceneOf(this.scene), undefined);
       }
       return;
     }
@@ -185,6 +193,12 @@ export const JoystickClass = new PhaserClass<
    * @param {number} delta - The delta time, in ms, elapsed since the last frame.
    */
   preUpdate: function (this: Joystick) {
+    /* No hero while the login screen observes the world: nothing to steer, so nothing shown */
+    if (!mainSceneOf(this.scene)?.hero) {
+      this.layer.setVisible(false);
+      this.cursors = new Phaser.Math.Vector2(0, 0);
+      return;
+    }
     // for desktop hero is always the center
     if (this.device === 0) {
       const { x, y } = getHeroCoordsRelativeToWindow(this.scene);
@@ -225,6 +239,9 @@ export const JoystickClass = new PhaserClass<
 
     // Update cursors.
     this.cursors = new Phaser.Math.Vector2(deltaX, deltaY);
+    if (this.device === 0) {
+      showSteerArrow(mainSceneOf(this.scene), deltaX || deltaY ? angle : undefined);
+    }
 
     var index = 0;
     this.layer.each(function (this: Joystick, child: Phaser.GameObjects.GameObject) {

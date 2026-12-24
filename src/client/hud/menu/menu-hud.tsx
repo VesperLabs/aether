@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Box, Flex, Grid, Tooltip, isMobile } from "@/ui";
+import { Box, Flex, Grid, Tooltip } from "@/ui";
 import { useAppContext, type HudCharacter } from "@/client/hud/app/context";
 import { streamHasUsableVideo } from "@/client/hud/video/video-support";
 import { useNpcPlates } from "./use-npc-plates";
@@ -142,8 +142,8 @@ export const MenuHud = () => {
       }}
     >
       <Tooltip id="hud" />
-      {/* The target's frame beside yours, or under it on a narrow phone screen */}
-      <Flex sx={{ gap: 3, flexDirection: isMobile ? "column" : "row", alignItems: "flex-start" }}>
+      {/* The target's frame beside yours */}
+      <Flex sx={{ gap: 3, alignItems: "flex-start" }}>
         {/* Your own frame selects you, as any plate does: for a heal or a buff later */}
         <TargetablePlate id={String(hero?.id)} isSelected={!!hero && hero.id === targetId} hasMenu>
           <PlayerHud

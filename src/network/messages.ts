@@ -5,6 +5,7 @@ import type { RoomStatuses } from "./sync/statuses";
 import type { EffectWire } from "./sync/effects";
 import type { Box, Shape } from "@/rules/movement";
 import type { Party, PartyUpdatePayload } from "@/rules/party";
+import type { ControlScheme } from "@/rules/world";
 
 /*
  * Everything the server sends to clients.
@@ -90,7 +91,12 @@ interface UserSettingsMessage {
   playSfx: boolean;
   /** 0 to 1 slider position */
   sfxVolume: number;
-  showMinimap: boolean;
+  /* Kept once for desktop and once for mobile (`…OnMobile`), unset until chosen: see
+   * client/net/device-settings.ts */
+  showMinimap?: boolean;
+  showMinimapOnMobile?: boolean;
+  controlScheme?: ControlScheme;
+  controlSchemeOnMobile?: ControlScheme;
   videoChat: boolean;
   charLevels: boolean;
   screenShake: boolean;

@@ -17,7 +17,7 @@ export type { Timers } from "./timers";
 export { addRoom, createRoom, createWorld } from "./world";
 export type { RoomData, World } from "./world";
 export { DEFAULT_USER_SETTINGS } from "./user-settings";
-export type { UserSettings } from "./user-settings";
+export type { ControlScheme, UserSettings } from "./user-settings";
 export { createRng, seedFromString } from "./rng";
 export type { Rng } from "./rng";
 export { createSpatialHash } from "./spatial-hash";

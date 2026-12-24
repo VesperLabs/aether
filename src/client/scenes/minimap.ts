@@ -1,13 +1,16 @@
 import Phaser from "phaser";
+
 import {
   MINI_MAP_CLOSE_MS,
   MINI_MAP_MARGIN,
+  getMiniMapRight,
   MINI_MAP_OPEN_MS,
   MINI_MAP_OPEN_VAR,
   getMiniMapSize,
 } from "@/client/views/minimap-size";
 import type { Player } from "@/client/views/player";
 import { getNpcs, getPlayers } from "./scene-entities";
+import { addMinimapDaylight, removeMinimapDaylight } from "./daylight";
 import type { SceneMain } from "./main-scene";
 
 const MASK_KEY = "minimap-mask";
@@ -76,7 +79,29 @@ function placeDot(scene: SceneMain, index: number, x: number, y: number, color: 
     .setVisible(true);
 }
 
-export function createMinimap(scene: SceneMain) {
+/**
+ * Builds the minimap the first time it's shown, so a screen that keeps it off (phones, by default)
+ * never draws or updates a second camera.
+ */
+function ensureMinimap(scene: SceneMain) {
+  if (!scene.minimap) {
+    scene.minimap = createMinimap(scene);
+    addMinimapDaylight(scene.minimap);
+  }
+  return scene.minimap;
+}
+
+/** Takes the minimap away entirely, so while it's off nothing of it is drawn or updated. */
+function removeMinimap(scene: SceneMain) {
+  if (!scene.minimap) return;
+  removeMinimapDaylight();
+  scene.cameras.remove(scene.minimap);
+  scene.minimap = undefined;
+  dots?.destroy();
+  dots = undefined;
+}
+
+function createMinimap(scene: SceneMain) {
   // Hidden until layoutMinimap places it, or it flashes top-left while loading
   const size = getMiniMapSize();
   const minimap = scene.cameras.add(0, 0, size, size).setVisible(false);
@@ -112,18 +137,23 @@ export function placeMinimap(scene: SceneMain) {
     minimap.setSize(size, size);
     maskTo(scene, minimap, size);
   }
-  minimap.setPosition(Math.round(scene.scale.width - size - MINI_MAP_MARGIN), MINI_MAP_MARGIN);
+  minimap.setPosition(Math.round(scene.scale.width - size - getMiniMapRight()), MINI_MAP_MARGIN);
 }
 
 export function layoutMinimap(scene: SceneMain, hero: Player) {
-  const { minimap } = scene;
-  if (!minimap || !scene.map) return;
-  minimap.setVisible(scene.userSettings?.showMinimap);
+  if (!scene.map) return undefined;
+  if (!scene.userSettings?.showMinimap) {
+    removeMinimap(scene);
+    return undefined;
+  }
+  const minimap = ensureMinimap(scene);
+  minimap.setVisible(!!scene.userSettings?.showMinimap);
   publishOpenness(scene.userSettings?.showMinimap ? 1 : 0);
   placeMinimap(scene);
   minimap.setBounds(0, 0, scene.map.widthInPixels, scene.map.heightInPixels);
   minimap.setZoom(ZOOM);
   minimap.startFollow(hero, true, 0.5, 0.5, 0, 0);
+  return minimap;
 }
 
 /** How open the minimap is, 0 to 1. Kept across tweens, so a quick re-toggle turns back smoothly. */
@@ -155,8 +185,8 @@ function applyOpenness(scene: SceneMain, minimap: Phaser.Cameras.Scene2D.Camera)
 
 /** Grows the minimap out of its centre, or shrinks it away. */
 export function animateMinimap(scene: SceneMain, show: boolean) {
-  const { minimap } = scene;
-  if (!minimap) return;
+  if (!show && !scene.minimap) return;
+  const minimap = ensureMinimap(scene);
   scene.tweens.killTweensOf(openness);
   if (show) {
     /* Closed before it shows, or the first frame is the whole minimap */
@@ -173,10 +203,10 @@ export function animateMinimap(scene: SceneMain, show: boolean) {
     ease: "Sine.easeInOut",
     onUpdate: () => applyOpenness(scene, minimap),
     onComplete: () => {
-      if (!show) minimap.setVisible(false);
       /* Back to full size, so a later layout or reveal starts from a whole minimap */
       openness.value = 1;
-      applyOpenness(scene, minimap);
+      if (show) applyOpenness(scene, minimap);
+      else removeMinimap(scene);
       publishOpenness(show ? 1 : 0);
     },
   });

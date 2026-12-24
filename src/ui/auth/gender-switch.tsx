@@ -3,10 +3,15 @@ import { FORM_ROW_HEIGHT } from "./remember-row";
 
 export type Gender = "male" | "female";
 
-const OPTIONS: { gender: Gender; symbol: string }[] = [
-  { gender: "male", symbol: "♂" },
-  { gender: "female", symbol: "♀" },
+/* Drawn as lines rather than typed as ♂ and ♀, which most fonts lack: the fallback font's baseline
+ * dropped them to the bottom of the button. A ring, and an arrow up-right or a cross below. */
+const OPTIONS: { gender: Gender; ring: { cx: number; cy: number }; r: number; mark: string }[] = [
+  { gender: "male", ring: { cx: 5, cy: 7 }, r: 3.25, mark: "M7.5 4.5 11 1M7.5 1H11V4.5" },
+  { gender: "female", ring: { cx: 6, cy: 3.75 }, r: 3, mark: "M6 6.75V11.25M3.25 9.25H8.75" },
 ];
+
+/** How big the symbol shows, px. */
+const SYMBOL_SIZE = 12;
 
 /** A small two-way pick, compact enough to sit beside an input. */
 const GenderSwitch = ({
@@ -37,13 +42,28 @@ const GenderSwitch = ({
             borderRadius: 4,
             cursor: "pointer",
             color: "inherit",
-            fontSize: 1,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
             bg: isSelected ? "shadow.20" : "transparent",
             opacity: isSelected ? 1 : 0.4,
             "&:hover": { opacity: isSelected ? 1 : 0.7 },
           }}
         >
-          {option.symbol}
+          <svg
+            viewBox="0 0 12 12"
+            width={SYMBOL_SIZE}
+            height={SYMBOL_SIZE}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={1.5}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            style={{ display: "block" }}
+          >
+            <circle {...option.ring} r={option.r} />
+            <path d={option.mark} />
+          </svg>
         </Box>
       );
     })}

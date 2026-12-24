@@ -1,5 +1,6 @@
 import React from "react";
-import { DEFAULT_USER_SETTINGS, type UserSettings } from "@/rules/world";
+import { forThisDevice } from "@/client/net/device-settings";
+import type { UserSettings } from "@/rules/world";
 import type { ChatMessage, ServerToClientEvents } from "@/network";
 import type { HudCharacter } from "./context";
 
@@ -55,10 +56,7 @@ export function createHeroSyncHandlers({
       setMessages([]);
       setIsLoggedIn(true);
       setCheats(!!payload?.cheats);
-      setUserSettings({
-        ...DEFAULT_USER_SETTINGS,
-        ...payload?.userSettings,
-      });
+      setUserSettings(forThisDevice(payload?.userSettings));
     }
   };
 
