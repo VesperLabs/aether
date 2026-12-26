@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.114.2](https://github.com/VesperLabs/aether/compare/v0.114.1...v0.114.2) (2026-12-26)
+
+
+### Bug Fixes
+
+* party adventurers follow the party leader, never a player who left ([#555](https://github.com/VesperLabs/aether/issues/555)) ([6855864](https://github.com/VesperLabs/aether/commit/6855864c047376302dc683961f8b37a3d954f30f))
+
 ## [0.114.1](https://github.com/VesperLabs/aether/compare/v0.114.0...v0.114.1) (2026-12-26)
 
 
