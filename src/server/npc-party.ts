@@ -10,7 +10,7 @@ import { members } from "./npc-party-members";
 /*
  * Adventurers that `party` join a player's party when invited, as another player would: a member
  * like any other, allied with the party, helping in its fights, its kills shared with it. It goes
- * along with whoever invited it, hunting and looting nearby, never roaming off; it sees keepers only while that player stands still.
+ * along with the party's leader, hunting and looting nearby, never roaming off; it sees keepers only while that player stands still.
  * When it leaves the party (the party ends, or its player goes), it goes back to adventuring,
  * whole: nothing about it is lost.
  */
@@ -48,7 +48,7 @@ function joinParty(npc: Npc, player: Player, actor: Actor) {
   if (!canJoinParty(npc)) return false;
   if (!joinPartyAsNpc(npc.world, player.socketId, actor, npc)) return false;
   goingHome.delete(npc);
-  members.set(npc, { behaviors: npc.behaviors, withId: player.socketId });
+  members.set(npc, { behaviors: npc.behaviors });
   /*
    * Its travels keep only their door-walking: it follows its party through doors (`senseDoor`). It
    * picks no fights of its own: only foes that hit it, or that its party is fighting (`owned-npcs`).

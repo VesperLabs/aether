@@ -5,6 +5,7 @@ import { doorArrival } from "@/rules/movement";
 import { moveCharacterToRoom } from "../actions";
 import { huntNearest } from "../npc-hunt";
 import { getSenses } from "../npc-opt-in";
+import { partyLeadOf } from "../npc-party";
 import { once, startTestServer, type TestServer } from "./test-server";
 
 /** Adventurers: ordinary actors whose `behaviors` make them act their own way, on the same brain as mobs. */
@@ -264,6 +265,42 @@ describe("adventurers in a party", () => {
     expect(adventurer.behaviors.fight.starts).toBe("whenHit");
     await server.run(socket, 3000);
     expect(adventurer.threatTargetId()).toBeFalsy();
+    socket.disconnect();
+  });
+
+  it("follows its party's leader, never one who left it", async () => {
+    const { socket, player, adventurer } = await partyWithAdventurer();
+    const friend = await server.login();
+    const invite = once(friend.socket, "partyInvite");
+    socket.emit("inviteToParty", friend.player.socketId);
+    const [{ partyId }] = await invite;
+    friend.socket.emit("partyAccept", partyId);
+    await server.until(friend.socket, () => friend.player.partyId === partyId, { maxMs: 5000 });
+    expect(partyLeadOf(adventurer)).toBe(player);
+    socket.emit("partyLeave");
+    await server.until(socket, () => !player.partyId, { maxMs: 5000 });
+    expect(adventurer.partyId).toBe(partyId);
+    expect(partyLeadOf(adventurer)).toBe(friend.player);
+    /* Leadership skipped the adventurer, though it joined first */
+    const party = server.world.partyState.parties.find((p: Anything) => p.id === partyId);
+    expect(party.members.find((m: Anything) => m.isLeader)?.id).toBe(friend.player.id);
+    socket.disconnect();
+    friend.socket.disconnect();
+  });
+
+  it("no party is adventurers alone: once its last player leaves, they all go", async () => {
+    const { socket, player, adventurer } = await partyWithAdventurer();
+    const other = await spawn(socket, "adventurer");
+    other.x = player.x;
+    other.y = player.y;
+    socket.emit("inviteToParty", other.id);
+    await server.until(socket, () => other.partyId === player.partyId, { maxMs: 5000 });
+    socket.emit("partyLeave");
+    await server.until(socket, () => !player.partyId, { maxMs: 5000 });
+    await server.run(socket, 500);
+    expect(adventurer.partyId).toBeFalsy();
+    expect(other.partyId).toBeFalsy();
+    expect(partyLeadOf(adventurer)).toBeUndefined();
     socket.disconnect();
   });
 });

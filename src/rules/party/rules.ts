@@ -8,6 +8,8 @@ interface PartyMember {
   id: string;
   isLeader: boolean;
   roomName: string;
+  /** An adventurer (an NPC) in the party: it never leads, and can't keep a party going alone. */
+  isAdventurer?: boolean;
 }
 
 interface PartyInvitee {
@@ -34,6 +36,7 @@ export interface PartyPlayer {
   userName?: string;
   partyId?: string | null;
   roomName: string;
+  isAdventurer?: boolean;
 }
 
 export interface PartyUpdatePayload {
@@ -99,10 +102,12 @@ function withoutParty(state: PartyState, partyId: string): PartyState {
   return { parties: state.parties.filter((p) => p.id !== partyId) };
 }
 
-function addMember(party: Party, id: string, isLeader: boolean, roomName: string): Party {
+function addMember(party: Party, id: string, isLeader: boolean, joiner: PartyPlayer): Party {
+  const { roomName, isAdventurer } = joiner;
+  const member: PartyMember = { id, isLeader, roomName, ...(isAdventurer && { isAdventurer }) };
   const members = party.members.some((m) => m.id === id)
     ? party.members
-    : [...party.members, { id, isLeader, roomName }];
+    : [...party.members, member];
   return { ...party, members, invitees: party.invitees.filter((i) => i.id !== id) };
 }
 
@@ -116,7 +121,7 @@ function createParty(
   let next: PartyState = { parties: [...state.parties, party] };
   const effects: PartyEffect[] = [];
   if (leader && !leader.partyId) {
-    party = addMember(party, leader.id, true, leader.roomName);
+    party = addMember(party, leader.id, true, leader);
     next = replaceParty(next, party);
     effects.push(
       { type: "setPartyId", playerId: leader.id, partyId },
@@ -215,7 +220,7 @@ export function acceptPartyInvite(
     };
   }
   if (player.partyId) return { state, effects: [] };
-  const joined = addMember(party, playerId, false, player.roomName);
+  const joined = addMember(party, playerId, false, player);
   return {
     state: replaceParty(state, joined),
     effects: [
@@ -249,13 +254,17 @@ export function leaveParty(
   if (party) {
     const wasLeader = party.members.find((m) => m.id === playerId)?.isLeader;
     let members = party.members.filter((m) => m.id !== playerId);
-    if (wasLeader && members.length > 0) {
-      members = members.map((m, i) => (i === 0 ? { ...m, isLeader: true } : m));
+    /* Leadership passes to the next player, never an adventurer */
+    const heir = members.find((m) => !m.isAdventurer);
+    if (wasLeader && heir) {
+      members = members.map((m) => (m === heir ? { ...m, isLeader: true } : m));
     }
     const invitees = party.invitees.filter((i) => i.inviterId !== playerId);
     const remaining: Party = { ...party, members, invitees };
     /* A lone member with no invites out has nobody to party with, so the party ends */
-    const isDisbanded = members.length === 0 || (members.length === 1 && invitees.length === 0);
+    /* Nor do adventurers alone: with no player left, it ends */
+    const isDisbanded =
+      !heir || members.length === 0 || (members.length === 1 && invitees.length === 0);
     next = isDisbanded ? withoutParty(state, party.id) : replaceParty(state, remaining);
     effects.push(
       { type: "leaveRoom", socketId: playerId, room: party.socketRoom },
