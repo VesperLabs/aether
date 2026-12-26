@@ -1,11 +1,11 @@
 // @vitest-environment node
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { DEFAULT_SUMMON_EVERY } from "@/content";
 import { spawnNpc } from "../game-world";
 import { makeOwned } from "../owned-npcs";
 import { startTestServer, type TestServer } from "./test-server";
 
-/** Bosses with a `summon` behavior call in helpers while they fight. */
+/** Bosses with a `summon` behavior call in helpers while they fight. Fights run long in game time, so they get room on slow CI. */
 let server: TestServer;
 
 type Anything = any;
@@ -15,6 +15,19 @@ beforeAll(async () => {
 }, 60000);
 
 afterAll(() => server?.close());
+
+/* Each test's sockets, bosses and summons go with it, so later tests don't tick a growing world */
+const sockets: Anything[] = [];
+const spawned = new Set<string>();
+afterEach(() => {
+  for (const socket of sockets.splice(0)) socket.disconnect();
+  for (const npc of Object.values<Anything>(server.world.npcs)) {
+    if (!spawned.has(npc.id) && !spawned.has(npc.state.summonedBy)) continue;
+    delete server.world.npcs[npc.id];
+    server.world.netIds.release(npc.id);
+  }
+  spawned.clear();
+});
 
 const summonsOf = (boss: Anything) =>
   Object.values<Anything>(server.world.npcs).filter((npc) => npc.state.summonedBy === boss.id);
@@ -26,6 +39,8 @@ async function bossFight() {
   player.calculateStats(true);
   const room = server.world.rooms[player.roomName];
   const boss = spawnNpc(server.world, room, { name: "hogan", x: player.x + 40, y: player.y })!;
+  sockets.push(socket);
+  spawned.add(boss.id);
   return { socket, player, boss };
 }
 
@@ -53,7 +68,7 @@ describe("boss summons", () => {
       expect(spider.state.noWorldDrops).toBe(true);
     }
     expect(summonsFought).toBe(true);
-  });
+  }, 20_000);
 
   it("are gone once their boss dies, never respawning", async () => {
     const { socket, player, boss } = await bossFight();
@@ -63,25 +78,28 @@ describe("boss summons", () => {
     /* Past the summons' corpse time, before the boss respawns */
     await server.run(socket, 5_000);
     expect(summonsOf(boss)).toHaveLength(0);
-  });
+  }, 20_000);
 
   it("never come from a pet, and a boss once caught loses its brood", async () => {
     const { socket, player, boss } = await bossFight();
     await fight(socket, player, boss, DEFAULT_SUMMON_EVERY * 2);
     expect(summonsOf(boss).length).toBeGreaterThan(0);
-    const { player: owner } = await server.login("warrior");
+    const { socket: ownerSocket, player: owner } = await server.login("warrior");
+    sockets.push(ownerSocket);
     makeOwned(boss, owner);
     await server.run(socket, 200);
     expect(summonsOf(boss)).toHaveLength(0);
     boss.addThreat(player.socketId, 100);
-    await server.run(socket, DEFAULT_SUMMON_EVERY * 3);
+    /* Past its next summon, had it still called them */
+    await server.run(socket, DEFAULT_SUMMON_EVERY * 1.5);
     expect(summonsOf(boss)).toHaveLength(0);
-  });
+  }, 20_000);
 
   it("gives bosses several times a plain mob's hp", () => {
     const room = Object.values(server.world.rooms)[0] as Anything;
     const boss = spawnNpc(server.world, room, { name: "earthElemental", x: 100, y: 100 })!;
     const mob = spawnNpc(server.world, room, { name: "wraith", x: 100, y: 100 })!;
+    spawned.add(boss.id).add(mob.id);
     /* Both level 16 */
     expect(boss.stats.maxHp).toBeGreaterThanOrEqual(mob.stats.maxHp * 4);
   });
