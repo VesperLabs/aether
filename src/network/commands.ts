@@ -51,8 +51,6 @@ export const commands = {
   ticketLogin: z.object({ ticket: z.string() }),
   /** Watch a room without a character, from behind the login screen. */
   observe: z.object({ roomName: z.string() }),
-  /** Back from a hidden tab: send the hero's room whole again, to draw from instead of replaying what was missed. */
-  resyncRoom: z.unknown(),
   /** The payload is an acknowledgement callback, which the server calls right away. */
   latency: z.custom<(health: ServerHealthMessage) => void>((value) => typeof value === "function"),
 

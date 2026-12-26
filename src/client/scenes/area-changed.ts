@@ -8,17 +8,10 @@ let areas: MapAreas | undefined;
 /** The area the hero was last in, so walking around inside it stays quiet. */
 let lastTitle: string | undefined;
 
-/** The room whose zones are loaded. */
-let loadedRoom: string | undefined;
-
-/**
- * A map loaded: read its zones and their mobs, and announce wherever the hero turns up. The same
- * room built again (a resync on coming back to the tab) stays quiet unless the hero moved area.
- */
+/** A new map loaded: read its zones and their mobs, and announce wherever the hero turns up. */
 export function loadAreaZones(roomName: string, map: TiledMapJson) {
   areas = readMapAreas(roomName, map);
-  if (roomName !== loadedRoom) lastTitle = undefined;
-  loadedRoom = roomName;
+  lastTitle = undefined;
 }
 
 /** Announces the hero's area when it isn't the one they were in. Cheap enough for every frame. */

@@ -2,7 +2,6 @@ import { getNpc } from "@/client/scenes/scene-entities";
 import type { SceneMain } from "@/client/scenes/main-scene";
 import { playLeaveDissolve, playSpawnDissolve } from "@/client/views/dissolve";
 import type { RoomPoses, ServerToClientEvents } from "@/network";
-import { pausableSocket } from "./tab-resync";
 
 type RespawnNpc = Parameters<ServerToClientEvents["respawnNpc"]>[0];
 
@@ -61,7 +60,7 @@ export function settleNpcLives(scene: SceneMain, { t, n }: RoomPoses) {
 
 /** NPCs coming and going: respawning, warping to their owner, and leaving for a while. */
 export function bindNpcSocket(scene: SceneMain) {
-  const socket = pausableSocket(scene.socket);
+  const { socket } = scene;
 
   socket.on("respawnNpc", (message) => respawnNpc(scene, message));
 
