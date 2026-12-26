@@ -2,14 +2,13 @@ import type { ActorBehaviors } from "@/content";
 import type { Npc } from "./npc";
 import type { Player } from "./player";
 import type { ServerWorld } from "./server-world";
+import { getParty } from "@/rules/party";
 
 /* Which adventurers are in a party, and with whom (see `npc-party.ts`). */
 
 interface Membership {
   /** Its behaviors before it joined, given back when it leaves. */
   behaviors: ActorBehaviors | undefined;
-  /** The player it goes along with: the one who invited it. */
-  withId: string;
 }
 
 /** A Map, not a WeakMap, so the few there are can be walked (`isRoomKeptByParty`). */
@@ -17,10 +16,20 @@ export const members = new Map<Npc, Membership>();
 
 export const isPartyMember = (npc: Npc) => members.has(npc);
 
-/** The player a party adventurer goes along with, while they're in the game. */
+/**
+ * The player a party adventurer goes along with: its party's leader. If an adventurer leads (the
+ * leader left and it was next), the first player still in it. None once only adventurers are
+ * left: no party is adventurers alone, so they all go back to adventuring (`keepOwnedNear`).
+ */
 export function partyLeadOf(npc: Npc): Player | undefined {
-  const membership = members.get(npc);
-  return membership && npc.world.players[membership.withId];
+  const party = members.has(npc) ? getParty(npc.world.partyState, npc.partyId) : undefined;
+  if (!party) return undefined;
+  const ordered = [...party.members].sort((a, b) => Number(b.isLeader) - Number(a.isLeader));
+  for (const { id } of ordered) {
+    const player = npc.world.players[id];
+    if (player?.partyId === party.id) return player;
+  }
+  return undefined;
 }
 
 /**

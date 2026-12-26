@@ -29,6 +29,7 @@ function toPartyPlayer(player?: ServerCharacter): PartyPlayer | undefined {
     partyId: player.partyId,
     // Between rooms the member matches no room, as null did before.
     roomName: player.roomName ?? "",
+    ...(player.kind !== "player" && { isAdventurer: true }),
   };
 }
 

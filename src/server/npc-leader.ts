@@ -4,14 +4,14 @@ import { isApartFromLead, partyLeadOf } from "./npc-party";
 
 /*
  * Who an NPC follows, one rule for owned NPCs, party adventurers and summons: an owned NPC follows
- * its owner (`state.ownerId`), a party adventurer the player it goes with, and a summon the NPC that
+ * its owner (`state.ownerId`), a party adventurer its party's leader, and a summon the NPC that
  * called it in (`state.summonedBy`, see `npc-summons`).
  */
 
 /** Who `npc` follows right now, if anyone. */
 export function findLeader(npc: Npc): Point | null {
   if (npc.state.ownerId) return npc.owner() ?? null;
-  /* An adventurer in a party goes along with whoever invited it, once in their room */
+  /* An adventurer in a party goes along with its party's leader, once in their room */
   const lead = partyLeadOf(npc);
   if (lead) return isApartFromLead(npc, lead) ? null : lead;
   return summonerOf(npc) ?? null;
